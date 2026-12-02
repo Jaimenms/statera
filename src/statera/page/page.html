@@ -514,8 +514,8 @@ function viewMetric(m, params) {
 // ---- tables, products, rules, code ------------------------------------------------------------------
 const neighbour = n => (n.to ? link(n.to[0], n.to[1], n.to[0] === "queries" && Q[n.to[1]] ? Q[n.to[1]].title : n.label) : n.url ? `<a href="${esc(n.url)}" rel="noreferrer">${esc(n.label)}</a>` : esc(n.label)) +
   ` <span class="ident">${esc(n.kind === "query" ? "query" : n.layer === "consumer" ? "consumer" : n.layer)}</span>`;
-const codesOf = c => { const k = Object.keys(c.codes || {}); return k.length ? `<details><summary>${k.length} code${k.length === 1 ? "" : "s"}</summary>${
-  grid(k.map(code => ({code, meaning: c.codes[code]})))}</details>` : ""; };
+const codesOf = c => { const k = Object.keys(c.categories || {}); return k.length ? `<details><summary>${k.length} code${k.length === 1 ? "" : "s"}</summary>${
+  grid(k.map(code => ({code, meaning: c.categories[code]})))}</details>` : ""; };
 function viewTable(t) {
   const qs = queriesOf(t), ms = metricsOf(t), rules = rulesOfTable(t), code = codeOfTable(t), described = t.columns.some(c => c.description);
   main.innerHTML = `<div class="crumb">${link("tables", "", "Tables")} · ${esc(t.layer)}</div>
@@ -569,7 +569,7 @@ function viewProduct(p) {
   const port = (p.outputs[0] || {}).name || "<port>";
   main.innerHTML = `<div class="crumb">${link("products", "", "Products")} · ${p.internal ? "internal" : "dissemination"}</div>
     <h1 class="title">${esc(p.title)}</h1><div class="ident">${esc(p.name)}</div>
-    <div class="chips">${chip("", p.internal ? "internal" : "published", p.internal ? "warn" : "")}${chip("alignment", p.alignment)}${chip("status", p.status)}${chip("version", p.version)}${chip("team", p.team)}${chip("conformance level", p.conformance)}</div>
+    <div class="chips">${chip("", p.internal ? "internal" : "published", p.internal ? "warn" : "")}${chip("alignment", p.alignment)}${chip("status", p.status)}${chip("version", p.version)}${chip("owner", p.owner)}${chip("team", p.team)}${chip("conformance level", p.conformance)}</div>
     <p class="lead">${esc(p.description.purpose || "")}</p>
     ${facts([["Use", tick(p.description.usage)], ["Limitations", tick(p.description.limitations)],
       ["Outputs", links(p.outputs, o => { const t = tableOfContract(o.contract); return `<span class="mono">${esc(o.name)}</span> ${esc(o.description)}${t ? " · " + tableLink(t.name) : ""}`; })]])}
@@ -721,14 +721,14 @@ const KINDS = {
     title: p => p.title, text: p => p.description.purpose || "", ident: p => p.name,
     chips: p => chip("", p.internal ? "internal" : "published", p.internal ? "warn" : "") + (p.series && p.series.editions[0] ? chip("latest", p.series.editions[0].period) : ""),
     facets: {kind: p => p.internal ? "internal" : "published", alignment: p => p.alignment},
-    words: p => [p.name, p.team, p.domain, ...(p.tags || []), ...Object.values(p.description), ...p.outputs.map(o => o.name + " " + o.description)].join(" "),
+    words: p => [p.name, p.owner, p.team, p.domain, ...(p.tags || []), ...Object.values(p.description), ...p.outputs.map(o => o.name + " " + o.description)].join(" "),
     intro: "Each statistic is a product: its tables, its rules, its process and, for the ones that are published, every edition it released. Internal products hold what the others are made from.",
     none: "This repository declares no product yet."},
   tables: {many: "Tables", one: "table", group: "there", list: D.tables, key: "name", view: viewTable,
     title: t => t.name, text: t => t.purpose, ident: t => t.grain ? "a row is: " + t.grain : "",
     chips: t => chip("", t.layer, t.layer) + chip("", t.unit) + chip("", t.classification),
     facets: {layer: t => t.layer, product: t => t.unit, sharing: t => (t.classification || "").split(" · ")[0]},
-    words: t => [t.title, t.urn, t.usage, t.limitations, t.unit, ...t.columns.map(c => c.name + " " + c.description + " " + (c.periods || "") + " " + Object.values(c.codes || {}).join(" "))].join(" "),
+    words: t => [t.title, t.urn, t.usage, t.limitations, t.unit, ...t.columns.map(c => c.name + " " + c.description + " " + (c.periods || "") + " " + Object.values(c.categories || {}).join(" "))].join(" "),
     intro: "Every table with its contract: what a row is, each column, how far it may be shared and what to mind when reading it. Start from gold; go to silver when gold does not have the detail.",
     none: "No table has a contract yet."},
   rules: {many: "Business rules", one: "rule", group: "made", list: D.rules, key: "id", view: viewRule,

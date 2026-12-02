@@ -78,9 +78,42 @@ def _flows(proc: dict) -> list[dict]:
     return [{"id": f.get("id") or f"Flow_{f['from']}__{f['to']}", **f} for f in proc["flows"]]
 
 
+# What a process named its steps by up to statera 0.11, and the class that replaces each: a step is named by
+# its class alone (specification 05). Kept only to say what to write instead.
+REPLACED = {
+    "dbt:build": "DbtBuild",
+    "py:statera.collect.step": "Extract",
+    "py:statera.collect.pin_cut": "PinCut",
+    "py:statera.analyse.step": "Gate",
+    "py:statera.disseminate.step": "Package",
+    "py:statera.disseminate.publish": "Publish",
+    "py:statera.disseminate.mark_cut": "MarkCut",
+    "py:statera.evaluate.step": "Evaluate",
+}
+
+
+def replaced_form(key: str, reference: object) -> str | None:
+    """Why an `implementation` or `awaits` written as `py:<module>.<function>` or `dbt:<target>` is refused,
+    naming what to write instead; None for any other reference."""
+    if not isinstance(reference, str) or not reference.startswith(("py:", "dbt:")):
+        return None
+    use = REPLACED.get(reference)
+    if use is None and reference.startswith("dbt:"):
+        use = "DbtBuild, with the models to build in `models`"
+    kind = "an Await" if key == "awaits" else "a Task"
+    use = use or f"the name of {kind} class (statera.extend) written in the product's tasks.py"
+    return f"`{key}: {reference}` is no longer accepted, a step is named by its class: use {use}"
+
+
+def _schema_error(e) -> str:
+    path = list(e.absolute_path)
+    hint = replaced_form(path[-1], e.instance) if path and path[-1] in ("implementation", "awaits") else None
+    return f"{'/'.join(map(str, path)) or '(root)'}: {hint or e.message}"
+
+
 def validate_structure(proc: dict) -> list[str]:
     """Schema and reference errors (nonexistent ids, data without a task, duplicate ids)."""
-    errors = [f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}" for e in _validator().iter_errors(proc)]
+    errors = [_schema_error(e) for e in _validator().iter_errors(proc)]
     if errors:
         return errors
     lanes = {r["id"] for r in proc["lanes"]}

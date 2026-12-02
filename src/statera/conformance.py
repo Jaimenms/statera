@@ -1,11 +1,11 @@
 """Conformance levels of a product (specification v0, `08-conformance-levels.md`).
 
 Dissemination product (consumer-aligned):
-    1 Catalogued     product specified (ODPS), output contracts in the statera profile, approved
+    1 Cataloged     product specified (ODPS), output contracts in the statera profile, approved
                      classification, owners, where the public accesses it (series or declared
                      distributions)
     2 Reproducible   calendar with cut-off date, publication series, outputs built by versioned
-                     code (dbt models), recurring queries catalogued
+                     code (dbt models), recurring queries cataloged
     3 Controlled     business rules with executable cases (in the product or in the internal products
                      it depends on), controls, open publication gate, executable process, lineage
                      down to bronze
@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from statera import classification, contracts, ports
 from statera.project import Project, Unit, current
 
-NAMES = {1: "catalogued", 2: "reproducible", 3: "controlled", 4: "evaluated"}
+NAMES = {1: "cataloged", 2: "reproducible", 3: "controlled", 4: "evaluated"}
 
 
 @dataclass
@@ -121,7 +121,7 @@ def _consumer2(u: Unit, ctx: dict) -> list[str]:
         if not node or node[1] not in ctx["models"]:
             pend.append(f"output {p['name']}: not built by a dbt model in the repository")
     if not any(c.meta.get("product") == u.name for c in ctx["queries"]):
-        pend.append("no recurring query catalogued for the product")
+        pend.append("no recurring query cataloged for the product")
     from statera import access
 
     pend += [

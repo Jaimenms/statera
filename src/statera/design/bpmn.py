@@ -7,10 +7,10 @@ Attributes in the `statera` namespace link each task to the repository and to th
     statera:type            automatic | semi-automatic | manual
     statera:gsbpm           GSBPM sub-process (e.g. 5.7, 6.4;7.2, 5.1-5.7)
     statera:durationMin     expected duration per edition, in minutes
-    statera:implementation  py:<module>.<function> | dbt:build
-    statera:models          dbt models to build (with everything upstream) in dbt:build
+    statera:implementation  the Task class of the step (the product's, or the framework's: DbtBuild, Gate…)
+    statera:models          dbt models to build, with everything upstream of them (DbtBuild)
     statera:exception       "true" for tasks off the normal path (not counted in the effort)
-    statera:awaits          (on an intermediate event) function that says whether the wait is over
+    statera:awaits          (on an intermediate event) the Await class that says whether the wait is over
     statera:role            (on the lane) role from governance/roles.yaml
 
 On flows leaving gateways, `conditionExpression` (${status == 'ok'}) tells which path the
@@ -27,7 +27,6 @@ This module:
 from __future__ import annotations
 
 import html
-import importlib
 import re
 import textwrap
 import xml.etree.ElementTree as ET
@@ -535,22 +534,12 @@ def _validate_implementation(name: str, t: Element, dbt_models: set[str]) -> lis
         if t.kind == "automatic":
             return [f"{name}: {t.id} is automatic but does not declare statera:implementation"]
         return []
-    if impl.startswith("py:"):
-        module, _, function = impl[3:].rpartition(".")
-        try:
-            exists = hasattr(importlib.import_module(module), function)
-        except ImportError:
-            return [f"{name}: {t.id} points to nonexistent module {module}"]
-        return [] if exists else [f"{name}: {t.id} points to {impl}, which does not exist"]
-    if impl.startswith("dbt:"):
-        target = impl[4:]
-        entries = t.attrs.get("models", "").split(",") if target == "build" else [target]
-        return [
-            f"{name}: {t.id} points to nonexistent dbt model '{m}'"
-            for m in entries
-            if m.strip() and selector_name(m) not in dbt_models
-        ]
-    return []  # a class name: resolved and checked by statera.extend.checks (validation group "processes")
+    # the class itself is resolved and checked by statera.extend.checks (validation group "processes")
+    return [
+        f"{name}: {t.id} points to nonexistent dbt model '{m}'"
+        for m in t.attrs.get("models", "").split(",")
+        if m.strip() and selector_name(m) not in dbt_models
+    ]
 
 
 def validate(p: Process, dbt_models: set[str], roles: set[str]) -> list[str]:
@@ -560,15 +549,6 @@ def validate(p: Process, dbt_models: set[str], roles: set[str]) -> list[str]:
         for lid, lane in p.lanes.items()
         if lane["role"] not in roles
     ]
-    for el in p.elements.values():
-        if (awaits := el.attrs.get("awaits")) and el.tag not in TASKS and awaits.startswith("py:"):
-            module, _, function = awaits[3:].rpartition(".")
-            try:
-                exists = hasattr(importlib.import_module(module), function)
-            except ImportError:
-                exists = False
-            if not exists:
-                errors.append(f"{name}: {el.id} awaits {awaits}, which does not exist")
     for t in p.tasks:
         if t.kind not in ("automatic", "semi-automatic", "manual"):
             errors.append(f"{name}: {t.id} has no valid statera:type")

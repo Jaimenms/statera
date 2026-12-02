@@ -1,12 +1,12 @@
 """Phase 4 — Collect, and the link between products by CUT.
 
-Implementations used in the processes:
-    py:statera.collect.step      incremental extraction of a source-aligned product (task)
-    py:statera.collect.pin_cut   waits for and pins the cut of the input internal products
-                                 (intermediate message event, `statera.awaits`)
+What the framework's classes of this phase run (a process names the class, statera.extend):
+    Extract   `step`: incremental extraction of a source-aligned product (`implementation: Extract`)
+    PinCut    `pin_cut`: waits for and pins the cut of the input internal products
+              (intermediate message event, `awaits: PinCut`)
 
 The cut manifest of an internal product lives in `<product>/data/cuts/<date>/cut.json`
-and is written by `statera.disseminate.mark_cut`.
+and is written by the MarkCut task (`statera.disseminate.mark_cut`).
 """
 
 from __future__ import annotations

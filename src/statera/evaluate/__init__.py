@@ -1,4 +1,4 @@
-"""Phase 8 — Evaluate. Process task: `implementation: py:statera.evaluate.step`."""
+"""Phase 8 — Evaluate. Process task: `implementation: Evaluate` (statera.extend), which runs `step`."""
 
 from __future__ import annotations
 

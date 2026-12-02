@@ -70,7 +70,8 @@ statera check     # what CI runs: validation, lint and fast tests
 hands off to it (`uv run statera …`), updating the environment when needed. `uv run statera …` works too,
 with nothing installed globally.
 
-In VS Code, open this folder and install the recommended extensions: YAML files are then validated as you
+In VS Code, open this folder and install the recommended extensions (`statera doctor` puts the schemas where
+the editor finds them, `.statera/schemas/`, outside git): YAML files are then validated as you
 type, and the commands below are available as tasks (Terminal › Run Task…; Ctrl/Cmd+Shift+B runs
 `statera check`).
 

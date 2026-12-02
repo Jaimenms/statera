@@ -133,15 +133,24 @@ def test_gap_problems(minimal_project):
     )
 
 
-def test_column_codes_and_the_producers_definition():
+def test_column_categories_and_the_producers_definition():
     from statera import contracts
 
     column = {
         "name": "sex",
-        "customProperties": [{"property": "codes", "value": {1: "Man", 3: "Woman  ", "9": "Unknown"}}],
+        "customProperties": [
+            {
+                "property": "categories",
+                "value": [
+                    {"value": 1, "label": "Man"},
+                    {"value": 3, "label": "Woman  "},
+                    {"value": "9", "label": "Unknown"},
+                ],
+            }
+        ],
     }
-    assert contracts.codes(column) == {"1": "Man", "3": "Woman", "9": "Unknown"}
-    assert contracts.codes({"name": "age"}) == {}
+    assert contracts.categories(column) == {"1": "Man", "3": "Woman", "9": "Unknown"}
+    assert contracts.categories({"name": "age"}) == {}
     contract = {"schema": [{"authoritativeDefinitions": [{"type": "layout", "url": "ftp://h/layout.xlsx"}]}],
                 "customProperties": [{"property": "externalProduction", "value": "by the producer"}]}  # fmt: skip
     assert contracts.definitions(contract) == [{"type": "layout", "url": "ftp://h/layout.xlsx"}]
@@ -262,3 +271,60 @@ def test_the_descriptor_says_why_a_phase_is_missing(minimal_project):
     pending = conformance._missing(unit, "indicators.yaml", "quality indicators")
     assert pending == ["indicators.yaml is not accessible to this repository (the producer publishes "
                        "none); the level requires quality indicators"]  # fmt: skip
+
+
+def test_categories_are_a_list_of_value_and_label():
+    from statera import contracts
+
+    def problems(*properties):
+        column = {"name": "sex", "customProperties": [{"property": k, "value": v} for k, v in properties]}
+        return contracts.category_problems({"schema": [{"properties": [column, {"name": "age"}]}]})
+
+    assert problems(("categories", [{"value": "1", "label": "Man"}, {"value": "3", "label": "Woman"}])) == []
+    (old,) = problems(("codes", {"1": "Man"}))
+    assert "column 'sex': `codes` is no longer accepted: write `categories`, a list of {value, label}" in old
+    assert problems(("categories", {"1": "Man"})) == ["column 'sex': `categories` must be a list of {value, label}"]
+    assert problems(("categories", [{"value": "1"}, "3"])) == [
+        "column 'sex': `categories` item 1 must be {value, label}",
+        "column 'sex': `categories` item 2 must be {value, label}",
+    ]
+    assert problems(("categories", [{"value": 1, "label": "Man"}, {"value": "1", "label": "Male", "note": "x"}])) == [
+        "column 'sex': `categories` item 2 has unknown keys: note",
+        "column 'sex': `categories` repeats the value '1'",
+    ]
+
+
+def test_the_server_of_a_table_made_outside_the_process_is_a_declared_distribution(minimal_project):
+    import yaml
+
+    folder = minimal_project.root / "products/sample"
+    descriptor = folder / "product.odps.yaml"
+    odps = yaml.safe_load(descriptor.read_text(encoding="utf-8"))
+    odps["outputPorts"] = [{"name": "flows", "version": "1.0.0", "contractId": "gold-flows"}]
+    odps["customProperties"].append({"property": "distributions", "value": [
+        {"id": "microdata", "title": "Microdata", "format": "csv", "url": "ftp://h/pub/flows/", "updated": "monthly",
+         "ports": ["flows"]},
+        {"id": "notes", "title": "Notes", "format": "pdf", "url": "ftp://h/pub/notes", "updated": "monthly",
+         "ports": ["other"]},
+        {"id": "series", "title": "Series", "format": "csv", "url": "ftp://h/pub/series/", "updated": "monthly",
+         "download": "ftp://h/pub/series/all.csv"},
+    ]})  # fmt: skip
+    descriptor.write_text(yaml.safe_dump(odps, allow_unicode=True), encoding="utf-8")
+
+    def problems(location, production="externalProduction"):
+        contract = {"id": "gold-flows", "servers": [{"server": "ftp", "type": "custom", "location": location}],
+                    "customProperties": [{"property": production, "value": "by the producer"}]}  # fmt: skip
+        (folder / "contracts").mkdir(exist_ok=True)
+        (folder / "contracts/flows.odcs.yaml").write_text(yaml.safe_dump(contract), encoding="utf-8")
+        return access.server_problems(current().product("sample"))
+
+    assert problems("ftp://h/pub/flows") == []  # a trailing slash aside
+    assert problems("ftp://h/pub/series/all.csv", "manualProduction") == []  # the file a distribution downloads
+    (elsewhere,) = problems("ftp://h/old/flows/")
+    assert (
+        "flows.odcs.yaml: server 'ftp' is at ftp://h/old/flows, which is the `url` (or `download`) of no" in elsewhere
+    )
+    assert "ftp://h/pub/flows" in elsewhere
+    (other,) = problems("ftp://h/pub/notes/")
+    assert other.endswith("the address of notes, which does not list the port 'flows' in `ports`")
+    assert problems("ftp://h/old/flows/", "dbtModel") == []  # a table the process makes is in the engine

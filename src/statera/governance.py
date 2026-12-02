@@ -106,13 +106,38 @@ def role_name(role: str, project: Project | None = None) -> str:
     return roles(project).get(role, {}).get("name", role)
 
 
+def _shared_owner(unit) -> str | None:
+    """Who answers for a unit that has no owners.yaml of its own (a reference table): the roles the shared
+    owners give its folder (the longest path that holds it, as CODEOWNERS reads them), else the shared
+    technical owner or curator."""
+    path = unit.project.governance / "shared-owners.yaml"
+    data = read_yaml(path) if path.exists() else {}
+    folder = f"/{unit.relative}/"
+    rules = [r for r in data.get("paths") or [] if r.get("roles") and folder.startswith(str(r.get("pattern")))]
+    if rules:
+        return max(rules, key=lambda r: len(r["pattern"]))["roles"][0]
+    return data.get("technical_owner") or data.get("curator")
+
+
 def unit_owner(unit) -> dict:
-    """The role that answers for a unit (`technical_owner` in its owners.yaml, else the curator), with its
-    name and git team: who to notify when something the unit reads changes."""
+    """The role that answers for a unit, with its name and git team: who to notify when something the unit
+    reads changes, and who the catalog names as its owner. It is declared ONCE, in the unit's owners.yaml
+    (`technical_owner`, else the curator); a unit without one answers to the shared owners. The `team` of
+    a contract or of a descriptor is not read here: it may name who PRODUCES, which can be someone else."""
     path = unit.folder / "owners.yaml"
     data = read_yaml(path) if path.exists() else {}
-    role = data.get("technical_owner") or data.get("curator")
+    role = data.get("technical_owner") or data.get("curator") or _shared_owner(unit)
     if not role:
         return {"id": "", "name": "(no owner declared)", "git_team": ""}
     found = roles(unit.project).get(role, {})
     return {"id": role, "name": found.get("name", role), "git_team": found.get("git_team", "")}
+
+
+def team_problems(project: Project, document: dict) -> list[str]:
+    """The optional `team` of a contract or of a descriptor: a member written as `role:<id>` names a role
+    of governance/roles.yaml. Nothing else is asked of it."""
+    known = roles(project)
+    members = (document.get("team") or {}).get("members") or [] if isinstance(document.get("team"), dict) else []
+    named = [str(m.get("username", "")).removeprefix("role:") for m in members
+             if isinstance(m, dict) and str(m.get("username", "")).startswith("role:")]  # fmt: skip
+    return [f"team member 'role:{r}' is not a role of governance/roles.yaml" for r in named if r not in known]

@@ -9,7 +9,7 @@ Every step of a process, the framework's and the products', is a class that exte
 
 The process names a class (`implementation: Deduplicate`, `awaits: PartnerFileArrived`), resolved in the
 product first, then in the framework (Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate, PinCut;
-checks RevisionBetweenEditions and Outlier). From 0.6.0 this API follows semantic versioning: a name is removed
+checks RevisionBetweenEditions and Outlier). This API follows semantic versioning: a name is removed
 or a signature changes only after one minor version in which the old form still works and warns.
 """
 

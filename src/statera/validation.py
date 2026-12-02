@@ -40,6 +40,7 @@ from pathlib import Path
 
 import yaml
 from jsonschema import Draft7Validator, Draft201909Validator, Draft202012Validator
+from referencing import Registry, Resource
 
 from statera import classification, contracts, governance, ports, references
 from statera.design import bpmn, processes
@@ -57,9 +58,11 @@ class Finding:
     level: int = 1
 
 
+# `odcs` and `odps` are the PROFILES: the official schema plus the shape of what Statera keeps in
+# customProperties (specification 04), so that one schema says "a valid contract in the Statera profile".
 VALIDATORS = {
-    "odcs": ("standards/odcs-json-schema-v3.1.0.json", Draft201909Validator),
-    "odps": ("standards/odps-json-schema-v1.0.0.json", Draft201909Validator),
+    "odcs": ("statera/odcs-profile.schema.json", Draft201909Validator),
+    "odps": ("statera/odps-profile.schema.json", Draft201909Validator),
     "datapackage": ("standards/datapackage-2.0.json", Draft7Validator),
     "openlineage": ("standards/openlineage-2-0-2.json", Draft202012Validator),
     **{
@@ -84,10 +87,46 @@ VALIDATORS = {
 }
 
 
+def _schema_file(base: Path, reference: str) -> Resource:
+    """A schema another one names by a relative path (`../standards/odcs-….json`), as the editor resolves it."""
+    return Resource.from_contents(json.loads((base / reference).resolve().read_text(encoding="utf-8")))
+
+
 @cache
 def _validator(name: str):
     path, validator_class = VALIDATORS[name]
-    return validator_class(json.loads((SCHEMAS / path).read_text(encoding="utf-8")))
+    folder = (SCHEMAS / path).parent
+    registry = Registry(retrieve=lambda reference: _schema_file(folder, reference))
+    return validator_class(json.loads((SCHEMAS / path).read_text(encoding="utf-8")), registry=registry)
+
+
+def _named(document, path) -> str:
+    """The names of what a path goes through (`customProperties/7/value/2` -> "distributions, microdata"):
+    a position in a list says little to whoever has to find it in the file."""
+    names, node = [], document
+    for step in path:
+        try:
+            node = node[step]
+        except (KeyError, IndexError, TypeError):
+            break
+        if isinstance(node, dict):
+            label = next((node[k] for k in ("property", "name", "id", "title") if isinstance(node.get(k), str)), None)
+            if label:
+                names.append(label)
+    return ", ".join(names)
+
+
+def schema_error(error, document=None) -> str:
+    """One schema error in words: where (with the names of what the path goes through), and what. A profile
+    that requires a property among the `customProperties` (a list of {property, value}) says which one."""
+    local = "/".join(map(str, error.absolute_path)) or "(root)"
+    if names := _named(document, error.absolute_path) if document is not None else "":
+        local += f" ({names})"
+    if error.validator == "contains":
+        name = ((error.validator_value.get("properties") or {}).get("property") or {}).get("const")
+        if name:
+            return f"{local}: no `{name}` (the Statera profile requires it, specification 04)"
+    return f"{local}: {error.message[:200]}"
 
 
 def _read(path: Path):
@@ -147,13 +186,13 @@ def check_schemas(project: Project) -> list[Finding]:
     findings = []
     for path, schema in _targets(project):
         try:
-            errors = list(_validator(schema).iter_errors(_read(path)))
+            document = _read(path)
+            errors = list(_validator(schema).iter_errors(document))
         except (yaml.YAMLError, json.JSONDecodeError) as error:
             findings.append(Finding("schemas", False, f"{project.rel(path)}: invalid syntax ({error})"))
             continue
         for e in errors[:5]:
-            local = "/".join(map(str, e.absolute_path)) or "(root)"
-            findings.append(Finding("schemas", False, f"{project.rel(path)} [{schema}] {local}: {e.message[:200]}"))
+            findings.append(Finding("schemas", False, f"{project.rel(path)} [{schema}] {schema_error(e, document)}"))
         if not errors:
             findings.append(Finding("schemas", True, f"{project.rel(path)} conforms to {schema}"))
     for u in project.products():
@@ -186,10 +225,11 @@ def check_profile(project: Project) -> list[Finding]:
     findings = []
     for cid, (path, c) in sorted(contracts.all_(project).items()):
         rel, errors = project.rel(path), []
+        # The SHAPE of the profile (a layer that is one of the four, a classification with its dimensions) is
+        # in the profile's schema and reported by the group `schemas`; here, what needs the repository.
         layer, expected_layer = contracts.layer(c), _expected_layer(project, path)
-        if layer not in contracts.LAYERS:
-            errors.append(f"invalid layer '{layer}'")
-        elif expected_layer and layer != expected_layer:
+        shaped = layer in contracts.LAYERS
+        if shaped and expected_layer and layer != expected_layer:
             errors.append(f"layer '{layer}' out of place: the contracts of this product are '{expected_layer}'")
         unit = project.unit_of(path)
         if unit and layer in contracts.LAYERS:
@@ -197,18 +237,19 @@ def check_profile(project: Project) -> list[Finding]:
             if urn != expected:
                 errors.append(f"urn '{urn}' should be '{expected}'")
         cls = classification.of_table(c)
-        errors += [f"classification: {e.message}" for e in _validator("classification-asset").iter_errors(cls)]
-        if not errors:
+        shaped = shaped and not list(_validator("classification-asset").iter_errors(cls))
+        if shaped and not errors:
             errors += classification.consistency(c)
         if not contracts.dbt_node(c) and not contracts.outside_production(c):
             errors.append("no dbtSource, dbtModel or dbtSeed (or manualProduction / externalProduction, for level 1)")
         errors += contracts.period_problems(c)
+        errors += contracts.category_problems(c)
         if layer == "ref":
             errors += references.problems(c)
         if layer == "bronze" and not contracts.custom_property_of(c, "extraction"):
             errors.append("bronze contract without customProperties.extraction (extraction origin)")
         findings += [Finding("profile", False, f"{rel}: {e}") for e in errors]
-        if not errors:
+        if not errors and shaped:
             findings.append(
                 Finding("profile", True, f"{cid}: statera profile ({layer}, {classification.summary(cls)})")
             )
@@ -296,6 +337,13 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
                     )
         if urn != u.urn:
             findings.append(Finding("references", False, f"{u.relative}: urn '{urn}' should be '{u.urn}'"))
+    for u in project.units:  # the optional `team` of a descriptor or of a contract names roles that exist
+        described = [(u.folder / "product.odps.yaml", u.odps)] if u.kind == "product" else []
+        for path, document in [*described, *((c, read_yaml(c)) for c in u.contracts())]:
+            findings += [
+                Finding("references", False, f"{project.rel(path)}: {problem}")
+                for problem in governance.team_problems(project, document or {})
+            ]
     findings.append(Finding("references", True, f"{len(project.units)} units: ports, approvals and urn consistent"))
     return findings
 
@@ -758,7 +806,7 @@ def check_access(project: Project, manifest: dict) -> list[Finding]:
         if conformance._target(ports.odps(u)) == 0:  # draft: the access form is a level 1 requirement
             problems = [p for p in problems if not p.startswith("dissemination product with no means of access")]
         problems += access.declared_visualization_problems(u) + access.gap_problems(u)
-        problems += access.known_consumer_problems(u)
+        problems += access.known_consumer_problems(u) + access.server_problems(u)
         findings += [Finding("access", False, f"{u.name}: {p}") for p in problems]
     visualizations = access.visualizations(manifest)
     for e in visualizations:

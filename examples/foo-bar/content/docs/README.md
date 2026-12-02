@@ -5,7 +5,7 @@
 > To change it: edit the sources and run `statera docs`.  
 > **Example with SYNTHETIC DATA.**
 
-Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · statera specification 0.1.
+Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · Statera ~=0.12.0.
 
 | Page | Contents |
 |---|---|
@@ -18,6 +18,7 @@ Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · st
 | [Metrics](metrics.md) | Official metrics defined once, with allowed dimensions |
 | [Recipes](recipes.md) | Executable, tested examples for those who analyze the data |
 | [Conformance](conformance.md) | Conformance level of each product and outstanding items |
+| [DCAT](catalog.jsonld) | What is public, as a DCAT 3 catalog (JSON-LD) for a data portal to harvest |
 
 Only what changes when the repository changes goes here. What changes with each edition (published editions, revisions, lineage per version, observed duration) is on the series page in the editions register.
 

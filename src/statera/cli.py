@@ -321,15 +321,9 @@ def _cmd_synthetic(args) -> int:
         print(f"statera synthetic: {error}", file=sys.stderr)
         return 2
     for g in generated:
-        if g.product is None:
-            print(
-                f"Note: the [demo] synthetic hook ({g.source}) is deprecated since statera 0.6; write SyntheticSource "
-                "classes in <product>/synthetic.py",
-                file=sys.stderr,
-            )
         counts = ", ".join(f"{table}={n}" for table, n in g.counts.items()) or "nothing"
-        where = f"{g.product}/{g.source}" if g.product else g.source
-        print(f"Synthetic source {where}: {counts}" + (f" (injected fault: {g.fault})" if g.fault else ""))
+        fault = f" (injected fault: {g.fault})" if g.fault else ""
+        print(f"Synthetic source {g.product}/{g.source}: {counts}{fault}")
     return 0
 
 
@@ -473,7 +467,7 @@ def _cmd_codeowners(args) -> int:
 
 
 def _cmd_sync(args) -> int:
-    from statera import presentation, release_calendar
+    from statera import editor, presentation, release_calendar
 
     try:
         for path in presentation.sync():
@@ -486,7 +480,16 @@ def _cmd_sync(args) -> int:
     _cmd_dbt(argparse.Namespace(action="generate"))
     _cmd_rules(argparse.Namespace(action="sync"))
     _cmd_bpmn(argparse.Namespace(action="generate", file=None))
+    _editor_schemas(editor.repository_root(_project()))
     return _cmd_codeowners(args)
+
+
+def _editor_schemas(root) -> None:
+    """The schemas where the editor finds them (`.statera/schemas/`, outside git): written when they differ."""
+    from statera import editor
+
+    if written := editor.write_schemas(root):
+        print(f"Editor schemas: {len(written)} written to {os.path.relpath(root / editor.FOLDER)}")
 
 
 def _cmd_lineage(args) -> int:
@@ -713,7 +716,7 @@ def _cmd_init(args) -> int:
 
     from copier import run_copy
 
-    from statera import __version__
+    from statera import __version__, editor
     from statera.project import PACKAGE
 
     destination = Path(args.folder).resolve()
@@ -739,6 +742,7 @@ def _cmd_init(args) -> int:
         text = answers.read_text(encoding="utf-8")
         answers.write_text(text.replace(str(model), f"statera:templates/repository@{__version__}"), "utf-8")
     _generate_all(destination / "content")
+    editor.write_schemas(destination)  # what .vscode/settings.json maps the YAML files to
     inside_git = subprocess.run(
         ["git", "rev-parse", "--is-inside-work-tree"], cwd=destination, capture_output=True, text=True
     ).returncode == 0  # fmt: skip

@@ -26,4 +26,4 @@ Conformance levels of the specification (1 cataloged, 2 reproducible, 3 controll
 - **qux**, level 2: output totals: not built by a dbt model in the repository
 - **qux**, level 2: output records-by-uf: not built by a dbt model in the repository
 - **qux**, level 2: output value-by-uf: not built by a dbt model in the repository
-- **qux**, level 2: no recurring query catalogued for the product
+- **qux**, level 2: no recurring query cataloged for the product

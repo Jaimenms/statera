@@ -1,15 +1,14 @@
 """Declarative controls of the edition (GSBPM 6.2 Validate outputs).
 
-The product declares its controls in `controls.yaml`; the control TYPES belong to the
-framework. Identity controls of the current edition live in dbt (singular tests in
-`checks/dbt-tests/`); here live those that compare with the previous edition and with history.
+The product declares its controls in `controls.yaml`, each naming the Check class it runs (`check:`).
+Identity controls of the current edition live in dbt (singular tests in `checks/dbt-tests/`); here is the
+computation behind the framework's two checks (statera.extend.framework), which compare with the previous
+edition and with history:
 
-Available types:
-    revision-between-editions  difference, by key, between the current edition and the previous
-                               published one (port, key, measures, relative_base, warning_threshold,
-                               error_threshold)
-    outlier                    value of the current reference month against the historical mean
-                               (port, measure, factor, severity)
+    RevisionBetweenEditions  difference, by key, between the current edition and the previous published
+                             one (port, key, measures, relative_base, warning_threshold, error_threshold)
+    Outlier                  value of the current reference month against the historical mean
+                             (port, measure, factor, severity)
 """
 
 from __future__ import annotations
@@ -17,7 +16,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-import duckdb
 import pandas as pd
 
 from statera.analyse.verification import Result
@@ -69,29 +67,3 @@ def _outlier(c: dict, ins: Inputs) -> tuple[list[Result], None]:
     ok = abs(value) <= c["factor"] * max(mean, 1)
     detail = f"{c['measure']}={value:.0f}; previous mean |{c['measure']}|={mean:.0f}; factor {c['factor']}"
     return [Result("control", name, ok, detail, c.get("severity", "warning"))], None
-
-
-TYPES: dict[str, Callable] = {"revision-between-editions": _revision, "outlier": _outlier}
-
-
-CHECK_TYPES = {"RevisionBetweenEditions": "revision-between-editions", "Outlier": "outlier"}
-
-
-def run(definitions: list[dict], control_inputs: Inputs) -> tuple[list[Result], dict[str, list[dict]]]:
-    """Runs the declared controls of the framework's two types (`type:`, or the 0.6 `check:` form naming
-    RevisionBetweenEditions or Outlier). Returns the results and the revision tables per control. Product
-    checks run through the Gate (statera.extend), not here."""
-    results, tables = [], {}
-    for definition in definitions:
-        try:
-            kind = definition.get("type") or CHECK_TYPES.get(definition.get("check", ""))
-            if kind is None:
-                raise KeyError(f"{definition.get('check')} is a product check: it runs through the Gate")
-            output, table = TYPES[kind](definition, control_inputs)
-        except (duckdb.Error, KeyError) as error:  # e.g. table not built because dbt failed earlier
-            name = f"{definition['id']} {definition['name']}"
-            output, table = [Result("control", name, False, f"not run: {str(error).splitlines()[0]}")], None
-        results += output
-        if table is not None:
-            tables[definition["id"]] = table
-    return results, tables

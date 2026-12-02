@@ -100,11 +100,48 @@ def outside_production(contract: dict) -> str | None:
     return custom_property_of(contract, "manualProduction") or custom_property_of(contract, "externalProduction")
 
 
-def codes(column: dict) -> dict[str, str]:
-    """{code: label} of a coded column, declared in the column's `customProperties` (`codes`). For the
-    short lists that belong to one table; a classification shared by many is a reference table."""
-    declared = custom_property_of(column, "codes", {}) or {}
-    return {str(k): " ".join(str(v).split()) for k, v in declared.items()} if isinstance(declared, dict) else {}
+def categories(column: dict) -> dict[str, str]:
+    """{code: label} of a coded column, declared in the column's `customProperties` as `categories`: a list
+    of `{value, label}`, the word and the form of the Data Package Table Schema. For the short lists that
+    belong to one table; a classification shared by many is a reference table."""
+    declared = custom_property_of(column, "categories", []) or []
+    if not isinstance(declared, list):
+        return {}
+    return {
+        str(item["value"]): " ".join(str(item.get("label", "")).split())
+        for item in declared
+        if isinstance(item, dict) and "value" in item
+    }
+
+
+def category_problems(contract: dict) -> list[str]:
+    """A coded column says what its codes mean as `categories`, a list of `{value, label}` with no value
+    repeated; `codes`, the mapping of statera 0.11, is refused with what to write instead."""
+    problems = []
+    for column in contract["schema"][0].get("properties") or []:
+        where = f"column '{column.get('name')}'"
+        if custom_property_of(column, "codes") is not None:
+            problems.append(
+                f"{where}: `codes` is no longer accepted: write `categories`, a list of {{value, label}} "
+                "(the Table Schema word), one item per code"
+            )
+        declared = custom_property_of(column, "categories")
+        if declared is None:
+            continue
+        if not isinstance(declared, list):
+            problems.append(f"{where}: `categories` must be a list of {{value, label}}")
+            continue
+        seen: set[str] = set()
+        for n, item in enumerate(declared, start=1):
+            if not isinstance(item, dict) or "value" not in item or "label" not in item:
+                problems.append(f"{where}: `categories` item {n} must be {{value, label}}")
+                continue
+            if extra := sorted(set(item) - {"value", "label"}):
+                problems.append(f"{where}: `categories` item {n} has unknown keys: {', '.join(extra)}")
+            if str(item["value"]) in seen:
+                problems.append(f"{where}: `categories` repeats the value '{item['value']}'")
+            seen.add(str(item["value"]))
+    return problems
 
 
 def definitions(contract: dict) -> list[dict]:

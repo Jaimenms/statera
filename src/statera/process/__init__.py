@@ -1,4 +1,4 @@
-"""Phase 5 — Process. Process task: `implementation: dbt:build` (with the list of `models`).
+"""Phase 5 — Process. Process task: `implementation: DbtBuild` (statera.extend), with the list of `models`.
 
 `models` are dbt selectors used as they are:
   - `+model` builds the model and everything upstream (the aggregate product builds the staging

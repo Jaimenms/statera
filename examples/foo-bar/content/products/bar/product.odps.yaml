@@ -46,8 +46,4 @@ outputPorts:
     contractId: gold-bar-uf-monthly-change
     inputContracts:
       - {id: bronze-foo-records, version: 1.0.0}
-team:
-  name: Bar technical team
-  members:
-    - {username: "role:bar-team", role: owner}
 productCreatedTs: "2026-11-14T00:00:00Z"

@@ -4,8 +4,7 @@ Checks the classes' declarations against the processes, the contracts, the contr
 any class: the product files are imported (that defines the classes), and the only method called is the
 `tables(unit)` declaration — never `run`, `ready`, `evaluate` or `generate`. It fails when:
 
-  1. an `implementation` (Task) or `awaits` (Await) names no class, or a class of the wrong abstraction
-     (the `py:` forms of 0.5 are still accepted: their uses are listed as informative findings);
+  1. an `implementation` (Task) or `awaits` (Await) names no class, or a class of the wrong abstraction;
   2. a product class shadows a framework class without subclassing it (or is defined twice, or its file does
      not import);
   3. the `gsbpm` of the class does not overlap the task's in the process;
@@ -35,6 +34,8 @@ Finding = tuple[bool, str]
 
 FAULT = re.compile(r"--fault(?:=|\s+)(['\"]?)([\w.-]+)\1")
 HUMAN_TYPES = ("manual", "semi-automatic")
+# What a control named its check by up to statera 0.11; kept only to say what to write instead.
+CONTROL_TYPES = {"revision-between-editions": "RevisionBetweenEditions", "outlier": "Outlier"}
 KIND_FILES = {Task: "tasks.py", Await: "tasks.py"}
 
 
@@ -72,8 +73,7 @@ def _reference(e: dict) -> tuple[str, str, type] | None:
 
 def _not_bound(where: str, key: str, reference: str, kind: type, classes: dict[str, type] | None) -> str:
     """Why a reference does not bind. `classes`: the product's (None in a cross-cutting process)."""
-    name = framework.LEGACY.get(reference, reference)
-    cls = (classes or {}).get(name) or framework.FRAMEWORK.get(name)
+    cls = (classes or {}).get(reference) or framework.FRAMEWORK.get(reference)
     if cls is None:
         found_in = "the framework" if classes is None else f"the product's {KIND_FILES[kind]} nor the framework"
         return f"{where} `{key}: {reference}` names no class (none in {found_in})"
@@ -87,36 +87,18 @@ def _article(noun: str) -> str:
 
 
 def _bind(unit, where: str, key: str, reference: str, kind: type) -> tuple[type | None, list[Finding]]:
-    """The class an element names (None for a legacy function or when it does not bind), with the findings."""
-    if reference.startswith("dbt:") and reference not in framework.LEGACY:
-        return None, [(False, f"{where} `{key}: {reference}`: only dbt:build is accepted; use DbtBuild with `models`")]
-    if reference.startswith("py:") and reference not in framework.LEGACY:
-        try:
-            registry.bind(unit, reference, kind)
-        except Exception:  # noqa: BLE001 - a `py:` reference that does not import: reported by bpmn.validate
-            return None, []
-        replacement = f"{_article(registry.KIND_NAME[kind])} {registry.KIND_NAME[kind]} class"
-        return None, [(True, f"{where} `{key}: {reference}` is deprecated since statera 0.6: use {replacement}")]
+    """The class an element names (None when it does not bind), with the findings."""
     try:
-        binding = registry.bind(unit, reference, kind)
+        return registry.resolve(unit, reference, kind), []
     except registry.ExtensionError:
         return None, [(False, _not_bound(where, key, reference, kind, registry.product_classes(unit).classes))]
-    notes = []
-    if binding.deprecated:
-        notes.append((True, f"{where} `{key}: {reference}` is deprecated since statera 0.6: use {binding.deprecated}"))
-    return binding.cls, notes
 
 
 def _bind_framework(where: str, key: str, reference: str, kind: type) -> list[Finding]:
     """A cross-cutting process (governance/processes) has no product: only the framework's classes."""
-    if reference.startswith("py:") and reference not in framework.LEGACY:
-        return [(True, f"{where} `{key}: {reference}` is deprecated since statera 0.6: use a framework class")]
-    name = framework.LEGACY.get(reference, reference)
-    cls = framework.FRAMEWORK.get(name)
+    cls = framework.FRAMEWORK.get(reference)
     if cls is None or not issubclass(cls, kind):
         return [(False, _not_bound(where, key, reference, kind, None))]
-    if reference.startswith("py:"):
-        return [(True, f"{where} `{key}: {reference}` is deprecated since statera 0.6: use {name}")]
     return []
 
 
@@ -215,15 +197,15 @@ def _checks(project, unit, classes: dict[str, type]) -> list[Finding]:
         try:
             registry.check_class(unit, control)
         except registry.ExtensionError:
-            named = control.get("check") or control.get("type")
-            text = f"`check: {named}`" if named else "neither `check` nor a known `type`"
-            out.append(
-                (
-                    False,
-                    f"{rel}: {control.get('id')} {text} does not resolve to a Check (the product's "
-                    f"checks/checks.py or the framework's)",
-                )
-            )
+            named, old = control.get("check"), CONTROL_TYPES.get(str(control.get("type")))
+            where = "(the product's checks/checks.py or the framework's)"
+            if named:
+                text = f"`check: {named}` does not resolve to a Check {where}"
+            elif old:
+                text = f"`type: {control['type']}` is no longer accepted: use `check: {old}`"
+            else:
+                text = f"declares no `check`: name the Check class it runs {where}"
+            out.append((False, f"{rel}: {control.get('id')} {text}"))
     folder = unit.folder / "checks" / "cases"
     covered = set()
     for file in sorted(folder.glob("*.yaml")) if folder.is_dir() else []:
@@ -291,13 +273,13 @@ def _cross_cutting(project) -> list[Finding]:
     out = []
     for path in sorted((project.governance / "processes").glob("*.yaml")):
         try:
-            proc = processes.load(path) or {}
-            elements = proc.get("elements") or []
+            proc = processes.load(path)
+            if processes.validate_structure(proc):
+                continue  # reported by the "processes" group
         except Exception:  # noqa: BLE001 - invalid YAML: reported by the "schemas" group
             continue
-        for e in elements:
-            named = _reference(e) if isinstance(e, dict) and "type" in e else None
-            if named:
+        for e in proc["elements"]:
+            if named := _reference(e):
                 out += _bind_framework(f"{project.rel(path)}: {e.get('id')}", *named)
     return out
 

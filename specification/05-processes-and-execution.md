@@ -19,13 +19,13 @@ each task:
 
 | Attribute | Values |
 |---|---|
-| `type` | `automatic` · `semi-automatic` · `manual` |
+| `type` | `automatic` · `semi-automatic` · `manual`: who does the task. Not the `type` of the element, which is the BPMN one (`serviceTask`, `userTask`) |
 | `gsbpm` | Sub-process(es): `4.3`, `5.1-5.7`, `6.4;7.2` |
 | `durationMin` | Expected duration per edition (minutes) |
-| `implementation` | A `Task` class name (see Extension classes); before 0.6, `py:<module>.<function>` or `dbt:build` (still accepted) |
-| `models` | With `DbtBuild` (or `dbt:build`): models to build, with everything upstream of them |
+| `implementation` | The name of a `Task` class, the framework's or the product's (see Extension classes) |
+| `models` | With `DbtBuild`: the models to build, with everything upstream of them |
 | `exception` | `true` for tasks off the normal path |
-| `awaits` | On an `intermediateCatchEvent`: an `Await` class that says whether the wait is over (e.g. `PinCut`, the cut released, 09); before 0.6, `py:<module>.<function>` (still accepted) |
+| `awaits` | On an `intermediateCatchEvent`: the name of an `Await` class, which says whether the wait is over (e.g. `PinCut`, the cut released, 09) |
 | `params` | Parameters given to the implementation (`ctx.params`) |
 | `checks` | On a gate: the controls (ids in `controls.yaml`) it runs; all of them when absent |
 
@@ -49,7 +49,9 @@ The product's process (`process/process.yaml`) is the execution plan:
 | Task with `exception: true` | The edition becomes `blocked`, with the failures recorded |
 | `endEvent` | The edition is `done` |
 
-The state of each run is saved in `<product>/data/runs/<period>.state.json`. `statera status`
+The state of each run is saved in `<product>/data/runs/<period>.state.json` (for a cut, the cut-off date
+in place of the period); the task log in `runs.jsonl` and the OpenLineage events in `events.jsonl`, in the
+same folder. `statera status`
 lists where every product's latest edition (or cut) is: the pending BPMN element, the role of its lane
 and the evaluation alerts; `--product` lists every edition of one product.
 
@@ -80,13 +82,7 @@ reference month), and its own steps are the `MarkCut` task and the consumer's `P
 `--with-dependencies`, the run first releases the missing cuts in the input internal products and reuses
 those already released. An organization adds its own steps as classes of the product (below).
 
-The state is kept in `<product>/data/runs/<reference-month>.state.json`; the task
-log in `runs.jsonl`; the OpenLineage events in `events.jsonl`, all in the same folder.
-
 ## Extension classes
-
-> **Status: implemented in 0.6.0.** The `py:` functions and `dbt:build` of 0.5 still run, as the framework
-> classes below, with a deprecation warning for `py:`.
 
 Every step of a process, the framework's and the products', is a **class** that extends one of four
 abstractions. The class declares what it does (GSBPM sub-process, tables read and written, possible
@@ -101,7 +97,7 @@ running anything**, and the executor gives the class a context instead of the wh
 | `SyntheticSource` | none: it feeds tests and demos | `generate(ctx, fault) -> dict[str, int]` | `synthetic.py` |
 
 The four classes, their contexts and results are the **public extension API**, exported by
-`statera.extend`. From 0.6.0 it follows semantic versioning: a name is removed or a signature changes
+`statera.extend`. It follows semantic versioning: a name is removed or a signature changes
 only after one minor version in which the old form still works and raises a deprecation warning.
 
 ### Task
@@ -160,7 +156,7 @@ Checks are not nodes of the process: a **gate** is a `Task` (the framework's `Ga
 followed by an exclusive gateway, and it runs a list of checks. A gate's outcomes are `ok`, `warning`
 and `failed`: `failed` when any check of severity `error` fails, `warning` when any check warns or a
 check of severity `warning` fails, `ok` otherwise. The framework's gate of phase 6 also runs the contract
-verifications and reads the dbt test results (what `py:statera.analyse.step` did in 0.5).
+verifications and reads the dbt test results.
 
 Checks are configured in `controls.yaml`, by class and with their parameters:
 
@@ -172,9 +168,8 @@ controls:
 
 and the gate lists them in the process: `statera: {implementation: Gate, checks: [CK-01, CK-02]}`.
 `CheckContext` adds `current(port)` and `previous(port)` (the same port in the previous published
-edition) and `params` (the control's entry in controls.yaml). The framework's control types become
-checks of the framework (`RevisionBetweenEditions`, `Outlier`); the `type: revision-between-editions`
-form remains an alias in 0.6.
+edition) and `params` (the control's entry in controls.yaml). The framework has two checks of its own,
+`RevisionBetweenEditions` and `Outlier` (06).
 
 Each check of a product **must** have cases in `checks/cases/<Check>.yaml`: input tables, the
 control's parameters and the expected verdict. `statera validate` (group `checks`), and so `statera check`,
@@ -224,8 +219,6 @@ tables) and `source_folder` (`data/source`, where the extraction reads). `stater
 runs the synthetic sources of every product (or `--product <name>`), in dependency order (the internal
 products a product reads come first), and prints what each generated; `statera demo` runs it first.
 `--fault` accepts only faults that some source declares, and is given only to the sources that declare it.
-It replaces the `[demo] synthetic = "file.py:function"` hook of statera.toml, which remains accepted in 0.6
-when no product has a `SyntheticSource` class.
 
 ### Binding to the process
 
@@ -237,14 +230,12 @@ A product **may** override a framework class: a product class with the same name
 **must** subclass it, so the declarations and the contract of the step are kept. A product class with
 any other name is a new step.
 
-`py:<module>.<function>` and `dbt:build` remain accepted in 0.6, with a deprecation warning for `py:`;
-`dbt:build` becomes the framework's `DbtBuild` task.
-
 ### Validation
 
 Validation **must** fail, without running any class, when:
 
-- an `implementation` or `awaits` names no class, or a class of the wrong abstraction;
+- an `implementation` or `awaits` names no class, a class of the wrong abstraction, or anything that is not
+  a class name (a function, a command);
 - a product class shadows a framework class without subclassing it;
 - the `gsbpm` of the class differs from the task's in the process;
 - a gateway after a task tests a condition that is not among the task's `outcomes` (for a gate: `ok`,

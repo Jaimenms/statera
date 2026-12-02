@@ -1,0 +1,621 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "ODCS v3.1 data contract in the Statera profile",
+  "description": "A valid ODCS contract (the official schema) plus the shape of what the Statera profile keeps in customProperties and the sharing level of every column (specification 04). What needs the repository (the layer against the product's alignment, a URN equal to the computed one, spans in order) is checked by `statera validate`.",
+  "allOf": [
+    {
+      "$ref": "../standards/odcs-json-schema-v3.1.0.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "customProperties"
+      ],
+      "properties": {
+        "customProperties": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "layer"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "bronze",
+                        "silver",
+                        "gold",
+                        "ref"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "urn"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "<namespace>.<unit>.<layer>.<table with hyphens> (specification 02)."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "classification"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "$ref": "classification-asset.schema.json"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "dbtSource"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "dbtModel"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "dbtSeed"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "manualProduction"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "How the table is produced today, outside the process. Level 1 only."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "externalProduction"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The same, for a table produced by someone else. Level 1 only."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "extraction"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "required": [
+                        "source",
+                        "receivedAtColumn",
+                        "sourceSystem"
+                      ],
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "receivedAtColumn": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "sourceSystem": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "partitionedBy"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "temporality"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "stable",
+                        "validity",
+                        "versioned"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "temporalNote"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "authority"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "layouts"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "from"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "description": "First period of the span."
+                          },
+                          "to": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "description": "Last period; omitted while the span is still true."
+                          },
+                          "format": {
+                            "type": "string"
+                          },
+                          "definition": {
+                            "type": "string",
+                            "description": "The producer's layout for the span."
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "encoding": {
+                            "type": "string",
+                            "description": "utf-8, latin-1…"
+                          },
+                          "compression": {
+                            "enum": [
+                              "7z",
+                              "zip",
+                              "gz",
+                              "bz2",
+                              "xz",
+                              "rar",
+                              "tar",
+                              "none"
+                            ]
+                          },
+                          "innerPath": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The file inside the archive, by name or pattern (*.txt)."
+                          },
+                          "dialect": {
+                            "type": "object",
+                            "description": "Data Package Table Dialect.",
+                            "properties": {
+                              "delimiter": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1
+                              },
+                              "lineTerminator": {
+                                "enum": [
+                                  "\r\n",
+                                  "\n",
+                                  "\r"
+                                ]
+                              },
+                              "quoteChar": {
+                                "type": "string",
+                                "maxLength": 1
+                              },
+                              "header": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "decimalChar": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1
+                          },
+                          "groupChar": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1
+                          },
+                          "missingValues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "presentation"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "description": "Where a presentation table is in the published spreadsheet.",
+                      "properties": {
+                        "tab": {
+                          "type": "string"
+                        },
+                        "shape": {
+                          "type": "string"
+                        },
+                        "checked": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "property": {
+                    "const": "layer"
+                  }
+                },
+                "required": [
+                  "property"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "property": {
+                    "const": "urn"
+                  }
+                },
+                "required": [
+                  "property"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "properties": {
+                  "property": {
+                    "const": "classification"
+                  }
+                },
+                "required": [
+                  "property"
+                ]
+              }
+            }
+          ]
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "properties": {
+              "properties": {
+                "type": "array",
+                "items": {
+                  "required": [
+                    "classification"
+                  ],
+                  "properties": {
+                    "classification": {
+                      "enum": [
+                        "broad",
+                        "restricted",
+                        "specific"
+                      ],
+                      "description": "The sharing level of the column (specification 03)."
+                    },
+                    "customProperties": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "property": {
+                                  "const": "periods"
+                                }
+                              },
+                              "required": [
+                                "property"
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "value": {
+                                  "type": "array",
+                                  "description": "The spans in which the published files have the column, in order.",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "from"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": [
+                                          "string",
+                                          "integer"
+                                        ],
+                                        "description": "First period of the span."
+                                      },
+                                      "to": {
+                                        "type": [
+                                          "string",
+                                          "integer"
+                                        ],
+                                        "description": "Last period; omitted while the span is still true."
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The header in that span, when it is not the column's name."
+                                      },
+                                      "position": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Where it comes in the file, from 1."
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "property": {
+                                  "const": "categories"
+                                }
+                              },
+                              "required": [
+                                "property"
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "value": {
+                                  "type": "array",
+                                  "description": "What the codes of the column mean (Data Package Table Schema).",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "value": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ]
+                                      },
+                                      "label": {
+                                        "type": [
+                                          "string",
+                                          "number",
+                                          "boolean"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

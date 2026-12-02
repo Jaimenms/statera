@@ -35,7 +35,7 @@ import jinja2
 from jinja2 import nodes
 
 import statera
-from statera import classification, contracts, generated, launcher
+from statera import classification, contracts, generated, governance, launcher
 from statera.consume import catalog, metrics, queries, recipes
 from statera.page import theme as themes
 from statera.page.theme import Theme
@@ -560,7 +560,8 @@ def _products(project: Project, graph) -> list[dict]:
                 "version": odps.get("version"),
                 "status": odps.get("status"),
                 "domain": odps.get("domain"),
-                "team": (odps.get("team") or {}).get("name"),
+                "owner": governance.unit_owner(unit)["name"],  # who answers for it here (owners.yaml)
+                "team": (odps.get("team") or {}).get("name"),  # who produces it, when the descriptor says
                 "conformance": unit.custom_property("conformanceLevel"),
                 "tags": odps.get("tags") or [],
                 "description": {k: _clean(v) for k, v in (odps.get("description") or {}).items() if v},

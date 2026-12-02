@@ -69,7 +69,7 @@ def _run_checks(ed: Edition, check_ids: list[str] | None) -> tuple[list[verifica
         definitions = [by_id[i] for i in check_ids if i in by_id]  # unknown ids: validation reports them
     results, tables, details = [], {}, []
     for definition in definitions:
-        label = f"{definition['id']} {definition.get('name') or definition.get('check') or definition.get('type')}"
+        label = f"{definition['id']} {definition.get('name') or definition.get('check')}"
         try:
             cls = extensions.check_class(ed.unit, definition)
             severity = definition.get("severity", cls.severity)
@@ -122,9 +122,3 @@ def gate(ed: Edition, check_ids: list[str] | None = None) -> str:
             ed.log(f"  FAIL {b}")
         return "failed"
     return "warning" if any(not r.ok for r in control_results) else "ok"
-
-
-def step(ed: Edition) -> str:
-    """statera 0.5 form (`py:statera.analyse.step`): the Gate with every control; a warning is `ok`."""
-    outcome = gate(ed)
-    return "ok" if outcome == "warning" else outcome

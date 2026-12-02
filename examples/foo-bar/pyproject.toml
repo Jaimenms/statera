@@ -3,7 +3,7 @@ name = "statera-example-foo-bar"
 version = "0.1.0"
 description = "Minimal example content repository following the statera standard (synthetic data)"
 readme = "content/README.md"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.11,<3.16"
 license = { text = "MIT" }
 dependencies = ["statera"]  # reading the data: catalog, queries, metrics
 

@@ -308,10 +308,11 @@ def test_product_class_overrides_a_framework_class(warehouse):
     assert __import__(cls.__module__).CALLS == ["2026-01"]
 
 
-def test_py_implementation_still_runs_with_a_deprecation_warning(minimal_project):
-    with pytest.warns(DeprecationWarning, match="py:testing_steps.record"):
-        ed = execution.run("sample", "2026-01", approve=True)
-    assert ed.status == "done"
+def test_a_function_or_dbt_build_as_implementation_does_not_run(minimal_project):
+    """Up to 0.11 a step could be `py:<module>.<function>` or `dbt:build`: only a class name runs."""
+    edit(minimal_project, PROCESS_FILE, "implementation: Record", "implementation: 'py:testing_steps.record'")
+    with pytest.raises(execution.InvalidProcess, match="no longer accepted.*a Task class"):
+        execution.run("sample", "2026-01", approve=True)
 
 
 # ---------------------------------------------------------------------------
@@ -360,11 +361,47 @@ def test_clean_extensions_have_no_failures(minimal_project):
     assert any("sample: extension classes declared consistently" in m for m in oks)
 
 
-def test_legacy_py_forms_are_informative(minimal_project):
-    messages = extension_checks.findings(minimal_project)
-    assert all(ok for ok, _ in messages)
-    assert any("py:statera.collect.pin_cut" in m and "use PinCut" in m for _, m in messages)
-    assert any("py:testing_steps.record" in m and "deprecated" in m for _, m in messages)
+def test_the_fixture_project_has_no_failures(minimal_project):
+    assert failures(minimal_project) == []
+
+
+@pytest.mark.parametrize(
+    "key, old, message",
+    [
+        ("implementation", "dbt:build", "`implementation: dbt:build` is no longer accepted, a step is named by "
+         "its class: use DbtBuild"),
+        ("implementation", "dbt:bar_uf_monthly", "use DbtBuild, with the models to build in `models`"),
+        ("implementation", "py:statera.disseminate.step", "`implementation: py:statera.disseminate.step` is no "
+         "longer accepted, a step is named by its class: use Package"),
+        ("implementation", "py:testing_steps.record", "use the name of a Task class (statera.extend) written in "
+         "the product's tasks.py"),
+        ("awaits", "py:statera.collect.pin_cut", "`awaits: py:statera.collect.pin_cut` is no longer accepted, a "
+         "step is named by its class: use PinCut"),
+        ("awaits", "py:inbox.arrived", "use the name of an Await class (statera.extend) written in the product's "
+         "tasks.py"),
+    ],
+)  # fmt: skip
+def test_a_function_or_dbt_build_is_refused_with_what_to_write_instead(minimal_project, key, old, message):
+    """The forms of statera 0.5 (`py:<module>.<function>`, `dbt:build`) fail validation, naming the class."""
+    from statera.design import processes
+
+    rel = "products/consumer/process/process.yaml"
+    current = "awaits: PinCut" if key == "awaits" else "implementation: Record"
+    edit(minimal_project, rel, current, f"{key}: '{old}'")
+    errors = processes.validate_structure(processes.load(minimal_project.root / rel))
+    assert len(errors) == 1 and message in errors[0], errors
+    manifest = {"nodes": {}, "sources": {}}
+    reported = [f.message for f in validation.check_processes(minimal_project, manifest) if not f.ok]
+    assert any(rel in m and message in m for m in reported), reported
+
+
+def test_a_control_type_is_refused_with_the_check_to_name(minimal_project):
+    """`type: revision-between-editions` (statera 0.5) is no longer an alias of `check:`."""
+    write(minimal_project, {f"{SAMPLE}/controls.yaml": "controls:\n  - {id: CK-01, type: outlier, port: p}\n"})
+    expected = "CK-01 `type: outlier` is no longer accepted: use `check: Outlier`"
+    assert any(expected in m for m in failures(minimal_project)), failures(minimal_project)
+    write(minimal_project, {f"{SAMPLE}/controls.yaml": "controls:\n  - {id: CK-01, port: p}\n"})
+    assert any("CK-01 declares no `check`" in m for m in failures(minimal_project))
 
 
 def test_rule_implementation_names_no_class(minimal_project):
@@ -492,6 +529,19 @@ def test_validation_puts_the_findings_in_the_processes_group(minimal_project):
     manifest = {"nodes": {}, "sources": {}}
     found = [f for f in validation.check_processes(minimal_project, manifest) if "Kopy" in f.message]
     assert found and all(f.group == "processes" and not f.ok for f in found)
+
+
+def test_the_models_of_a_dbt_build_step_exist_in_the_dbt_project(minimal_project):
+    """What `dbt:build` checked up to 0.11, now on any step that lists `models` (DbtBuild)."""
+    from statera.design import processes
+
+    rel = "products/consumer/process/process.yaml"
+    edit(minimal_project, rel, "implementation: Record", "implementation: DbtBuild, models: [stg_a, '+mart_b']")
+    processes.sync()  # the links to the dbt project are checked on the generated .bpmn
+    manifest = {"nodes": {"model.x.stg_a": {"name": "stg_a", "resource_type": "model"}}, "sources": {}}
+    reported = [f.message for f in validation.check_processes(minimal_project, manifest) if not f.ok]
+    assert any("T_Compute points to nonexistent dbt model '+mart_b'" in m for m in reported), reported
+    assert not any("stg_a" in m for m in reported)
 
 
 # ---------------------------------------------------------------------------

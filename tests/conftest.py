@@ -18,15 +18,15 @@ lanes:
   - {id: L2, name: Team, role: team-x}
 elements:
   - {id: Start, type: startEvent, name: Start, lane: L1}
-  - {id: T_A, type: serviceTask, name: A, lane: L1, statera: {type: automatic, gsbpm: '4.3', durationMin: 1, implementation: 'py:testing_steps.record'}}
+  - {id: T_A, type: serviceTask, name: A, lane: L1, statera: {type: automatic, gsbpm: '4.3', durationMin: 1, implementation: Record}}
   - {id: J_B, type: exclusiveGateway, lane: L1}
-  - {id: T_B, type: serviceTask, name: B, lane: L1, statera: {type: automatic, gsbpm: '6.2', durationMin: 1, implementation: 'py:testing_steps.decide'}}
+  - {id: T_B, type: serviceTask, name: B, lane: L1, statera: {type: automatic, gsbpm: '6.2', durationMin: 1, implementation: Decide}}
   - {id: G, type: exclusiveGateway, name: 'OK?', lane: L1}
   - {id: T_X, type: userTask, name: Investigate, lane: L2, statera: {type: manual, gsbpm: '5.3', durationMin: 60, exception: true}}
   - {id: J_H, type: exclusiveGateway, lane: L2}
   - {id: T_H, type: userTask, name: Approve, lane: L2, statera: {type: manual, gsbpm: '6.5', durationMin: 30}}
   - {id: G2, type: exclusiveGateway, name: 'Approved?', lane: L2}
-  - {id: T_P, type: userTask, name: Publish, lane: L2, statera: {type: semi-automatic, gsbpm: '7.3', durationMin: 10, implementation: 'py:testing_steps.publish'}}
+  - {id: T_P, type: userTask, name: Publish, lane: L2, statera: {type: semi-automatic, gsbpm: '7.3', durationMin: 10, implementation: Announce}}
   - {id: End, type: endEvent, name: End, lane: L2}
 flows:
   - {id: F1, from: Start, to: T_A}
@@ -51,8 +51,8 @@ lanes:
   - {id: L1, name: Pipeline, role: team-x}
 elements:
   - {id: Start, type: startEvent, name: Cut-off date, lane: L1, event: timer}
-  - {id: T_Extract, type: serviceTask, name: Extract, lane: L1, statera: {type: automatic, gsbpm: '4.3', durationMin: 1, implementation: 'py:testing_steps.extract'}}
-  - {id: T_Mark, type: serviceTask, name: Mark the cut, lane: L1, statera: {type: automatic, gsbpm: '7.3', durationMin: 1, implementation: 'py:testing_steps.mark_cut'}}
+  - {id: T_Extract, type: serviceTask, name: Extract, lane: L1, statera: {type: automatic, gsbpm: '4.3', durationMin: 1, implementation: FakeExtract}}
+  - {id: T_Mark, type: serviceTask, name: Mark the cut, lane: L1, statera: {type: automatic, gsbpm: '7.3', durationMin: 1, implementation: FakeMarkCut}}
   - {id: End, type: endEvent, name: Cut available, lane: L1}
 flows:
   - {id: F1, from: Start, to: T_Extract}
@@ -68,14 +68,20 @@ lanes:
   - {id: L1, name: Pipeline, role: team-x}
 elements:
   - {id: Start, type: startEvent, name: Start, lane: L1}
-  - {id: Ev_Cut, type: intermediateCatchEvent, name: Cut available, lane: L1, event: message, statera: {awaits: 'py:statera.collect.pin_cut'}}
-  - {id: T_Compute, type: serviceTask, name: Compute, lane: L1, statera: {type: automatic, gsbpm: '5.1', durationMin: 1, implementation: 'py:testing_steps.record'}}
+  - {id: Ev_Cut, type: intermediateCatchEvent, name: Cut available, lane: L1, event: message, statera: {awaits: PinCut}}
+  - {id: T_Compute, type: serviceTask, name: Compute, lane: L1, statera: {type: automatic, gsbpm: '5.1', durationMin: 1, implementation: Record}}
   - {id: End, type: endEvent, name: End, lane: L1}
 flows:
   - {id: F1, from: Start, to: Ev_Cut}
   - {id: F2, from: Ev_Cut, to: T_Compute}
   - {id: F3, from: T_Compute, to: End}
 """
+
+
+def tasks_file(*names: str) -> str:
+    """A product's tasks.py: its classes are the ones the file DEFINES, so each fake step is subclassed there."""
+    classes = "".join(f"\n\nclass {name}(testing_steps.{name}):\n    pass\n" for name in names)
+    return "import testing_steps\n" + classes
 
 
 @pytest.fixture
@@ -161,6 +167,10 @@ def minimal_project(tmp_path, monkeypatch):
         """,
         "products/consumer/process/process.yaml": CONSUMER_PROCESS,
         "products/sample/process/process.yaml": PROCESS,
+        # the steps the processes name: fake Task classes of each product (tests/testing_steps.py)
+        "products/sample/tasks.py": tasks_file("Announce", "Decide", "Record"),
+        "products/base-data/tasks.py": tasks_file("FakeExtract", "FakeMarkCut"),
+        "products/consumer/tasks.py": tasks_file("Record"),
     }
     for rel, text in files.items():
         path = root / rel

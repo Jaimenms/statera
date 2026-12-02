@@ -26,7 +26,7 @@ It is chosen by the URL's scheme (`mariadb://`, `h2://`, `parquet+s3://`…), fr
 1. the repository, in statera.toml (a file of the content, like the other hooks):
 
        [consumption.connectors]
-       parquet+s3 = "connectors/parquet_s3.py:connect"
+       "parquet+s3" = "connectors/parquet_s3.py:connect"
 
 2. an installed package, by its entry points (one package serves many repositories):
 

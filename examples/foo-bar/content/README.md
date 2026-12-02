@@ -8,7 +8,7 @@ controls, statistical disclosure control, publication and editions register. It 
 to compute a product: **SQL** (dbt), **Python** (pandas, dbt Python model) and **legacy code**
 (SPSS syntax run by GNU PSPP and an R script run by Rscript, called from a Python model). And it shows a
 product the repository does **not** make: `qux`, published by another organization as files on its
-server, catalogued here and read from there.
+server, cataloged here and read from there.
 
 ```
 Foo System ──► foo (internal, source: batches and cuts) ──cut──► bar (dissemination; SQL + pandas)   level 3

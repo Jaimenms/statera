@@ -17,5 +17,5 @@ groups:
   description: Product foo (source, internal)
 - name: qux
   owner:
-    name: Qux Agency (the producer, observed from outside)
-  description: Product qux (consumer, published)
+    name: Repository curation
+  description: 'Product qux (consumer, published). Produced by: Qux Agency (the producer, observed from outside)'

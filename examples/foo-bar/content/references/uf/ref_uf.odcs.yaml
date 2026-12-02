@@ -27,10 +27,6 @@ schema:
       - {name: region, logicalType: string, physicalType: "VARCHAR", required: true, classification: broad}
     quality:
       - {id: rows_present, type: library, metric: rowCount, mustBe: 27}
-team:
-  name: Curation
-  members:
-    - {username: "role:curation", role: owner}
 customProperties:
   - {property: layer, value: ref}
   - {property: urn, value: org.example.foo-bar.uf.ref.ref-uf}

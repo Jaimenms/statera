@@ -215,12 +215,21 @@ def manifest_relations(manifest: dict) -> dict[str, str]:
 
 
 def generate_groups(project: Project | None = None) -> str:
+    from statera import governance
+
     project = project or current()
+
+    def described(u) -> str:
+        """The owner is the role that answers for the product (owners.yaml); a declared `team` names who
+        produces it, which may be someone else."""
+        text = f"Product {u.name} ({u.alignment}, {'internal' if u.internal else 'published'})"
+        produced_by = (u.odps.get("team") or {}).get("name")
+        return f"{text}. Produced by: {produced_by}" if produced_by else text
+
     groups = [
-        {"name": u.name, "owner": {"name": (u.odps.get("team") or {}).get("name", u.name)},
-         "description": f"Product {u.name} ({u.alignment}, {'internal' if u.internal else 'published'})"}
+        {"name": u.name, "owner": {"name": governance.unit_owner(u)["name"]}, "description": described(u)}
         for u in project.products()
-    ]  # fmt: skip
+    ]
     body = yaml.safe_dump({"version": 2, "groups": groups}, allow_unicode=True, sort_keys=False, width=110)
     return generated.header("statera dbt generate", "products/*/product.odps.yaml") + body
 

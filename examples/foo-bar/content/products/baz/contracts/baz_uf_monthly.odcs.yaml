@@ -28,10 +28,6 @@ schema:
       - {name: mean_value, logicalType: number, physicalType: DOUBLE, classification: broad}
     quality:
       - {id: rows_present, type: library, metric: rowCount, mustBeGreaterThan: 0}
-team:
-  name: Bar technical team
-  members:
-    - {username: "role:bar-team", role: owner}
 customProperties:
   - {property: layer, value: gold}
   - {property: urn, value: org.example.foo-bar.baz.gold.baz-uf-monthly}

@@ -3,13 +3,14 @@
 The executor walks the process YAML (`<product>/process/process.yaml`) from the start
 event, following the flows:
 
-  - automatic task         runs the `implementation` (py:<module>.<function> or dbt:build) and keeps
-                           the returned status ("ok" or "failed"); emits OpenLineage and records the duration;
+  - automatic task         runs the `implementation`, a Task class (the product's or the framework's:
+                           DbtBuild, Gate, Package…), and keeps its outcome ("ok", "failed" or another the
+                           class declares) as the status; emits OpenLineage and records the duration;
   - exclusive gateway      follows the flow whose `condition` equals the status of the last task; a gateway
                            with one outgoing flow and no condition is a JOIN (several paths meet) and is
                            passed through. Flows never join on a task or event (BPMN implicit join);
-  - wait event             (intermediateCatchEvent with `statera.awaits`) calls the function; while
-                           it returns false, the edition stays "waiting" (e.g. the cut of the input
+  - wait event             (intermediateCatchEvent with `statera.awaits`) asks the Await class; while
+                           it is not ready, the edition stays "waiting" (e.g. the cut of the input
                            internal product has not been released yet); `statera resume` re-evaluates;
   - human task             stops and saves the state ("waiting"); `statera resume` completes the
                            task (approving or rejecting) and resumes from there. Approving after an
@@ -43,37 +44,28 @@ class InvalidProcess(RuntimeError):
     """The process cannot be run as modeled."""
 
 
-def _bind(ed: Edition, reference: str, kind: type):
-    """The class (or legacy function) a process element names; deprecated forms warn."""
+def _bind(ed: Edition, reference: str, kind: type) -> type:
+    """The class a process element names: the product's, else the framework's."""
     from statera.extend import registry
 
     try:
-        binding = registry.bind(ed.unit, reference, kind)
-    except (registry.ExtensionError, ImportError, AttributeError) as error:
+        return registry.resolve(ed.unit, reference, kind)
+    except registry.ExtensionError as error:
         raise InvalidProcess(f"implementation {reference} not found: {error}") from error
-    if binding.deprecated:
-        registry.warn_deprecated(reference, binding.deprecated)
-    return binding
 
 
-def _declared(ed: Edition, binding) -> tuple[list[str], list[str]]:
-    return binding.cls.tables(ed.unit) if binding.cls else ([], [])
-
-
-def _execute(ed: Edition, e: dict, binding) -> TaskResult:
-    """Runs a task: a class with its context, or a legacy function with the edition. A raised exception, or an
-    outcome the class does not declare, is the outcome `failed` with the message."""
+def _execute(ed: Edition, e: dict, cls: type) -> TaskResult:
+    """Runs a task: its class, with its context. A raised exception, or an outcome the class does not declare,
+    is the outcome `failed` with the message."""
     from statera.extend.base import TaskContext
 
     try:
-        if binding.function:
-            return TaskResult.of(str(binding.function(ed)))
-        inputs, outputs = _declared(ed, binding)
-        result = binding.cls().run(TaskContext(ed, e, inputs, outputs))
+        inputs, outputs = cls.tables(ed.unit)
+        result = cls().run(TaskContext(ed, e, inputs, outputs))
         if not isinstance(result, TaskResult):
             result = TaskResult.of(str(result))
-        if result.outcome not in binding.cls.outcomes:
-            declared = f"{binding.cls.__name__}.outcomes {sorted(binding.cls.outcomes)}"
+        if result.outcome not in cls.outcomes:
+            declared = f"{cls.__name__}.outcomes {sorted(cls.outcomes)}"
             return TaskResult.failed(f"outcome '{result.outcome}' is not among {declared}")
         return result
     except InvalidProcess:
@@ -98,14 +90,14 @@ def _datasets(proc: dict, element: dict, key: str) -> list[dict]:
 
 def _run_task(ed: Edition, proc: dict, e: dict) -> str:
     ext = e.get("statera", {})
-    binding = _bind(ed, ext.get("implementation", ""), Task)
-    declared_in, declared_out = _declared(ed, binding)
+    cls = _bind(ed, ext.get("implementation", ""), Task)
+    declared_in, declared_out = cls.tables(ed.unit)
     inputs = [openlineage.dataset(t) for t in declared_in] or _datasets(proc, e, "inputs")
     outputs = [openlineage.dataset(t) for t in declared_out] or _datasets(proc, e, "outputs")
     ed.log(f"{e['id']} — {e['name']}")
     with openlineage.execution(f"{ed.product}.{e['id']}", inputs, outputs, ed.facet, ed.events_file, ed.parent) as ctx:
         ed.ctx = ctx
-        result = _execute(ed, e, binding)
+        result = _execute(ed, e, cls)
     if result.outcome == "failed" and result.message:
         ed.failures.append(f"{e['id']}: {result.message}")
         ed.log(f"  failed: {result.message}")
@@ -183,8 +175,7 @@ def _walk(ed: Edition, proc: dict, node: str, status: str, approve: bool) -> Edi
 def _await(ed: Edition, e: dict) -> bool:
     from statera.extend.base import Await, TaskContext
 
-    binding = _bind(ed, e["statera"]["awaits"], Await)
-    satisfied = bool(binding.function(ed) if binding.function else binding.cls().ready(TaskContext(ed, e)))
+    satisfied = bool(_bind(ed, e["statera"]["awaits"], Await)().ready(TaskContext(ed, e)))
     if satisfied:
         ed.record_task(e["id"], "ok", None, event=True)
     ed.save()

@@ -163,8 +163,8 @@
                 },
                 "implementation": {
                   "type": "string",
-                  "pattern": "^((py|dbt):.+|[A-Z][A-Za-z0-9_]*)$",
-                  "description": "The class of the step (statera.extend Task: the product's, in tasks.py, or the framework's: Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate). `py:<module>.<function>` (deprecated) and `dbt:build` remain accepted."
+                  "pattern": "^[A-Z][A-Za-z0-9_]*$",
+                  "description": "The class of the step (statera.extend Task: the product's, in tasks.py, or the framework's: Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate)."
                 },
                 "models": {
                   "type": "array",
@@ -177,8 +177,8 @@
                 },
                 "awaits": {
                   "type": "string",
-                  "pattern": "^(py:[A-Za-z_][\\w.]*|[A-Z][A-Za-z0-9_]*)$",
-                  "description": "On an intermediate event: the Await class that says whether the wait is over (the framework's PinCut: the cut of the input internal products, 09). `py:<module>.<function>` (deprecated) remains accepted."
+                  "pattern": "^[A-Z][A-Za-z0-9_]*$",
+                  "description": "On an intermediate event: the Await class that says whether the wait is over (the framework's PinCut: the cut of the input internal products, 09)."
                 },
                 "params": {
                   "type": "object",

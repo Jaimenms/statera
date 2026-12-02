@@ -137,7 +137,20 @@ def _repository(root: Path | None) -> list[Check]:
         checks.append(Check(WARN, "uv.lock", "missing: the Statera version is not pinned", "uv lock"))
     tasks = root / ".vscode" / "tasks.json"
     checks.append(Check(INFO, "VS Code tasks", str(tasks) if tasks.is_file() else "none (optional)"))
+    checks.append(_editor_schemas(root))
     return checks
+
+
+def _editor_schemas(root: Path) -> Check:
+    """Puts the schemas where the editor finds them, the same path on every computer (statera.editor)."""
+    from statera import editor
+
+    try:
+        written = editor.write_schemas(root)
+    except OSError as error:
+        return Check(WARN, "editor schemas", f"could not write {editor.FOLDER.as_posix()}/: {error}")
+    where = f"{editor.FOLDER.as_posix()}/ (what .vscode/settings.json maps the YAML files to)"
+    return Check(OK, "editor schemas", f"{len(written)} written to {where}" if written else f"up to date in {where}")
 
 
 def _git(root: Path | None) -> list[Check]:

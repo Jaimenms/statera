@@ -1,6 +1,6 @@
 """The content repository: `statera.toml` and the units it contains.
 
-Structure (specification v0, `specification/01-content-repository.md`):
+Structure (`specification/01-content-repository.md`):
 
     statera.toml              organization identity, namespace, engine, editions register
     governance/               roles, shared owners, ADRs, cross-cutting processes

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from statera import contracts, ports
-from statera.project import Project, Unit
+from statera.project import Project, Unit, read_yaml
 
 READS = ("published-edition", "cut-date", "current")
 UNDECLARED = "undeclared"  # a declared visualization (level 1) whose producer does not say what it reads
@@ -130,6 +130,45 @@ def distribution_problems(unit: Unit) -> list[str]:
             "dissemination product with no means of access: series.yaml, customProperties.distributions or, "
             "for a product that is only a dashboard, customProperties.visualizations"
         )
+    return problems
+
+
+def _addresses(distribution: dict) -> set[str]:
+    """Where a distribution is: its `url` and, for one file with the whole series, its `download`."""
+    download = distribution.get("download") or []
+    declared = [distribution.get("url"), *([download] if isinstance(download, str) else download)]
+    return {str(a).rstrip("/") for a in declared if a}
+
+
+def server_problems(unit: Unit) -> list[str]:
+    """A table made outside the process says where it is ONCE, in the product's distributions (the rule over
+    time, 04). The `servers` of its contract is the ODCS pointer to that place, and must agree with it: its
+    `location` is the `url` (or a `download`) of a declared distribution, one that carries the table's port
+    when the distributions at that address list their ports."""
+    declared = declared_distributions(unit)
+    port_of = {p.get("contractId"): p["name"] for p in ports.output_ports(unit)}
+    problems = []
+    for path in unit.contracts():
+        contract = read_yaml(path)
+        if not contracts.outside_production(contract):
+            continue
+        port = port_of.get(contract.get("id"))
+        for server in contract.get("servers") or []:
+            location = str(server.get("location") or "").rstrip("/")
+            if not location:
+                continue
+            where = f"{path.name}: server '{server.get('server')}' is at {location}"
+            at = [d for d in declared if location in _addresses(d)]
+            if not at:
+                known = sorted({a for d in declared for a in _addresses(d)})
+                problems.append(
+                    f"{where}, which is the `url` (or `download`) of no declared distribution "
+                    f"({', '.join(known) or 'the product declares none'}): the place is declared in "
+                    "customProperties.distributions, and the contract's server repeats it"
+                )
+            elif port and any(d.get("ports") for d in at) and not any(port in (d.get("ports") or []) for d in at):
+                names = ", ".join(str(d.get("id") or d.get("title")) for d in at)
+                problems.append(f"{where}, the address of {names}, which does not list the port '{port}' in `ports`")
     return problems
 
 

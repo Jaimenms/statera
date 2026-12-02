@@ -1,0 +1,586 @@
+{
+  "@context": {
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dct": "http://purl.org/dc/terms/",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "vcard": "http://www.w3.org/2006/vcard/ns#",
+    "spdx": "http://spdx.org/rdf/terms#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#"
+  },
+  "@graph": [
+    {
+      "@id": "urn:statera:org.example.foo-bar",
+      "@type": "dcat:Catalog",
+      "dct:identifier": "org.example.foo-bar",
+      "dct:title": "Foo Bar (minimal example)",
+      "dct:description": "SYNTHETIC DATA: an example, not a statistic.",
+      "dct:publisher": {
+        "@type": "foaf:Agent",
+        "foaf:name": "Foo Bar (minimal example)"
+      },
+      "dcat:dataset": [
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.baz"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.qux"
+        }
+      ]
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar",
+      "@type": "dcat:DatasetSeries",
+      "dct:identifier": "org.example.foo-bar.bar",
+      "dct:title": "Bar — records and value by UF",
+      "dct:description": "Number of records and total and mean value by UF and reference month.",
+      "dcat:keyword": [
+        "monthly",
+        "official-release",
+        "foo"
+      ],
+      "dct:accrualPeriodicity": {
+        "@id": "http://publications.europa.eu/resource/authority/frequency/MONTHLY"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2026-01-01",
+          "@type": "xsd:date"
+        }
+      },
+      "dct:publisher": {
+        "@type": "foaf:Agent",
+        "foaf:name": "Foo Bar (minimal example)"
+      },
+      "dcat:landingPage": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "dcat:first": {
+        "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01"
+      },
+      "dcat:last": {
+        "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01",
+      "@type": "dcat:Dataset",
+      "dct:identifier": "org.example.foo-bar.bar:2026-01",
+      "dct:title": "Bar — records and value by UF — January 2026 (SYNTHETIC DATA)",
+      "dct:description": "Number of records and total and mean value by UF and reference month.",
+      "dcat:inSeries": {
+        "@id": "urn:statera:org.example.foo-bar.bar"
+      },
+      "dcat:version": "1.0.0",
+      "dct:issued": {
+        "@value": "2026-11-15T12:27:39+00:00",
+        "@type": "xsd:dateTime"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2026-01-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-01-31",
+          "@type": "xsd:date"
+        }
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "dcat:landingPage": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dcat:distribution": [
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:by-uf"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:change-by-uf"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:bar-2026-01"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:summary"
+        }
+      ]
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02",
+      "@type": "dcat:Dataset",
+      "dct:identifier": "org.example.foo-bar.bar:2026-02",
+      "dct:title": "Bar — records and value by UF — February 2026 (SYNTHETIC DATA)",
+      "dct:description": "Number of records and total and mean value by UF and reference month.",
+      "dcat:inSeries": {
+        "@id": "urn:statera:org.example.foo-bar.bar"
+      },
+      "dcat:version": "1.0.0",
+      "dct:issued": {
+        "@value": "2026-11-15T12:27:42+00:00",
+        "@type": "xsd:dateTime"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2026-02-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-02-28",
+          "@type": "xsd:date"
+        }
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "dcat:landingPage": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dcat:distribution": [
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:by-uf"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:change-by-uf"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:bar-2026-02"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:summary"
+        }
+      ],
+      "dcat:prev": {
+        "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.baz",
+      "@type": "dcat:DatasetSeries",
+      "dct:identifier": "org.example.foo-bar.baz",
+      "dct:title": "Baz — mean value and median by UF (legacy SPSS and R scripts)",
+      "dct:description": "Mean value (SPSS script) and median (R script) of records by UF and reference month, from the pre-existing scripts.",
+      "dcat:keyword": [
+        "monthly",
+        "legacy",
+        "spss",
+        "r",
+        "foo"
+      ],
+      "dct:accrualPeriodicity": {
+        "@id": "http://publications.europa.eu/resource/authority/frequency/MONTHLY"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2026-01-01",
+          "@type": "xsd:date"
+        }
+      },
+      "dct:publisher": {
+        "@type": "foaf:Agent",
+        "foaf:name": "Foo Bar (minimal example)"
+      },
+      "dcat:landingPage": {
+        "@id": "https://example.org/foo-bar/baz"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.qux",
+      "@type": "dcat:Dataset",
+      "dct:identifier": "org.example.foo-bar.qux",
+      "dct:title": "Qux — records published by the Qux Agency",
+      "dct:description": "Records of the Qux Agency by UF and reference month, as the agency publishes them.",
+      "dcat:keyword": [
+        "monthly",
+        "official-release",
+        "external-production",
+        "qux"
+      ],
+      "dct:accrualPeriodicity": {
+        "@id": "http://publications.europa.eu/resource/authority/frequency/MONTHLY"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2025-11-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-02-28",
+          "@type": "xsd:date"
+        }
+      },
+      "dct:publisher": {
+        "@type": "foaf:Agent",
+        "foaf:name": "Foo Bar (minimal example)"
+      },
+      "dcat:distribution": [
+        {
+          "@id": "urn:statera:org.example.foo-bar.qux:distribution:microdata"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.qux:distribution:tables"
+        },
+        {
+          "@id": "urn:statera:org.example.foo-bar.qux:distribution:series"
+        }
+      ]
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:by-uf",
+      "@type": "dcat:Distribution",
+      "dct:title": "Records and value by UF and reference month",
+      "dct:description": "Records and value by UF and event reference month (BR-BAR-001).",
+      "dct:format": "csv",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/csv"
+      },
+      "dcat:byteSize": {
+        "@value": "441",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "8f353fc9ddc16ebf431200c125cce35b08776607d6d5736db3c3b7f390b0654b",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:change-by-uf",
+      "@type": "dcat:Distribution",
+      "dct:title": "Month-over-month change in records by UF (Python model)",
+      "dct:description": "Percentage change in records of each UF relative to the previous reference month (BR-BAR-002).",
+      "dct:format": "csv",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/csv"
+      },
+      "dcat:byteSize": {
+        "@value": "257",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "bddb00d8442d374bf5236af327e0e52fbffe70222715ebf465cffd6b0f14abbb",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:bar-2026-01",
+      "@type": "dcat:Distribution",
+      "dct:title": "bar-2026-01",
+      "dct:format": "xlsx",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      },
+      "dcat:byteSize": {
+        "@value": "7451",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "5eeceb873191db2ba1ed3f856fde4ded317bc7844c02580cb2a03baf54d05c6e",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-01:distribution:summary",
+      "@type": "dcat:Distribution",
+      "dct:title": "summary",
+      "dct:format": "md",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/markdown"
+      },
+      "dcat:byteSize": {
+        "@value": "514",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "cf969053c3237b964ef3a058fdb4e0525995b355d93a5dc7dd6972c4ef140bc8",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:by-uf",
+      "@type": "dcat:Distribution",
+      "dct:title": "Records and value by UF and reference month",
+      "dct:description": "Records and value by UF and event reference month (BR-BAR-001).",
+      "dct:format": "csv",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/csv"
+      },
+      "dcat:byteSize": {
+        "@value": "816",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "551b0f6cf91510778f1dc3f9c4cbd42e54e97357d61d899b5f95e7f5358e1a9f",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:change-by-uf",
+      "@type": "dcat:Distribution",
+      "dct:title": "Month-over-month change in records by UF (Python model)",
+      "dct:description": "Percentage change in records of each UF relative to the previous reference month (BR-BAR-002).",
+      "dct:format": "csv",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/csv"
+      },
+      "dcat:byteSize": {
+        "@value": "519",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "c4baa2d96f9d2e23cd38ead8ddd100a546240aa223c1d11257fe9eb95bedfaa0",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:bar-2026-02",
+      "@type": "dcat:Distribution",
+      "dct:title": "bar-2026-02",
+      "dct:format": "xlsx",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      },
+      "dcat:byteSize": {
+        "@value": "8051",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "4f98bf91540805b469a4a3653ab4dce37dcf04f35d02e3e2f262e3918a9202da",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.bar:edition:2026-02:distribution:summary",
+      "@type": "dcat:Distribution",
+      "dct:title": "summary",
+      "dct:format": "md",
+      "dcat:mediaType": {
+        "@id": "https://www.iana.org/assignments/media-types/text/markdown"
+      },
+      "dcat:byteSize": {
+        "@value": "513",
+        "@type": "xsd:nonNegativeInteger"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": {
+          "@id": "http://spdx.org/rdf/terms#checksumAlgorithm_sha256"
+        },
+        "spdx:checksumValue": {
+          "@value": "5a334ad88afae1ec34b75a9599b476c4aae6bcf0a56dc65adc781e8a4849deed",
+          "@type": "xsd:hexBinary"
+        }
+      },
+      "dcat:accessURL": {
+        "@id": "https://example.org/foo-bar/bar"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.qux:distribution:microdata",
+      "@type": "dcat:Distribution",
+      "dct:identifier": "microdata",
+      "dct:title": "Microdata (one file per reference month)",
+      "dct:format": "delimited text in a zip up to 2025-12; csv.gz from 2026-01",
+      "dcat:accessURL": {
+        "@id": "../ftp/pub/qux/microdata/"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2025-11-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-02-28",
+          "@type": "xsd:date"
+        }
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.qux:distribution:tables",
+      "@type": "dcat:Distribution",
+      "dct:identifier": "tables",
+      "dct:title": "Tables of each release (a spreadsheet, one tab per table)",
+      "dct:format": "xlsx",
+      "dcat:accessURL": {
+        "@id": "../ftp/pub/qux/tables/"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2026-01-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-02-28",
+          "@type": "xsd:date"
+        }
+      }
+    },
+    {
+      "@id": "urn:statera:org.example.foo-bar.qux:distribution:series",
+      "@type": "dcat:Distribution",
+      "dct:identifier": "series",
+      "dct:title": "Totals of the whole series (one file)",
+      "dct:format": "csv",
+      "dcat:accessURL": {
+        "@id": "../ftp/pub/qux/series/"
+      },
+      "dct:accessRights": {
+        "@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"
+      },
+      "dcat:downloadURL": [
+        {
+          "@id": "../ftp/pub/qux/series/qux-totals.csv"
+        }
+      ],
+      "dct:temporal": {
+        "@type": "dct:PeriodOfTime",
+        "dcat:startDate": {
+          "@value": "2025-11-01",
+          "@type": "xsd:date"
+        },
+        "dcat:endDate": {
+          "@value": "2026-02-28",
+          "@type": "xsd:date"
+        }
+      }
+    }
+  ]
+}

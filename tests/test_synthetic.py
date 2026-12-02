@@ -51,9 +51,9 @@ def test_one_product(minimal_project):
     assert [g.product for g in synthetic.run(minimal_project, product="consumer", log=lambda _: None)] == ["consumer"]
 
 
-def test_without_classes_the_legacy_hook_runs_with_a_warning(minimal_project):
+def test_the_hook_of_statera_toml_is_no_longer_a_source(minimal_project):
+    """`[demo] synthetic = "file.py:function"` is gone: only SyntheticSource classes generate."""
     hook = minimal_project.root / "products/base-data/legacy.py"
-    hook.parent.mkdir(parents=True, exist_ok=True)
     hook.write_text("def make(project, failure=None, references=False):\n    return {'x': 1}\n", encoding="utf-8")
     toml = minimal_project.root / "statera.toml"
     toml.write_text(
@@ -62,11 +62,10 @@ def test_without_classes_the_legacy_hook_runs_with_a_warning(minimal_project):
     )
     from statera.project import Project
 
-    with pytest.warns(DeprecationWarning, match="deprecated since statera 0.6"):
-        generated = synthetic.run(Project(minimal_project.root))  # re-read: statera.toml changed
-    assert generated[0].counts == {"x": 1}
+    with pytest.raises(synthetic.SyntheticError, match="write SyntheticSource classes in <product>/synthetic.py"):
+        synthetic.run(Project(minimal_project.root))  # re-read: statera.toml changed
 
 
-def test_no_sources_and_no_hook_is_an_error(minimal_project):
+def test_no_sources_is_an_error(minimal_project):
     with pytest.raises(synthetic.SyntheticError, match="no product has synthetic sources"):
         synthetic.run(minimal_project)

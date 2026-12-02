@@ -5,7 +5,6 @@ name = "{{ name }}"
 organization = "{{ organization }}"
 acronym = "{{ acronym }}"
 namespace = "{{ namespace }}"
-specification = "0.1"
 required_version = "~={{ statera_version }}"  # Statera versions this repository accepts (see pyproject.toml)
 repository_root = ".."             # repository root (where .github/, publications/, docs/ live)
 synthetic = false
@@ -26,7 +25,7 @@ path = "dbt/data/warehouse.duckdb"
 # Any other source is a connector of this repository (a function that returns an Ibis backend, chosen by the
 # URL's scheme) or of an installed package (entry point "statera.connectors"). Specification 07.
 # [consumption.connectors]
-# parquet+s3 = "connectors/parquet_s3.py:connect"
+# "parquet+s3" = "connectors/parquet_s3.py:connect"   # a scheme with "+" is a quoted key
 # Likewise, a reader opens the publication storage of the editions (files_url in series.yaml) when it is
 # not a share or https://: a function read(url, project) -> bytes ("statera.readers" in a package).
 # [consumption.readers]

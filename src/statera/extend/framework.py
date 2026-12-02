@@ -160,16 +160,3 @@ TASKS = (DbtBuild, Extract, Gate, Package, Publish, MarkCut, Evaluate)
 AWAITS = (PinCut,)
 CHECKS = (RevisionBetweenEditions, Outlier)
 FRAMEWORK: dict[str, type] = {c.__name__: c for c in (*TASKS, *AWAITS, *CHECKS)}
-
-# `py:` functions and `dbt:build` of statera 0.5 and earlier: still accepted, run as these classes
-LEGACY = {
-    "dbt:build": "DbtBuild",
-    "py:statera.collect.step": "Extract",
-    "py:statera.collect.pin_cut": "PinCut",
-    "py:statera.analyse.step": "Gate",
-    "py:statera.disseminate.step": "Package",
-    "py:statera.disseminate.publish": "Publish",
-    "py:statera.disseminate.mark_cut": "MarkCut",
-    "py:statera.evaluate.step": "Evaluate",
-}
-CONTROL_TYPES = {"revision-between-editions": "RevisionBetweenEditions", "outlier": "Outlier"}

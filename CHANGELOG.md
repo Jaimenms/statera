@@ -45,6 +45,19 @@ name folders.
   `Unit.output_data`; `Edition.data_folder("<what>")`. `statera.project.LAYOUT` says, for each file and
   folder of a product, which GSBPM phase asks for it.
 - `statera headers` writes a line ending between double quotes (`"\n"`), so that it can be read.
+- **Who answers for a unit is declared once, in its `owners.yaml`.** The catalog, the generated
+  documentation and the dbt groups take the owner from there (a reference table, which has no
+  `owners.yaml`, from the shared owners of its folder), no longer from the `team` of the contract or of the
+  descriptor. `team` is optional: it names who **produces**, when that is someone else, and the page and
+  the group's description show it next to the owner. A member written as `role:<id>` must be a role of
+  `governance/roles.yaml`. The example drops the `team` blocks that only repeated `owners.yaml`.
+- The `purpose` of a product or of a query may be `thematic-analysis` (a recurring publication on one
+  subject).
+- **What the codes of a column mean is declared as `categories`**, the word and the form of the Table
+  Schema of Data Package: a list of `{value, label}` in the column's `customProperties`, in place of the
+  mapping `codes`. `contracts.codes()` is `contracts.categories()`, and a described column
+  (`cat.describe(…).columns`) carries `categories`. Validation (group `profile`) refuses `codes`, an item
+  that is not `{value, label}` and a value that is repeated.
 
 ### Added
 
@@ -55,11 +68,73 @@ name folders.
   `cat.files`, `statera observe` and `statera headers` work on it, and the catalog page shows how each
   period's file is read.
 - Validation (group `skeleton`) fails where a phase folder of the earlier layout is still in a product.
+- **The catalog in DCAT.** `statera docs` writes `content/docs/catalog.jsonld`, a DCAT 3 catalog in JSON-LD
+  of what the repository publishes: each public product as a dataset with its declared distributions
+  (address, format, access rights, temporal coverage), a product with a series as a dataset series with
+  each registered edition and the size and hash of every published file, a query application as a data
+  service. Internal products and tables that are not for broad sharing are left out (specification 04).
+  No new dependency; `statera.dcat.build()` returns the document.
+- **The profiles are JSON Schemas**: `odcs-profile.schema.json` and `odps-profile.schema.json`, each the
+  official schema plus the shape of what Statera keeps in `customProperties` (the properties every file
+  has, the values each accepts, the fields of a distribution, a layout, a span, a category). `statera
+  validate` and the editor hold contracts and descriptors to them; a schema error names what it is about
+  (`customProperties/7/value/2 (distributions, microdata)`), and a property the profile does not know
+  stays allowed. A layer that is not one of the four and a classification without its dimensions are now
+  reported by the group `schemas` alone.
+- **Python 3.14 and 3.15.** The framework, the example end to end (dbt included) and a new data
+  repository accept Python 3.11 to 3.15 (`requires-python = ">=3.11,<3.16"`); CI tests the five versions.
+- **The specification starts with the concepts and a reading path.** `specification/00-concepts.md`
+  defines every term once (with the word another standard uses for the same thing), says what verifies
+  what (validation, contract quality, dbt tests, rule cases, controls, the publication gate, indicators)
+  and states the conventions of the files. `specification/README.md` says which chapters to read for
+  what you do; the README has the same table and the commands grouped by use.
+- **Which standard for what** (specification 04): file by file, what is a standard, what is generated in
+  a standard format and what is Statera's own, with the reason and the vocabulary each own format
+  borrows; how a declared distribution reads in DCAT.
+- **The README is a front page, and the long parts are guides** in `docs/`: an edition step by step, the
+  catalog page, the catalog of queries, cataloging what is published outside the process, asking in plain
+  language, extending.
+
+### Fixed
+
+- The specification described the same thing in two ways in places, one of them from an earlier version:
+  the controls (by `type` in 06, by `check` in 05), the tasks of a cut (09) and of the evaluation (06).
+  The chapters now describe the current version only; what came before is in this file.
+- `statera.toml` is described in one place (01), with every section the framework reads
+  (`[consumption.connectors]`, `[consumption.readers]`, `[observation.listers]`, `[page]`, `[copilot]`,
+  `month_names`) and the environment variables.
+- The example of a connector in `statera.toml` was not valid TOML: a scheme with a `+` is a quoted key
+  (`"parquet+s3" = …`).
+- One spelling: *cataloged* (the level was written *catalogued*).
+- **The editor did not find the schemas on Windows, nor under a Python other than 3.12**:
+  `.vscode/settings.json` named them inside the environment (`.venv/lib/python3.12/site-packages/…`).
+  `statera doctor`, `statera sync` and `statera init` now copy them to `.statera/schemas/` (outside git,
+  the same path on every computer, written again when the version changes), and the settings of a new
+  repository name them there.
+- **Where a table made outside the process is could be said twice and differently**: in the product's
+  distributions and in the `servers` of its contract. The distributions are the one place; validation
+  (group `access`) fails when a server's `location` is not the `url` (or a `download`) of a declared
+  distribution, or is that of one whose `ports` leave the table out. `servers` stays optional there.
+- A step that lists `models` is checked against the dbt project whatever names it: a `DbtBuild` step that
+  pointed to a model that does not exist passed validation.
 
 ### Removed
 
 - The `2-design/processes/` folder of 0.5 (`to-be.yaml`) is no longer read, and validation no longer
   says how to move it.
+- **The forms kept since 0.5 for compatibility**, so that a step, a control and a synthetic source are
+  each named in one way:
+  - `implementation: py:<module>.<function>`, `implementation: dbt:build` and `awaits: py:…` in a
+    process: a step names a class (`Extract`, `PinCut`, `DbtBuild`, `Gate`, `Package`, `Publish`,
+    `MarkCut`, `Evaluate`, or one of the product's);
+  - `type: revision-between-editions` and `type: outlier` in `controls.yaml`: a control names its check
+    (`check: RevisionBetweenEditions`, `check: Outlier`);
+  - the `[demo] synthetic = "file.py:function"` hook of `statera.toml`: the synthetic data comes from
+    `SyntheticSource` classes (`<product>/synthetic.py`).
+
+  Validation says which name to use where it finds one of them.
+- `[project] specification` in `statera.toml` is no longer used: the specification is versioned with the
+  framework, and `required_version` is the one number a repository declares.
 
 ### Upgrading
 
@@ -69,6 +144,26 @@ delete it (`statera clean`). Then `statera sync` rewrites the generated files wi
 change: `owners.yaml` (`paths`), `.gitattributes`, `.vscode/settings.json` (the YAML schemas), the
 `process` property of a descriptor and the `[demo]` section of `statera.toml`. Set
 `required_version = "~=0.12.0"`.
+
+A process, a `controls.yaml` or a `statera.toml` that still uses one of the removed forms fails
+validation with the name to write instead. `[project] specification` may be deleted from `statera.toml`.
+
+In each contract, rewrite `property: codes` as `property: categories`, with one `- {value: "<code>",
+label: <meaning>}` per entry of the mapping, in the same order. Where a contract of a table made outside
+the process has `servers`, its `location` must be the `url` (or a `download`) of one of the product's
+distributions.
+
+For the editor: in `.vscode/settings.json`, replace `.venv/lib/python3.12/site-packages/statera/schemas/`
+by `.statera/schemas/` everywhere, and map the contracts and the descriptors to the profiles:
+
+```json
+".statera/schemas/statera/odcs-profile.schema.json": ["**/*.odcs.yaml"],
+".statera/schemas/statera/odps-profile.schema.json": "content/products/*/product.odps.yaml",
+```
+
+Add `.statera/` to `.gitignore` and run `statera doctor`, which writes the folder. A `team` that only
+repeats the unit's `owners.yaml` may be deleted from contracts and descriptors; after it, `statera sync`
+rewrites `dbt/generated/_groups.yml` with the owner each product has in `owners.yaml`.
 
 ## [0.11.0] - 2026-12-01
 

@@ -1,4 +1,4 @@
-"""The Copier template generates a product born at level 1 (catalogued), except for what only the team knows."""
+"""The Copier template generates a product born at level 1 (cataloged), except for what only the team knows."""
 
 from copier import run_copy
 

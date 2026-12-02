@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+
+# The schemas the editor reads (.vscode/settings.json), written by `statera doctor` and `statera sync`
+.statera/

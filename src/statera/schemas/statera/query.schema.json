@@ -63,7 +63,8 @@
         "study",
         "dashboard",
         "internal-control",
-        "official-release"
+        "official-release",
+        "thematic-analysis"
       ]
     },
     "parameters": {

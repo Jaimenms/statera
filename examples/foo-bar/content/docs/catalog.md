@@ -14,7 +14,7 @@ The catalog is organized by **theme, product, base, frequency and purpose**. The
 | [Bar — records and value by UF](../products/bar/product.odps.yaml) | dissemination | 3 — controlled | `org.example.foo-bar.bar` | foo | foo | foo | foo-system | monthly | official-release |
 | [Baz — mean value and median by UF (legacy SPSS and R scripts)](../products/baz/product.odps.yaml) | dissemination | 2 — reproducible | `org.example.foo-bar.baz` | foo | foo | foo | foo-system | monthly | official-release |
 | [Foo — Foo System records (extraction)](../products/foo/product.odps.yaml) | internal · source | 3 — controlled | `org.example.foo-bar.foo` | foo | — |  |  | per cut |  |
-| [Qux — records published by the Qux Agency](../products/qux/product.odps.yaml) | dissemination | 1 — catalogued | `org.example.foo-bar.qux` | qux | — | qux |  | monthly | official-release |
+| [Qux — records published by the Qux Agency](../products/qux/product.odps.yaml) | dissemination | 1 — cataloged | `org.example.foo-bar.qux` | qux | — | qux |  | monthly | official-release |
 
 ### Product mesh
 

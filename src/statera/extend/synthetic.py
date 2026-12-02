@@ -2,8 +2,7 @@
 
 Each product may stand in for its source systems with `SyntheticSource` classes in `synthetic.py`.
 They run in dependency order (the internal products a product reads come first), and a `fault` is given only
-to the sources that declare it. A repository with no such class may still declare the statera 0.5 hook
-`[demo] synthetic = "file.py:function"` in statera.toml (deprecated; accepted in 0.6).
+to the sources that declare it.
 """
 
 from __future__ import annotations
@@ -21,9 +20,9 @@ class SyntheticError(ValueError):
 
 @dataclass
 class Generated:
-    """What one synthetic source (or the legacy hook) generated: rows written per table."""
+    """What one synthetic source generated: rows written per table."""
 
-    product: str | None
+    product: str
     source: str
     counts: dict[str, int] = field(default_factory=dict)
     fault: str | None = None
@@ -85,7 +84,10 @@ def run(
     """Runs the synthetic sources (of every product, or of one) and returns what each generated."""
     found = sources(project, product)
     if not found:
-        return _legacy(project, product, fault, references)
+        where = f"product {product} has no" if product else "no product has"
+        raise SyntheticError(
+            f"{where} synthetic sources: write SyntheticSource classes in <product>/synthetic.py (statera.extend)"
+        )
     declared = {f for _, cls in found for f in cls.faults}
     if fault and fault not in declared:
         where = f"product {product}" if product else "any product"
@@ -100,22 +102,3 @@ def run(
         counts = cls().generate(ctx, injected) or {}
         generated.append(Generated(unit.name, cls.__name__, dict(counts), injected))
     return generated
-
-
-def _legacy(project, product: str | None, fault: str | None, references: bool) -> list[Generated]:
-    hook = project.demo.get("synthetic")
-    if not hook:
-        where = f"product {product} has no" if product else "no product has"
-        raise SyntheticError(
-            f"{where} synthetic sources: write SyntheticSource classes in <product>/synthetic.py (statera.extend)"
-        )
-    import warnings
-
-    warnings.warn(
-        "[demo] synthetic in statera.toml is deprecated since statera 0.6: write SyntheticSource classes in "
-        "<product>/synthetic.py",
-        DeprecationWarning,
-        stacklevel=3,
-    )
-    counts = project.hook(hook)(project, failure=fault, references=references)
-    return [Generated(None, hook, dict(counts or {}), fault)]

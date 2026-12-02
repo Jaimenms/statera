@@ -4,12 +4,15 @@
 
 The identity controls of the current edition are dbt SQL tests (`checks/dbt-tests/`).
 Those that compare with the previous edition or with the history are declared (`controls`, each with
-`id`, `name`, `type` and the type's parameters); the **type** belongs to the framework:
+`id`, `name`, `check` and the check's parameters). `check` names a `Check` class (05): one of the
+product's (`checks/checks.py`) or one of the framework's:
 
-| Type | Parameters | Result |
+| Check | Parameters | Result |
 |---|---|---|
-| `revision-between-editions` | `port`, `key`, `measures`, `relative_base`, `warning_threshold`, `error_threshold` | Revision per key against the previous published edition; above the error threshold, it blocks |
-| `outlier` | `port`, `measure`, `factor`, `severity` (`warning` · `error`) | Value for the reference month against the historical mean |
+| `RevisionBetweenEditions` | `port`, `key`, `measures`, `relative_base`, `warning_threshold`, `error_threshold` | Revision per key against the previous published edition; above the error threshold, it blocks |
+| `Outlier` | `port`, `measure`, `factor`, `severity` (`warning` · `error`) | Value for the reference month against the historical mean |
+
+The `Gate` task of the process runs them, all or the ones it lists (`checks: [CK-01, CK-02]`).
 
 The revisions table of the first revision control goes into the summary and into the revision
 indicator.
@@ -26,14 +29,16 @@ Each indicator declares a `calculation`, with no product code:
   `{{ published('<port>') }}` (the edition's published file).
 
 Alerts (`alert`, with `operator` and `value`) and the action plan (`action_plan`, GSBPM 8.3) go in the
-same file; each indicator's `dimension` is one of the quality dimensions (`relevance`,
-`accuracy-and-reliability`, `timeliness-and-punctuality`, `accessibility-and-clarity`,
-`coherence-and-comparability`, `efficiency`). The evaluation goes to the editions register together
+same file; each indicator's `dimension` is one of the quality dimensions of statistical output in the
+[European Statistics Code of Practice](https://ec.europa.eu/eurostat/web/quality/european-quality-standards/european-statistics-code-of-practice)
+(principles 11 to 15: `relevance`, `accuracy-and-reliability`, `timeliness-and-punctuality`,
+`coherence-and-comparability`, `accessibility-and-clarity`), or `efficiency`, for what the edition cost to
+make. The evaluation goes to the editions register together
 with the approved edition.
 
 ### What an alert does
 
-The evaluation task (`py:statera.evaluate.step`) runs in every edition, before the human review. An
+The evaluation task (`Evaluate`, 05) runs in every edition, before the human review. An
 indicator in alert:
 
 - **does not stop the edition** by default. The alerts are kept in the edition, shown by

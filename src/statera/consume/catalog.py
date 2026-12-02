@@ -237,7 +237,7 @@ class Catalog:
                 "sharing": p.get("classification", ""),
                 "personal": bool(classification.personal_column(p)),
                 "description": p.get("description", ""),
-                "codes": contracts.codes(p),
+                "categories": contracts.categories(p),
                 "periods": contracts.periods_text(p),
             }
             for p in c["schema"][0]["properties"]

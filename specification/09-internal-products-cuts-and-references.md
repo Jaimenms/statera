@@ -8,8 +8,7 @@ same reference month changes as declarations arrive, so "the May data" only make
 cut-off date.
 
 This specification defines three things: **internal** products for what is shared, immutable **cuts**
-to link products over time, and the **temporality** of reference tables. It replaces the `domain`
-unit type of the first versions.
+to link products over time, and the **temporality** of reference tables.
 
 ## Alignment and visibility
 
@@ -79,7 +78,7 @@ present up to the cut's maximum batch.
 ## Cuts
 
 A **cut** is what an internal product releases for a cut-off date. It is an **immutable** manifest in
-`data/cuts/<cut-off date>/cut.json`, written by the task `py:statera.disseminate.mark_cut`
+`data/cuts/<cut-off date>/cut.json`, written by the task `MarkCut` (05)
 after the contracts have passed on the cut:
 
 | Field | Content |
@@ -100,7 +99,7 @@ Rules:
   dbt, incremental materialization with `unique_key = 'cut_date'`), so that recomputing one cut
   does not erase the others. Uniqueness tests apply within the cut (`statera.unique_at_cut`).
 - A consumer **waits** for the cut on an intermediate event of the process
-  (`statera.awaits: py:statera.collect.pin_cut`, 05) and **pins** it in the edition: it reads only
+  (`statera.awaits: PinCut`, 05) and **pins** it in the edition: it reads only
   that cut's partition, and the batches up to the manifest's batch.
 - Two consumers asking for the same date read the **same** cut. A cut already released is reused,
   without new extraction or recomputation.

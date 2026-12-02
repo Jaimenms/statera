@@ -32,7 +32,8 @@
     "items": {
      "type": "object",
      "required": [
-      "id"
+      "id",
+      "check"
      ],
      "properties": {
       "id": {
@@ -45,13 +46,6 @@
       "port": {
        "type": "string",
        "pattern": "^[a-z0-9-]+$"
-      },
-      "type": {
-       "enum": [
-        "revision-between-editions",
-        "outlier"
-       ],
-       "description": "statera 0.5 form, an alias of check: revision-between-editions = RevisionBetweenEditions, outlier = Outlier."
       },
       "severity": {
        "enum": [
@@ -66,49 +60,6 @@
       }
      },
      "allOf": [
-      {
-       "if": {
-        "required": [
-         "type"
-        ],
-        "properties": {
-         "type": {
-          "const": "revision-between-editions"
-         }
-        }
-       },
-       "then": {
-        "required": [
-         "error_threshold",
-         "key",
-         "measures",
-         "name",
-         "port",
-         "relative_base",
-         "warning_threshold"
-        ]
-       }
-      },
-      {
-       "if": {
-        "required": [
-         "type"
-        ],
-        "properties": {
-         "type": {
-          "const": "outlier"
-         }
-        }
-       },
-       "then": {
-        "required": [
-         "factor",
-         "measure",
-         "name",
-         "port"
-        ]
-       }
-      },
       {
        "if": {
         "required": [
@@ -149,18 +100,6 @@
          "factor"
         ]
        }
-      }
-     ],
-     "oneOf": [
-      {
-       "required": [
-        "check"
-       ]
-      },
-      {
-       "required": [
-        "type"
-       ]
       }
      ]
     }

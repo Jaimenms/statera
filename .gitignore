@@ -11,3 +11,6 @@ dist/
 src/statera/dbt/logs/
 src/statera/dbt/target/
 src/statera/dbt/dbt_packages/
+
+# The schemas the editor reads, written by `statera doctor` and `statera sync` in a data repository
+.statera/

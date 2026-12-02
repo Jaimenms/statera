@@ -68,7 +68,7 @@ The connector is chosen by the URL's **scheme**, from, in order:
 
    ```toml
    [consumption.connectors]
-   parquet+s3 = "connectors/parquet_s3.py:connect"
+   "parquet+s3" = "connectors/parquet_s3.py:connect"
    ```
 
 2. an **installed package**, by its entry points in the group `statera.connectors` (one package serves
@@ -124,7 +124,7 @@ queries/<theme>/<slug>/
 
 - Every recurring query lives in `queries/<theme>/<slug>/`, including the ones that serve a single
   product: the `product` axis says which (the lineage and the documentation group it with that product;
-  `governance/shared-owners.yaml` may give its review to the product's team). Since 0.7 a
+  `governance/shared-owners.yaml` may give its review to the product's team). A
   `products/<p>/queries/` folder fails validation.
 - `statera query show|run <id> --help` explains one query: what it answers, each parameter (type, format,
   required or default), limitations, output classification and commands to copy (Python:
@@ -147,7 +147,7 @@ queries/<theme>/<slug>/
 
 ## Metrics (`<unit>/metrics.yaml`)
 
-Format inspired by the dbt semantic layer (MetricFlow): `simple` (`aggregation` of an `expression`,
+An own format, with the words of the dbt semantic layer (MetricFlow) and not its files (04): `simple` (`aggregation` of an `expression`,
 with the possible `sources` and the `dimensions` each source allows) and `ratio` (`numerator` and
 `denominator`, times a `factor`). Aggregations: `sum`, `average`, `count`, `min`, `max`. The framework
 picks the first source that covers the requested dimensions. Filters go as engine parameters.
@@ -306,7 +306,8 @@ It is the one door for someone who analyzes the data (`--open` also opens it in 
   script, style or font). It holds metadata and code, never data: the rows shown under a rule or a query
   are their synthetic cases.
 - **A view, not a source.** It is built by the loaders the commands use, so it says what they do. It lives
-  in `target/` (outside git): the Markdown in `docs/` remains what a pull request reviews.
+  in `target/` (outside git): the Markdown in `docs/` remains what a pull request reviews. For a machine,
+  `statera docs` also writes what is public as a DCAT catalog, `docs/catalog.jsonld` (04).
 - **Written elsewhere when asked.** `--output <file>` writes it to another file instead: the folder an
   intranet serves, or `docs/catalog.html` for a repository that chooses to keep its page in git (a path
   with no extension is a folder, and the page is `catalog.html` in it). Kept in git, it is a generated
@@ -379,7 +380,7 @@ Consumption evolves with contributions from people outside the data team (InnerS
 
 - **Entry points without git:** issues "New query proposal" and "Contribute an analysis, a
   calculation or a chart"; curation turns them into a pull request.
-- **Destinations:** catalogued query (recurring calculation), recipe (executable step by step) or
+- **Destinations:** cataloged query (recurring calculation), recipe (executable step by step) or
   declared visualization (`exposure` with `meta.visualization`, 04).
 - **Authorship:** `authors` in the query, `Authors:` in the recipe header and `meta.authors` in the
   visualization, published only with consent.

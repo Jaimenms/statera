@@ -1,0 +1,812 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "ODPS v1.0 data product descriptor in the Statera profile",
+  "description": "A valid ODPS descriptor (the official schema) plus the shape of what the Statera profile keeps in customProperties (specification 04). What needs the repository (a port that exists, a URN equal to the computed one, a role of governance/roles.yaml) is checked by `statera validate`.",
+  "allOf": [
+    {
+      "$ref": "../standards/odps-json-schema-v1.0.0.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "customProperties"
+      ],
+      "properties": {
+        "customProperties": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "alignment"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "source",
+                        "aggregate",
+                        "consumer"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "visibility"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "internal",
+                        "public"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "urn"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "<namespace>.<product> (specification 02)."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "conformanceLevel"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "theme"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9-]+$"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "frequency"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "monthly",
+                        "quarterly",
+                        "semiannual",
+                        "annual",
+                        "biweekly",
+                        "on-demand"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "purpose"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "official-release",
+                        "on-request",
+                        "study",
+                        "thematic-analysis",
+                        "dashboard",
+                        "internal-control"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "bases"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "process"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Path to the product's process: process/process.yaml."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "legacyParity"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "enum": [
+                        "done",
+                        "in-progress",
+                        "not-applicable",
+                        "not-declared"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "authorizedConsumers"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "anyOf": [
+                          {
+                            "required": [
+                              "product"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "query"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "role"
+                            ]
+                          }
+                        ],
+                        "properties": {
+                          "product": {
+                            "type": "string"
+                          },
+                          "query": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "description": "A role of governance/roles.yaml."
+                          },
+                          "purpose": {
+                            "type": "string"
+                          },
+                          "until": {
+                            "description": "Expiry date (YYYY-MM-DD)."
+                          },
+                          "act": {
+                            "type": "string",
+                            "description": "Who authorized it."
+                          }
+                        },
+                        "if": {
+                          "required": [
+                            "role"
+                          ]
+                        },
+                        "then": {
+                          "required": [
+                            "purpose",
+                            "until",
+                            "act"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "sourceSystems"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "distributions"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "title",
+                          "format",
+                          "url",
+                          "updated"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "Short identifier, unique in the product."
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "format": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "url": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Where the public finds it (dcat:accessURL)."
+                          },
+                          "updated": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "How often it is updated, in words."
+                          },
+                          "channel": {
+                            "enum": [
+                              "portal",
+                              "ftp",
+                              "file-share",
+                              "open-data-portal",
+                              "api",
+                              "on-request"
+                            ]
+                          },
+                          "access": {
+                            "enum": [
+                              "open",
+                              "registration",
+                              "agreement"
+                            ]
+                          },
+                          "coverage": {
+                            "type": "object",
+                            "description": "The rule of the temporal coverage, never a list of what was published.",
+                            "required": [
+                              "start"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "start": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "description": "First reference period published."
+                              },
+                              "end": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "description": "Only for a series that is closed."
+                              },
+                              "frequency": {
+                                "enum": [
+                                  "monthly",
+                                  "quarterly",
+                                  "semiannual",
+                                  "annual",
+                                  "biweekly",
+                                  "on-demand"
+                                ],
+                                "description": "Default: the product's."
+                              },
+                              "gaps": {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "integer"
+                                  ],
+                                  "description": "A reference period: YYYY, YYYY-MM, YYYY-Qn or YYYY-Sn."
+                                },
+                                "description": "Periods never published."
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "files": {
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              }
+                            ],
+                            "description": "Where each period's files are: a URL pattern ({yyyy}, {mm}, {month}…), or several."
+                          },
+                          "download": {
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              }
+                            ],
+                            "description": "For one file with the whole series: the address it is fetched from (dcat:downloadURL)."
+                          },
+                          "lister": {
+                            "type": "string",
+                            "description": "A lister of the repository ([observation.listers] in statera.toml)."
+                          },
+                          "ports": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": "The output ports (tables) the distribution carries."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "visualizations"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "title",
+                          "visualization",
+                          "url",
+                          "tool",
+                          "reads",
+                          "updated"
+                        ],
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "visualization": {
+                            "enum": [
+                              "dashboard",
+                              "chart",
+                              "application"
+                            ]
+                          },
+                          "url": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "tool": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "reads": {
+                            "enum": [
+                              "published-edition",
+                              "cut-date",
+                              "current",
+                              "undeclared"
+                            ]
+                          },
+                          "updated": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "access": {
+                            "enum": [
+                              "open",
+                              "registration",
+                              "agreement"
+                            ]
+                          },
+                          "coverage": {
+                            "type": "object",
+                            "description": "The rule of the temporal coverage, never a list of what was published.",
+                            "required": [
+                              "start"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "start": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "description": "First reference period published."
+                              },
+                              "end": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "description": "Only for a series that is closed."
+                              },
+                              "frequency": {
+                                "enum": [
+                                  "monthly",
+                                  "quarterly",
+                                  "semiannual",
+                                  "annual",
+                                  "biweekly",
+                                  "on-demand"
+                                ],
+                                "description": "Default: the product's."
+                              },
+                              "gaps": {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "integer"
+                                  ],
+                                  "description": "A reference period: YYYY, YYYY-MM, YYYY-Qn or YYYY-Sn."
+                                },
+                                "description": "Periods never published."
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "ports": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "knownConsumers"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "title",
+                          "consumer",
+                          "url",
+                          "distributions"
+                        ],
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "consumer": {
+                            "enum": [
+                              "library",
+                              "pipeline",
+                              "application",
+                              "publication"
+                            ]
+                          },
+                          "url": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "distributions": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": "The ids of the distributions it reads."
+                          },
+                          "maintainer": {
+                            "type": "string"
+                          },
+                          "reliesOn": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "What of the channel it depends on."
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
+                      "const": "notAccessible"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "description": "What exists at the producer and the repository cannot see, each with the reason.",
+                      "propertyNames": {
+                        "enum": [
+                          "bronze",
+                          "silver",
+                          "gold",
+                          "build",
+                          "calendar",
+                          "process",
+                          "controls",
+                          "series",
+                          "indicators"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 3
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "property": {
+                    "const": "urn"
+                  }
+                },
+                "required": [
+                  "property"
+                ]
+              }
+            }
+          ]
+        },
+        "outputPorts": {
+          "type": "array",
+          "items": {
+            "properties": {
+              "customProperties": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "property": {
+                            "const": "spreadsheetTab"
+                          }
+                        },
+                        "required": [
+                          "property"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "property": {
+                            "const": "inSpreadsheet"
+                          }
+                        },
+                        "required": [
+                          "property"
+                        ]
+                      },
+                      "then": {
+                        "properties": {
+                          "value": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

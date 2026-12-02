@@ -15,7 +15,7 @@ lanes:
   - {id: L2, name: Team, role: team-x}
 elements:
   - {id: Start, type: startEvent, name: Start, lane: L1}
-  - {id: T_Eval, type: serviceTask, name: Evaluate, lane: L1, statera: {type: automatic, gsbpm: '8.2', durationMin: 1, implementation: 'py:statera.evaluate.step'}}
+  - {id: T_Eval, type: serviceTask, name: Evaluate, lane: L1, statera: {type: automatic, gsbpm: '8.2', durationMin: 1, implementation: Evaluate}}
   - {id: T_Review, type: userTask, name: Review, lane: L2, statera: {type: manual, gsbpm: '6.5', durationMin: 30}}
   - {id: End, type: endEvent, name: End, lane: L2}
 flows:

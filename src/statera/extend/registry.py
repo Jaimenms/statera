@@ -8,11 +8,8 @@ with the name of a framework class must subclass it.
 from __future__ import annotations
 
 import hashlib
-import importlib
 import importlib.util
 import sys
-import warnings
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -93,41 +90,8 @@ def resolve(unit, name: str, kind: type) -> type:
 
 
 def check_class(unit, control: dict) -> type:
-    """The Check of a control in controls.yaml: `check: <Class>`, or the legacy `type:` alias."""
-    name = control.get("check") or framework.CONTROL_TYPES.get(control.get("type", ""))
+    """The Check of a control in controls.yaml: `check: <Class>`."""
+    name = control.get("check")
     if not name:
-        raise ExtensionError(f"{unit.name}: control {control.get('id')} declares neither `check` nor a known `type`")
+        raise ExtensionError(f"{unit.name}: control {control.get('id')} declares no `check` (the Check class it runs)")
     return resolve(unit, name, Check)
-
-
-@dataclass
-class Binding:
-    """What runs for an `implementation` or `awaits` of the process."""
-
-    cls: type | None = None
-    function: Callable | None = None
-    deprecated: str | None = None  # the replacement, when the process uses a `py:` form
-
-
-def _function(reference: str) -> Callable:
-    module, _, name = reference.removeprefix("py:").rpartition(".")
-    return getattr(importlib.import_module(module), name)
-
-
-def bind(unit, reference: str, kind: type) -> Binding:
-    """Resolves `implementation` (Task) or `awaits` (Await): a class name, a legacy framework function
-    (run as its class), `dbt:build`, or a product's own `py:module.function` (deprecated)."""
-    if reference in framework.LEGACY:
-        name = framework.LEGACY[reference]
-        return Binding(cls=resolve(unit, name, kind), deprecated=name if reference.startswith("py:") else None)
-    if reference.startswith("py:"):
-        return Binding(function=_function(reference), deprecated="a Task or Await class")
-    return Binding(cls=resolve(unit, reference, kind))
-
-
-def warn_deprecated(reference: str, replacement: str) -> None:
-    warnings.warn(
-        f"`{reference}` in a process is deprecated since statera 0.6: use {replacement}",
-        DeprecationWarning,
-        stacklevel=3,
-    )

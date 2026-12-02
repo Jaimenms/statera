@@ -32,10 +32,6 @@ schema:
       - {id: rows_present, type: library, metric: rowCount, mustBeGreaterThan: 0}
 slaProperties:
   - {property: retention, value: 10, unit: y, description: Batches and cuts are retained.}
-team:
-  name: Data team
-  members:
-    - {username: "role:data-team", role: owner}
 customProperties:
   - {property: layer, value: bronze}
   - {property: urn, value: org.example.foo-bar.foo.bronze.foo-records}

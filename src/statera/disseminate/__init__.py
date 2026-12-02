@@ -1,8 +1,9 @@
-"""Phase 7 — Disseminate. Process tasks:
+"""Phase 7 — Disseminate. What the framework's classes of this phase run (a process names the class,
+statera.extend):
 
-    py:statera.disseminate.step         statistical disclosure control, gate and package generation (6.4 and 7.2)
-    py:statera.disseminate.publish      recording of the approved edition in the editions register (7.3)
-    py:statera.disseminate.mark_cut     INTERNAL products: releases the cut to the consumers (7.3)
+    Package   `step`: statistical disclosure control, gate and package generation (6.4 and 7.2)
+    Publish   `publish`: recording of the approved edition in the editions register (7.3)
+    MarkCut   `mark_cut`: INTERNAL products: releases the cut to the consumers (7.3)
 
 The package is generated before human review and approval; only the APPROVED edition is recorded. An
 internal product does not publish files: it releases a cut, with an immutable manifest.

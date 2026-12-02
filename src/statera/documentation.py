@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from statera import classification, contracts, generated, lineage, presentation
+from statera import __version__, classification, contracts, dcat, generated, lineage, presentation
 from statera.design import bpmn
 from statera.disseminate import registry
 from statera.edition import read_jsonl
@@ -360,6 +360,8 @@ def _section_references(project: Project) -> list[str]:
 
 
 def _section_layers(project: Project, all_: dict) -> list[str]:
+    from statera import governance
+
     parts = ["## Assets by layer", ""]
     for layer in ("bronze", "ref", "silver", "gold"):
         items = [(c, path) for path, c in all_.values() if contracts.layer(c) == layer]
@@ -367,8 +369,8 @@ def _section_layers(project: Project, all_: dict) -> list[str]:
             continue
         lines = []
         for c, path in sorted(items, key=lambda x: contracts.physical_table(x[0])):
-            owner = (c.get("team") or {}).get("members", [{}])[0].get("username", "").removeprefix("role:")
             unit = project.unit_of(path)
+            owner = governance.unit_owner(unit)["id"] if unit else ""
             lines.append(
                 [
                     f"`{contracts.physical_table(c)}`",
@@ -434,7 +436,7 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
         if read := contracts.reading_text({k: span[k] for k in contracts.READING_FIELDS if k in span}):
             text += f". Read as: {read}"
         parts.insert(-1, f"- **File format, {when}:** {text}")
-    coded = any(contracts.codes(p) for p in obj["properties"])
+    coded = any(contracts.categories(p) for p in obj["properties"])
     dated = any(contracts.periods(p) for p in obj["properties"])
     lines = [
         [
@@ -445,7 +447,7 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
             "personal" if classification.personal_column(p) else "",
             p.get("description", ""),
             *([contracts.periods_text(p)] if dated else []),
-            *([_codes_text(contracts.codes(p))] if coded else []),
+            *([_codes_text(contracts.categories(p))] if coded else []),
         ]
         for p in obj["properties"]
     ]
@@ -948,15 +950,13 @@ def generate_conformance(project: Project) -> Path:
 
 def _section_revisions(unit: Unit, dps: list[dict]) -> list[str]:
     from statera.analyse import controls
-    from statera.extend.framework import CONTROL_TYPES
 
     main = registry.series_config(unit)["main_resource"]
     definition = next(
         (
             c
             for c in (unit.read("controls.yaml") or {}).get("controls", [])
-            if (c.get("check") or CONTROL_TYPES.get(c.get("type", ""))) == "RevisionBetweenEditions"
-            and c.get("port") == main
+            if c.get("check") == "RevisionBetweenEditions" and c.get("port") == main
         ),
         None,
     )
@@ -1110,13 +1110,14 @@ def generate_index(project: Project) -> Path:
         ["[Metrics](metrics.md)", "Official metrics defined once, with allowed dimensions"],
         ["[Recipes](recipes.md)", "Executable, tested examples for those who analyze the data"],
         ["[Conformance](conformance.md)", "Conformance level of each product and outstanding items"],
+        ["[DCAT](catalog.jsonld)", "What is public, as a DCAT 3 catalog (JSON-LD) for a data portal to harvest"],
     ]
     parts = [
         f"# Generated documentation — {project.name}",
         "",
         _notice(project),
-        f"Organization: {project.organization} · namespace `{project.namespace}` · statera specification "
-        f"{project.config['project'].get('specification', '?')}.",
+        f"Organization: {project.organization} · namespace `{project.namespace}` · Statera "
+        f"{project.required_version or __version__}.",
         "",
         _table(["Page", "Contents"], pages),
         "",
@@ -1146,7 +1147,7 @@ def generate_interactive(project: Project | None = None) -> Path:
 
 def generate() -> list[Path]:
     project = current()
-    dbt.manifest(generate=True, project=project)
+    manifest = dbt.manifest(generate=True, project=project)
     files = [
         generate_catalog(project),
         *generate_lineage(project),
@@ -1157,6 +1158,7 @@ def generate() -> list[Path]:
         generate_metrics(project),
         generate_recipes(project),
         generate_conformance(project),
+        dcat.write(project, manifest),
     ]
     records = [generate_registry(u) for u, _ in registry.series(project)]
     return [*files, generate_index(project), *filter(None, records)]

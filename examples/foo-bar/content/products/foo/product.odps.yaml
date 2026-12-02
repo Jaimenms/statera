@@ -25,8 +25,4 @@ customProperties:
       - {product: baz, purpose: "mean value by UF from the legacy SPSS script"}
 outputPorts:
   - {name: records, description: Foo System records, type: table, version: 1.0.0, contractId: bronze-foo-records}
-team:
-  name: Data team
-  members:
-    - {username: "role:data-team", role: owner}
 productCreatedTs: "2026-11-14T00:00:00Z"
