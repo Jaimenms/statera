@@ -649,7 +649,8 @@ class Catalog:
         header guessed, as a DataFrame. For a presentation table the tab is the one its contract names
         (`customProperties.presentation`, where `{yyyy}`, `{mm}` and `{month}` stand for the period of the
         file); `tab` says another (a name, or a position from 0), and `tab="*"` gives every tab of the
-        workbook, `{name: DataFrame}`, for a logical table that the workbook spreads over several. The contract
+        workbook, `{name: DataFrame}`. A table that the workbook spreads over several tabs names them all in
+        its contract, and comes the same way, `{name: DataFrame}`, with the tabs this period's file has. The contract
         describes the LOGICAL table; turning the tab into it is the reader's work, and the contract's
         `limitations` say what to mind."""
         c = self._contract(name)
@@ -665,17 +666,42 @@ class Catalog:
             raise _files.NotTabular(f"{name}: {book.name} is not a workbook; cat.published(name, …) gives its path")
         names = _files.tabs(book)
         declared = (presentation.of(c) or {}).get("tab")
-        if isinstance(declared, str) and found[0].period:  # a tab named after the period: "Flows - {yyyy}"
+
+        def at_period(text: str) -> str:  # a tab named after the period: "Flows - {yyyy}"
+            if not found[0].period:
+                return text
             pattern = _files.coverage.Pattern("x/{yyyy}", self.project.month_names)
-            pattern.text = declared
-            declared = pattern.expand(found[0].period)
+            pattern.text = text
+            return pattern.expand(found[0].period)
+
+        by_plain = {_files.plain_name(n): n for n in names}
+        if tab is None and isinstance(declared, list) and len(declared) > 1:
+            # a table the workbook spreads over several tabs: the ones this period's workbook has
+            wanted_tabs = [at_period(t) for t in declared]
+            there = {w: w if w in names else by_plain.get(_files.plain_name(w)) for w in wanted_tabs}
+            missing = [w for w, real in there.items() if real is None]
+            if len(missing) == len(wanted_tabs):
+                raise _files.FilesError(
+                    f"{name}: the workbook {book.name} has none of the tabs the contract names ({wanted_tabs}); "
+                    f'say which with `tab` (a name, a position, or "*" for all of them; tabs: {names})'
+                )
+            if missing:
+                warnings.warn(
+                    f"{name}: the workbook {book.name} has no tab {missing} (the contract names them; tabs: {names})",
+                    ContractWarning,
+                    stacklevel=2,
+                )
+            return {real: _files.read(book, sheet=real) for real in there.values() if real is not None}
+        if isinstance(declared, list):
+            declared = declared[0] if declared else None
+        if isinstance(declared, str):
+            declared = at_period(declared)
         wanted = tab if tab is not None else declared if declared is not None else 0
         if wanted == "*":
             return _files.read(book)
         if isinstance(wanted, int):
             chosen = wanted
         else:
-            by_plain = {_files.plain_name(n): n for n in names}
             chosen = wanted if wanted in names else by_plain.get(_files.plain_name(wanted))
             if chosen is None:
                 raise _files.FilesError(

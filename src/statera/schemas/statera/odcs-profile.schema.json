@@ -433,7 +433,10 @@
                       "description": "Where a presentation table is in the published spreadsheet.",
                       "properties": {
                         "tab": {
-                          "type": "string"
+                          "oneOf": [
+                            {"type": "string"},
+                            {"type": "array", "minItems": 1, "items": {"type": "string"}}
+                          ]
                         },
                         "shape": {
                           "type": "string"

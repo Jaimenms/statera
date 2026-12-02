@@ -9,6 +9,16 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.12.2] - 2026-12-02
+
+### Added
+
+- **A presentation table may be spread over several tabs.** In `tables.yaml`, `tab` is the name of the
+  tab or a list of names (one tab per breakdown, for instance), each with the period tokens. The contract
+  keeps the list (`customProperties.presentation.tab`), and `cat.sheet` returns one frame per tab,
+  `{name: DataFrame}`, with the tabs that period's workbook has; it warns of the ones it lacks. Until now
+  such a table could only describe its tabs in words, and was read with `tab="*"`.
+
 ## [0.12.1] - 2026-12-02
 
 ### Fixed

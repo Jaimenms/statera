@@ -214,7 +214,9 @@ readers of the less common formats (`.xls`, `.ods`, `.rds`, `py7zr`).
 
 A **presentation table** (04) is the exception that the mode makes visible: its contract describes the
 logical table, and the published workbook holds a tab laid out for people. `cat.table` says so, and
-`cat.sheet` returns the tab the contract names, every cell, no header guessed.
+`cat.sheet` returns the tab the contract names, every cell, no header guessed; when the contract names
+several, because the workbook spreads the table over them, it returns one frame per tab, with the tabs
+that period's workbook has.
 
 A channel the library does not know is an extension, like an engine it does not know: a **reader**
 (`[consumption.readers]`, entry point `statera.readers`) fetches a scheme, and a **lister**

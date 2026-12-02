@@ -415,6 +415,20 @@ def test_a_presentation_table_is_the_tab_as_published(published):
         catalog.open().sheet("tables.flows_by_region", period="2021-01")
 
 
+def test_a_table_spread_over_several_tabs_names_them_and_comes_as_one_frame_per_tab(published):
+    path = published.root / "products/flows/contracts/flows_by_region.odcs.yaml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("tab: Table 1", "tab: ['Table 1', notes, 'Table 7']"), encoding="utf-8")
+    with pytest.warns(catalog.ContractWarning, match=r"has no tab \['Table 7'\]"):  # another period may have it
+        tabs = catalog.open().sheet("tables.flows_by_region", period="2021-01")
+    assert list(tabs) == ["Table 1", "Notes"]  # under the names the workbook has
+    assert tabs["Notes"].iat[0, 0] == "A note" and tabs["Table 1"].iat[0, 0] == "Flows by region"
+    assert catalog.open().sheet("tables.flows_by_region", period="2021-01", tab="notes").iat[0, 0] == "A note"
+    path.write_text(text.replace("tab: Table 1", "tab: ['Table 7', 'Table 8']"), encoding="utf-8")
+    with pytest.raises(files.FilesError, match=r"none of the tabs the contract names \(\['Table 7', 'Table 8'\]\)"):
+        catalog.open().sheet("tables.flows_by_region", period="2021-01")
+
+
 def test_any_file_of_any_distribution_is_fetched_and_opened_by_what_it_is(published):
     cat = catalog.open()
     found = {f.name: f for f in cat.published(product="flows", distribution="release", period="2021-01")}

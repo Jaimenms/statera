@@ -213,3 +213,20 @@ def test_the_catalog_says_the_contract_is_the_logical_table(described):
     notes = Catalog(project).notes("tables.sales_by_region")
     assert any(n.startswith('presentation table: in the published spreadsheet it is the tab "Table 1"') for n in notes)
     assert presentation.note({"customProperties": [{"property": "layer", "value": "gold"}]}) is None
+
+
+def test_a_table_may_name_the_several_tabs_it_is_spread_over(described):
+    project = current()
+    _tables(described, lambda spec: spec["tables"][0].update(tab=["Region {yyyy}", "Total {yyyy}"]))
+    assert not list(validation._validator("tables").iter_errors(yaml.safe_load(
+        (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
+    presentation.sync(project)
+    _, contract = contracts.all_(project)["gold-sales-by-region"]
+    assert not list(validation._validator("odcs").iter_errors(contract))
+    assert contract["name"] == "Sales — Sales by region (Region {yyyy}, Total {yyyy})"
+    assert contract["description"]["usage"].startswith('Tab "Region {yyyy}, Total {yyyy}" of the spreadsheet')
+    assert presentation.of(contract)["tab"] == ["Region {yyyy}", "Total {yyyy}"]
+    assert 'the tabs "Region {yyyy}, Total {yyyy}"' in presentation.note(contract)
+    _tables(described, lambda spec: spec["tables"][0].update(tab=[]))  # a table is in at least one tab
+    assert list(validation._validator("tables").iter_errors(yaml.safe_load(
+        (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip

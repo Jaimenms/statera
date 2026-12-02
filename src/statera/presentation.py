@@ -144,7 +144,7 @@ def contract(unit: Unit, spec: dict, table: dict) -> dict:
         columns.append(_column(measure, spec["measures"][measure], own.get(measure), "integer", sharing, {}))
     sheet = spec["spreadsheet"]
     known = {
-        "tab": table["tab"],
+        "tab": tab_text(table["tab"]),
         "shape": table["shape"],
         "checked": spec.get("checked"),
         "file": sheet["file"],
@@ -155,7 +155,7 @@ def contract(unit: Unit, spec: dict, table: dict) -> dict:
         description["usage"] = _fill(spec["usage"], **known)
     if limitations := " ".join(filter(None, [_fill(spec.get("limitations"), **known), _one_line(table.get("notes"))])):
         description["limitations"] = limitations
-    presentation = {"tab": _one_line(table["tab"]), "shape": _one_line(table["shape"])}
+    presentation = {"tab": _tab(table["tab"]), "shape": _one_line(table["shape"])}
     if spec.get("checked"):
         presentation["checked"] = _one_line(spec["checked"])
     schema = {
@@ -173,7 +173,7 @@ def contract(unit: Unit, spec: dict, table: dict) -> dict:
         "kind": "DataContract",
         "id": contract_id(spec, table),
         "name": f"{spec.get('name') or unit.odps.get('name') or unit.name} — {_one_line(table['title'])} "
-        f"({_one_line(table['tab'])})",
+        f"({tab_text(table['tab'])})",
         "version": str(spec.get("version", "0.1.0")),
         "status": "active",
         "domain": unit.odps.get("domain"),
@@ -208,10 +208,10 @@ def port_lines(spec: dict) -> list[str]:
     for table in spec["tables"]:
         lines += [
             f"- name: {table['id']}",
-            f"  description: {_quoted(_one_line(table['title']) + ' (' + _one_line(table['tab']) + ')')}",
+            f"  description: {_quoted(_one_line(table['title']) + ' (' + tab_text(table['tab']) + ')')}",
             "  type: table",
             "  customProperties:",
-            f"    - {{property: spreadsheetTab, value: {_quoted(table['tab'])}}}",
+            f"    - {{property: spreadsheetTab, value: {_quoted(tab_text(table['tab']))}}}",
             f"  version: {spec.get('version', '0.1.0')}",
             f"  contractId: {contract_id(spec, table)}",
         ]
@@ -308,6 +308,20 @@ def outdated(project: Project | None = None) -> list[Path]:
     return [*pending, *leftovers(project)]
 
 
+def tabs(tab: str | list[str] | None) -> list[str]:
+    """The tabs a table is in: one name, or several when the workbook spreads the table over them."""
+    return [_one_line(t) for t in ([tab] if isinstance(tab, str) else tab or [])]
+
+
+def tab_text(tab: str | list[str] | None) -> str:
+    """The tab or tabs of a table, in words: `Table 1`, or `PCD, Sex, Age` for several."""
+    return ", ".join(tabs(tab))
+
+
+def _tab(tab: str | list[str]) -> str | list[str]:
+    return _one_line(tab) if isinstance(tab, str) else tabs(tab)
+
+
 def of(contract_: dict) -> dict | None:
     """How a table appears in the published spreadsheet (`{tab, shape, checked}`), when its contract
     describes a presentation table."""
@@ -322,8 +336,10 @@ def note(contract_: dict) -> str | None:
     found = of(contract_)
     if not found:
         return None
+    several = isinstance(found.get("tab"), list) and len(found["tab"]) > 1
     return (
-        f'presentation table: in the published spreadsheet it is the tab "{found.get("tab", "")}" '
+        f"presentation table: in the published spreadsheet it is the {'tabs' if several else 'tab'} "
+        f'"{tab_text(found.get("tab"))}" '
         f"({found.get('shape', '')}); the contract describes the logical table, one row per combination of "
         "its key columns, not the columns of the tab."
     )

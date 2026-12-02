@@ -422,7 +422,7 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
     if read_with := _reading_line(project, c):
         parts.insert(-1, read_with)
     if in_spreadsheet := presentation.of(c):
-        tab, shape = in_spreadsheet.get("tab", ""), in_spreadsheet.get("shape", "")
+        tab, shape = presentation.tab_text(in_spreadsheet.get("tab")), in_spreadsheet.get("shape", "")
         parts.insert(-1, f'- **In the spreadsheet:** tab "{tab}", {shape} (the contract is the logical table)')
     for d in contracts.definitions(c):
         parts.insert(-1, f"- **Defined in:** {_url(d['type'] or d['url'], d['url'])}")
