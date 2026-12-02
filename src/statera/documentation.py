@@ -384,6 +384,26 @@ def _section_layers(project: Project, all_: dict) -> list[str]:
     return parts
 
 
+_CATALOGS: dict[str, object] = {}
+
+
+def _reading_line(project: Project, c: dict) -> str | None:
+    """How a table published outside the process is read with the library (statera.consume.catalog)."""
+    if not contracts.outside_production(c):
+        return None
+    from statera.consume import catalog
+
+    key = str(project.root)
+    if key not in _CATALOGS:  # one catalog for the whole document: it loads every contract
+        _CATALOGS.clear()
+        _CATALOGS[key] = catalog.Catalog(project)
+    reading = _CATALOGS[key].reading(contracts.physical_table(c))
+    if reading["mode"] == "nowhere":
+        return f"- **Read with:** not readable from here: {reading['note'].split(': ', 1)[-1]}"
+    what = "the tab as published" if reading["mode"] == "sheet" else "fetched from the channel, the contract's columns"
+    return f"- **Read with:** `{reading['call']}` ({what})"
+
+
 def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[str]:
     obj = c["schema"][0]
     parts = [
@@ -397,6 +417,8 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
         f"- **Limitations:** {' '.join(c['description'].get('limitations', '').split())}",
         "",
     ]
+    if read_with := _reading_line(project, c):
+        parts.insert(-1, read_with)
     if in_spreadsheet := presentation.of(c):
         tab, shape = in_spreadsheet.get("tab", ""), in_spreadsheet.get("shape", "")
         parts.insert(-1, f'- **In the spreadsheet:** tab "{tab}", {shape} (the contract is the logical table)')
@@ -409,6 +431,8 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
             text += f" ({_url('layout', span['definition'])})"
         if span.get("note"):
             text += f". {' '.join(str(span['note']).split())}"
+        if read := contracts.reading_text({k: span[k] for k in contracts.READING_FIELDS if k in span}):
+            text += f". Read as: {read}"
         parts.insert(-1, f"- **File format, {when}:** {text}")
     coded = any(contracts.codes(p) for p in obj["properties"])
     dated = any(contracts.periods(p) for p in obj["properties"])

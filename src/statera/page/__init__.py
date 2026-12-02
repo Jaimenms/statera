@@ -287,6 +287,7 @@ def _tables(project: Project, cat: catalog.Catalog) -> list[dict]:
                 "caution": cat._caution(name, contract),
                 "model": node[1] if node else None,
                 "outside": _clean(contracts.outside_production(contract)),
+                "reading": {k: v for k, v in cat.reading(name).items() if k != "note"},
                 "definitions": contracts.definitions(contract),
                 "layouts": [
                     {
@@ -295,6 +296,7 @@ def _tables(project: Project, cat: catalog.Catalog) -> list[dict]:
                         "format": _clean(x.get("format")),
                         "definition": x.get("definition") or "",
                         "note": _clean(x.get("note")),
+                        "read": contracts.reading_text({k: x[k] for k in contracts.READING_FIELDS if k in x}),
                     }
                     for x in contracts.layouts(contract)
                 ],  # fmt: skip

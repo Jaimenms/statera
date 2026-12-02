@@ -205,6 +205,14 @@ nothing.
 in the product (`3-build/headers/`): validation then holds the contract to what the files really have, period
 by period, instead of to the layout the producer published.
 
+A table published this way is in no engine: it is files in a channel. The library reads it from there.
+`cat.table("microdata.flows", period="2024-01")` lists the channel for that period, fetches the files of
+the distribution that carries the table into a local cache, opens the archive and returns the same lazy
+table as any other, with the contract's columns and types whatever that period's file calls them. How
+each period's file is read (separator, encoding, line ending, decimal mark, archive) is declared in the
+contract, span by span, and shown in the catalog; it works for FTP, HTTP and, through a lister, a shared
+drive.
+
 The tables of a dissemination spreadsheet (a header in two levels, one column per month) are described
 once in `3-build/tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
 `statera sync` writes the contract of each logical table, its output port and its approval, and
@@ -633,7 +641,7 @@ uv run statera demo
 ## Command line
 
 `statera init | doctor | check | new-product | sync | validate | conformance | run | resume | status |
-tasks | cuts | observe | synthetic | demo | query | metric | recipes | rules | contracts | lineage | evaluate |
+tasks | cuts | observe | headers | files | synthetic | demo | query | metric | recipes | rules | contracts | lineage | evaluate |
 docs [--page [--theme <folder>] [--output <file>] | --interactive] | clean | copilot`. See `statera --help`. Commands work from any folder of a data repository.
 
 `statera status` shows, for every product, where its latest edition (or cut) is in the BPMN process,
@@ -656,6 +664,8 @@ t = cat.table("gold.employment_flows_uf_monthly")  # Ibis table (current)
 ed = cat.edition("employment-flows", "2026-06")  # what was published (local or files_url), hash verified
 ed.table("net-change-by-uf")
 ed.provenance
+cat.table("microdata.flows", period="2024-01")  # made outside the process: fetched from its channel
+cat.sheet("tables.flows_by_region", period="2026-10")  # a presentation table: the tab as published
 ```
 
 ## Extending

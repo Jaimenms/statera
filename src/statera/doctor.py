@@ -286,7 +286,10 @@ def _data(root: Path | None) -> list[Check]:
     except Exception:  # noqa: BLE001 (an invalid statera.toml is reported by statera check)
         return []
     where = connection.describe(project)
+    published = _published_files(project)
     if connection.is_local(project) and not project.warehouse.exists():
+        if published:  # every table is read from its channel: there is no engine to miss
+            return published
         return [
             Check(
                 WARN,
@@ -303,8 +306,41 @@ def _data(root: Path | None) -> list[Check]:
         con = connection.connect(project)
         con.disconnect()
     except Exception as error:  # noqa: BLE001
-        return [Check(FAIL, "data", f"{where}: cannot connect ({str(error).splitlines()[0][:200]})")]
-    return [Check(OK, "data", where)]
+        return [Check(FAIL, "data", f"{where}: cannot connect ({str(error).splitlines()[0][:200]})"), *published]
+    return [Check(OK, "data", where), *published]
+
+
+def _published_files(project) -> list[Check]:
+    """The tables made outside the process, read from their channels (statera.consume.files): how many,
+    and whether this computer can open the archives they come in."""
+    from statera import access, contracts, coverage
+    from statera.consume import catalog, files
+
+    try:
+        cat = catalog.Catalog(project)
+        outside = [name for name, (_, c) in cat._contracts.items() if contracts.outside_production(c)]
+        modes = [cat.reading(name)["mode"] for name in outside]
+    except Exception:  # noqa: BLE001 (a contract that validation would refuse)
+        return []
+    readable = sum(mode in ("files", "sheet") for mode in modes)
+    if not outside:
+        return []
+    said = f"{readable} of {len(outside)} tables made outside the process are read from their published files"
+    checks = [Check(OK if readable else INFO, "published files", f"{said} · cache {files.cache_root()}")]
+    patterns = [p for u in project.products() for d in access.declared_distributions(u) for p in coverage.patterns(d)]
+    if any(p.lower().endswith((".7z", ".rar")) for p in patterns) and not files.seven_zip():
+        try:
+            import py7zr  # noqa: F401
+        except ImportError:
+            checks.append(
+                Check(
+                    WARN,
+                    "7z archives",
+                    "some published files are .7z, and neither the `7z` program nor the py7zr package is here",
+                    "install 7-Zip (p7zip) or the `files` extra: statera[files]",
+                )
+            )
+    return checks
 
 
 def _copilot(root: Path | None) -> list[Check]:

@@ -27,7 +27,10 @@ can match; `http(s)://` cannot be listed, so each expected period is asked for (
 pattern without `{?}` or `{*}`. Any other channel (a shared drive, a portal's own API) is a lister of
 the repository: `[observation.listers] name = "listers/file.py:function"` in statera.toml, chosen by
 the distribution's `lister: name`; the function receives `(distribution, project)` and returns the
-entries (`url`, and optionally `bytes` and `modified`).
+entries (`url`, and optionally `bytes`, `modified` and `download`: the address the file is fetched from,
+when `url` is only the name the pattern describes). A lister **may** take a third argument, `periods`: the
+library that reads the files (statera.consume.files) then tells it which periods are wanted (None: all),
+so it lists only their folders.
 """
 
 from __future__ import annotations
@@ -204,9 +207,15 @@ def patterns(distribution: dict) -> list[str]:
     return [files] if isinstance(files, str) else [str(f) for f in files]
 
 
-def _segment_regex(segment: str, month_names: list[str], named: bool, seen: set[str] | None = None) -> str:
+def _segment_regex(
+    segment: str,
+    month_names: list[str],
+    named: bool,
+    seen: set[str] | None = None,
+    values: dict[str, set[str]] | None = None,
+) -> str:
     """Regex of one path segment. With `named`, period tokens become named groups, and a token that
-    appears again must repeat the same text."""
+    appears again must repeat the same text. With `values`, a period token only takes those texts."""
     out, position = [], 0
     seen = set() if seen is None else seen
     for m in TOKEN.finditer(segment):
@@ -221,6 +230,8 @@ def _segment_regex(segment: str, month_names: list[str], named: bool, seen: set[
             continue
         body = {"yyyy": r"\d{4}", "yy": r"\d{2}", "mm": r"\d{2}", "q": r"[1-4]", "s": r"[12]",
                 "month": "|".join(re.escape(n) for n in month_names)}[token]  # fmt: skip
+        if values and token in values:
+            body = "|".join(re.escape(v) for v in sorted(values[token]))
         if not named:
             out.append(f"(?:{body})")
         elif token in seen:
@@ -278,6 +289,42 @@ class Pattern:
         """Where the listing starts (the fixed folders of the pattern)."""
         return ("/" if self.absolute else "") + "/".join(self.segments[: self.fixed])
 
+    def bound(self, periods: Iterable[str]) -> Pattern:
+        """The same pattern for some periods only: the period tokens take the texts of those periods, so a
+        listing walks just their folders instead of the whole channel. A period coarser than the pattern (a
+        year, for monthly files) leaves the finer tokens free: every month of that year. What is listed is
+        still told apart by `period_of`."""
+        import copy
+
+        values: dict[str, set[str]] = {}
+        for period in periods:
+            m = PERIOD.match(str(period))
+            if not m:
+                raise CoverageError(f"'{period}' is not a period (YYYY, YYYY-MM, YYYY-Qn or YYYY-Sn)")
+            year, part = m.group(1), m.group(2)
+            values.setdefault("yyyy", set()).add(year)
+            values.setdefault("yy", set()).add(year[2:])
+            if part and part.isdigit():
+                values.setdefault("mm", set()).add(part)
+                names = {self.month_names[int(part) - 1], self.plain_months[int(part) - 1]}
+                values.setdefault("month", set()).update(names)
+            elif part:
+                values.setdefault("q" if part[0] == "Q" else "s", set()).add(part[1:])
+        months = list(dict.fromkeys([*self.month_names, *self.plain_months]))
+        other = copy.copy(self)
+        other.segment_regexes = [
+            re.compile(f"^{_segment_regex(s, months, False, values=values)}$", re.IGNORECASE) for s in self.segments
+        ]
+        known: list[str] = []  # the folders whose tokens have one text are known: the listing starts below them
+        for segment in self.segments[:-1]:
+            tokens = [m.group(1) for m in TOKEN.finditer(segment)]
+            if any(len(values.get(token, ())) != 1 for token in tokens):
+                break
+            known.append(TOKEN.sub(lambda m: next(iter(values[m.group(1)])), segment))
+        other.segments = [*known, *self.segments[len(known) :]]
+        other.fixed = max(self.fixed, len(known))
+        return other
+
     def url_of(self, path: str) -> str:
         return f"{self.scheme}://{self.host}{path}" if self.scheme != "file" else path
 
@@ -323,6 +370,7 @@ class Entry:
     url: str
     bytes: int | None = None
     modified: str | None = None  # ISO date or date-time, as the channel says it
+    download: str | None = None  # where the file is fetched from, when it is not `url` (a drive's file id…)
 
 
 def _walk(pattern: Pattern, children: Callable[[str], Iterable[tuple[str, bool, int | None, str | None]]]) -> list:

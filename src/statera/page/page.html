@@ -527,9 +527,9 @@ function viewTable(t) {
     ${facts([["A row is", tick(t.grain)], ["Use", tick(t.usage)], ["Limitations", tick(t.limitations)],
       ["Made outside the process", tick(t.outside)],
       ["Defined in", (t.definitions || []).map(d => `<a href="${esc(d.url)}" rel="noreferrer">${esc(d.type || d.url)}</a>`).join("<br>")]])}
-    ${(t.layouts || []).length ? sec("The file over time", "the formats the published file went through; each column says in which periods it is there") +
-      `<div class="scroll"><table><tr><th>Periods</th><th>Format</th><th>Producer's layout</th></tr>${t.layouts.map(l =>
-      `<tr><td class="m">${esc(l.to ? l.from + " to " + l.to : "since " + l.from)}</td><td>${esc(l.format)}${l.note ? `<br><span class="ident">${esc(l.note)}</span>` : ""}</td><td>${l.definition ? `<a href="${esc(l.definition)}" rel="noreferrer">layout</a>` : `<span class="ident">none published</span>`}</td></tr>`).join("")}</table></div>` : ""}
+    ${(t.layouts || []).length ? sec("The file over time", "the formats the published file went through and how each is read; each column says in which periods it is there") +
+      `<div class="scroll"><table><tr><th>Periods</th><th>Format</th><th>How it is read</th><th>Producer's layout</th></tr>${t.layouts.map(l =>
+      `<tr><td class="m">${esc(l.to ? l.from + " to " + l.to : "since " + l.from)}</td><td>${esc(l.format)}${l.note ? `<br><span class="ident">${esc(l.note)}</span>` : ""}</td><td>${l.read ? esc(l.read) : `<span class="ident">not declared: read from the file itself</span>`}</td><td>${l.definition ? `<a href="${esc(l.definition)}" rel="noreferrer">layout</a>` : `<span class="ident">none published</span>`}</td></tr>`).join("")}</table></div>` : ""}
     ${t.notes.length ? sec("Mind this when reading it") + `<ul class="mind">${t.notes.map(n => `<li>${tick(n)}</li>`).join("")}</ul>` : ""}
     ${sec("Columns", `${t.columns.length}${described ? "" : " · the contract does not describe them yet"}`)}<div class="scroll"><table><tr><th>Column</th><th>Type</th>${described ? "<th>What it is</th>" : ""}<th>Sharing</th></tr>
       ${t.columns.map(c => `<tr><td class="m">${esc(c.name)}${c.key ? ` <span class="ident" title="part of the key: one row per value">key</span>` : ""}</td><td>${esc(c.type)}</td>${described ? `<td>${esc(c.description)}${c.periods ? `<br><span class="ident">in the files: ${esc(c.periods)}</span>` : ""}${codesOf(c)}</td>` : ""}
@@ -543,10 +543,22 @@ function viewTable(t) {
       [t.unit_kind === "reference" ? "Reference table" : "Product", t.unit_kind === "reference" ? esc(t.unit) : productLink(t.unit)],
       ["Contract", `<span class="ident">${esc(t.contract)} ${esc(t.version || "")}<br>${esc(t.file)}</span>`]]) || `<p class="ident">Nothing declared.</p>`}`;
   const cols = t.columns.map(c => "    " + c.name).join(",\n");
-  codebox(main.querySelector("#code"), [
+  const how = t.reading || {mode: "engine"}, head = ["from statera.consume import catalog", "", "cat = catalog.open()", `print(cat.describe("${t.name}"))   # purpose, columns, classification`];
+  codebox(main.querySelector("#code"), how.mode === "files" ? [
+    {name: "Python", lang: "python", text: lines([...head, `cat.files("${t.name}")   # what the channel holds: period, file, size`,
+      `t = ${how.call}   # fetched from the channel into a local cache; an Ibis table with the contract's columns`, "df = t.limit(100).to_pandas()"]),
+      why: "This table is not in an engine: it is published as files, and reading it fetches them. The first read of a period downloads its files; the next ones use the copy kept on this computer."},
+  ] : how.mode === "sheet" ? [
+    {name: "Python", lang: "python", text: lines([...head, `cat.files("${t.name}")   # what the channel holds: period, file, size`,
+      `sheet = ${how.call}   # the tab as published: a pandas DataFrame, every cell, no header guessed`]),
+      why: "A presentation table: the published workbook holds a tab laid out to be read by people. The contract describes the logical table; the tab comes as it was published."},
+  ] : how.mode === "nowhere" ? [
+    {name: "Python", lang: "python", text: lines(head),
+      why: "Published outside the process, and no distribution says where its files are: it is described here, and read at the address its product gives."},
+  ] : [
     {name: "SQL", lang: "sql", text: `select\n${cols}\nfrom ${t.name}\nlimit 100`,
       why: "A starting point: the engine's own table name. A number that will be shared belongs in a cataloged query."},
-    {name: "Python", lang: "python", text: lines(["from statera.consume import catalog", "", "cat = catalog.open()", `print(cat.describe("${t.name}"))   # purpose, columns, classification`,
+    {name: "Python", lang: "python", text: lines([...head,
       `t = cat.table("${t.name}")            # an Ibis table: filter and aggregate, then .to_pandas()`, "df = t.limit(100).to_pandas()"])},
   ]);
 }
@@ -658,7 +670,7 @@ function viewConcepts() {
       <tr><td><span class="chip gold">gold</span></td><td>The tables a product releases: what most questions should start from.</td></tr>
       <tr><td><span class="chip ref">ref</span></td><td>Reference tables shared by every product (territories, classifications).</td></tr></table></dd>
     <dt id="edition">Edition, reference period and cut-off date</dt><dd>An edition is what a product publishes for one reference period (<code>${esc(c.period_column)}</code>, text <code>YYYY-MM</code>). It is computed from the data as it stood on its <b>cut-off date</b> (<code>${esc(c.cut_date_column)}</code>). Records arrive late, so the same period can show a different number in a later edition: always say which edition, or which cut, a number comes from. A published edition is never changed; a correction is a new version of it.</dd>
-    <dt id="reading">Three ways to read</dt><dd><b>Current</b>: the tables as they are now (<code>cat.table(…)</code>). <b>Published edition</b>: exactly what was released, with its hash checked (<code>cat.edition(product, period)</code>). <b>Cut-off date</b>: an internal product as it was at one cut (<code>cat.table(…, cut_date=…)</code>).</dd>
+    <dt id="reading">Four ways to read</dt><dd><b>Current</b>: the tables as they are now (<code>cat.table(…)</code>). <b>Published edition</b>: exactly what was released, with its hash checked (<code>cat.edition(product, period)</code>). <b>Cut-off date</b>: an internal product as it was at one cut (<code>cat.table(…, cut_date=…)</code>). <b>Published files</b>: a table made outside the process is in no engine; it is files in a channel (FTP, HTTP, a shared drive), fetched and opened as its contract says each period's file is read (<code>cat.table(…, period=…)</code>).</dd>
     <dt id="classification">Classification</dt><dd>Every table and every query result says how far it may go, in three words.
       <table><tr><td><b>sharing</b></td><td>broad · restricted · specific</td></tr><tr><td><b>nature</b></td><td>aggregated · deidentified · personal · sensitive-personal</td></tr>
       <tr><td><b>secrecy</b></td><td>none · statistical · tax · other</td></tr></table>

@@ -12,7 +12,8 @@ version in between.
 ## [0.11.0] - unreleased
 
 Cataloging what is published outside the process: by hand, or by another organization that the
-repository only observes.
+repository only observes. And reading it: a table published as files is fetched from its channel by the
+same library that reads the engine.
 
 ### Added
 
@@ -40,6 +41,53 @@ repository only observes.
   exactly the header read. `--product`, `--table`, `--distribution`, `--files`, `--refresh`. Zip and gz are
   read with the standard library; 7z needs the `7z` program. Like `statera observe`, it needs no
   production tools.
+- **Published files: a table made outside the process is read from its channel** (specification 07,
+  `statera.consume.files`). Such a table is in no engine: it is files on an FTP server, behind an HTTP
+  address or in a shared drive. `cat.table(name, period=…)` lists the channel for the periods asked for,
+  fetches the files of the distribution that carries the table into a local cache
+  (`$STATERA_CACHE`, else `~/.cache/statera`), opens them and returns the same lazy Ibis table as any
+  other, with the contract's columns and types whatever each period's file calls them: a column the
+  period does not have is NULL, and a column of the file the contract does not describe is kept and
+  warned about.
+  - `period` is one, a list or a range (`periods=(first, last)`); a year asks for every file dated
+    inside it. `file="*NORTH*"` keeps the files whose name matches, `raw=True` gives the files as they
+    are, `origin=True` adds `_period` and `_file`, `max_mb` (default 1024) refuses to fetch more than
+    that without being told, `refresh=True` fetches again.
+  - `cat.files(name)` lists what the channel holds without fetching; `cat.published(…)` gives the files
+    of a table or of any distribution of a product (a release's own workbooks and documents too), each
+    with `.fetch()` (a local path) and `.read()`; `cat.sheet(name, period=…)` returns the tab of the
+    published workbook that holds a presentation table, as published; `cat.reading(name)` says how a
+    table is read (`engine`, `files`, `sheet` or `nowhere`), and so do `describe`, the notes of the
+    table, `docs/catalog.md` and the catalog page.
+  - When several distributions carry the table and publish the period, the first declared is read and a
+    warning names the others; `distribution` chooses.
+  - Archives: `.zip`, `.gz`, `.bz2`, `.xz` and tar with the standard library (a zip in a method it lacks
+    goes to `7z`); `.7z` with the `7z` program or the `py7zr` package. Content: delimited text, workbooks
+    (`.xlsx`, `.xlsm`, `.xls`, `.ods`), Parquet, `.rds`, `.sav`, `.dta`. A file is told by its name and,
+    when the name does not say, by what is inside. A fetch is whole or not at all, and a failure of the
+    network is tried again.
+  - New extra `statera[files]`: the readers of the less common formats (`xlrd`, `odfpy`, `pyreadr`,
+    `py7zr`).
+- **How each period's file is read, declared in the contract** (specification 04). A `layouts` span
+  **may** say, in the vocabulary of the Data Package standard, the `encoding`, the `dialect`
+  (`delimiter`, `lineTerminator`, `quoteChar`, `header`), the `decimalChar` and `groupChar` of the
+  numbers, the `missingValues`, the `compression` and the `innerPath` of the file inside the archive.
+  The library follows it and reads from the file itself what the span does not declare; the catalog
+  shows it next to each span; validation refuses a declaration that cannot be followed and, where the
+  product keeps the evidence of the headers, one that disagrees with the file read (delimiter, encoding,
+  line terminator). `statera headers` now records how the lines of each file end (`line_terminator`).
+- **`download`** in a declared distribution: the address (or addresses) of a distribution that is not a
+  series of files by period, such as one workbook with the whole series. With `ports`, its tables are
+  read without a period.
+- **A lister may give each file's `download` address** (a shared drive knows its files by an identifier,
+  not by the name the pattern describes) and **may take `periods`**, to list only the folders of the
+  periods asked for.
+- **`statera files <table> [--period …] [--file …] [--fetch]`**: the same listing and fetch from the
+  command line, for a table or for a distribution (`--product`, `--distribution`); `--cache` says where
+  the local cache is and how much it holds, `--clear-cache [extracted]` empties it. It runs without the
+  production tools.
+- `Pattern.bound(periods)`: a `files` pattern for some periods only, so that a listing walks just their
+  folders.
 - **Tables of a presentation spreadsheet** (`3-build/tables.yaml`, schema `tables`, specification 04).
   A dissemination spreadsheet holds presentation tables (a header in two levels, one column per period),
   so a contract of a tab's columns would change at every release. The file describes them once: the
@@ -91,6 +139,15 @@ repository only observes.
   only `1-specify/` (descriptor, classification, owners). `notAccessible` in the descriptor also takes
   the phases (`calendar`, `process`, `controls`, `series`, `indicators`), so an observed product says
   why in one place; conformance shows that reason when the level asks for the file.
+- The catalog page shows a table read from published files with the call that fetches it, in the place
+  of the SQL of an engine it is not in, and the reference speaks of four ways to read.
+- `statera doctor` says how many tables are read from published files and, when some come as `.7z`,
+  whether this computer can open them; a repository whose tables are all read from files is no longer
+  told that it has no engine.
+- `statera headers` fetches the files the way the library does (the same code, tried again on a failure
+  of the network).
+- The tab of a presentation table (`tab` in `3-build/tables.yaml`) may name the period of the file:
+  `"Flows - {yyyy}"`.
 - `statera sync` also writes what is generated from `3-build/tables.yaml`, and the `generated` group of
   `statera check` holds it to the description. A repository with no such file sees no difference.
 - The contract checks against the engine skip a table with `externalProduction`, as they already did
@@ -113,6 +170,11 @@ repository only observes.
   optional.
 - Optional: the phase files that only declare `not_applicable` or `not_accessible` may be deleted (an
   observed product says the reason once, in the descriptor's `notAccessible`).
+- Optional, to read from here the tables published as files: list each table's port in the `ports` of
+  the distribution that publishes it and give that distribution its `files` pattern (or `download`);
+  declare how each period's file is read in the contract's `layouts`; add `statera[files]` to the
+  repository's dependencies when the files come as `.xls`, `.ods`, `.rds`, or as `.7z` where the `7z`
+  program is not installed. `cat.reading(name)` says which tables are still read from nowhere.
 - Optional, for a repository that adopts `3-build/tables.yaml`: put the two marker lines in the
   product's descriptor (inside `outputPorts`) and `classification.yaml` (inside `assets`), run
   `statera sync`, and map the schema in the editor (`.vscode/settings.json`, `yaml.schemas`):

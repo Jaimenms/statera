@@ -1664,22 +1664,26 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "numpy", specifier = ">=2.0" },
+    { name = "odfpy", marker = "extra == 'files'", specifier = ">=1.4" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "pandas", specifier = ">=2.2" },
+    { name = "py7zr", marker = "extra == 'files'", specifier = ">=0.22" },
+    { name = "pyreadr", marker = "extra == 'files'", specifier = ">=0.5" },
     { name = "pyreadr", marker = "extra == 'legacy-r'", specifier = ">=0.5" },
     { name = "pyreadstat", marker = "extra == 'legacy-spss'", specifier = ">=1.2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sqlglot", marker = "extra == 'copilot'", specifier = ">=25" },
+    { name = "xlrd", marker = "extra == 'files'", specifier = ">=2.0.1" },
 ]
-provides-extras = ["produce", "legacy-r", "legacy-spss", "copilot", "postgres", "trino", "athena"]
+provides-extras = ["produce", "legacy-r", "legacy-spss", "files", "copilot", "postgres", "trino", "athena"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
-    { name = "statera", extras = ["produce", "legacy-r", "legacy-spss", "copilot"] },
+    { name = "statera", extras = ["produce", "legacy-r", "legacy-spss", "copilot", "files"] },
 ]
 
 [[package]]

@@ -22,6 +22,7 @@ Generated files:
                                          # contracts of the tables of a presentation spreadsheet
 Consumption (needs no production tools; reads the shared engine, or --engine local):
     statera query list | run <id> --param uf=SP | test
+    statera files <table> --period 2026-06 [--fetch]   # a table published as files: what its channel holds
     statera metric balance --by region --period 2026-06
     statera recipes test
 Copilot (optional: extra `copilot`; a model that runs on this computer, through Ollama):
@@ -248,6 +249,55 @@ def _cmd_observe(args) -> int:
     else:
         print(coverage.report(results))
     return 1 if any(r.problems for r in results) else 0
+
+
+def _cmd_files(args) -> int:
+    """Lists (and fetches) the published files of a table or of a distribution: the tables made outside
+    the process are files in a channel, not rows in an engine."""
+    import json
+
+    from statera.consume import catalog, files
+
+    if args.clear_cache:
+        freed = files.clear_cache(extracted_only=args.clear_cache == "extracted")
+        print(f"freed {files.size_text(freed)} of {files.cache_root()}")
+        return 0
+    if args.cache:
+        print(f"{files.cache_root()}: {files.size_text(files.cache_size())}")
+        return 0
+    if not args.table and not args.product:
+        print("Say a table (statera files <table>) or a product (--product, and its --distribution).", file=sys.stderr)
+        return 2
+    cat = catalog.open(_project())
+    try:
+        found = cat.published(
+            args.table, product=args.product, distribution=args.distribution, period=args.period or None, file=args.file
+        )
+        paths = [str(f.fetch()) for f in found] if args.fetch else []
+    except (files.FilesError, KeyError, ValueError) as error:
+        print(f"statera files: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        rows = [
+            {**f.describe(), **({"path": path} if paths else {})}
+            for f, path in zip(found, paths or [None] * len(found), strict=True)
+        ]
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
+        return 0
+    if not found:
+        print("The channel has no file for that.")
+        return 0
+    for index, f in enumerate(found):
+        where = f"  -> {paths[index]}" if paths else ""
+        print(
+            f"{f.distribution:<28} {f.period or '(whole series)':<14} {files.size_text(f.bytes):>24}  {f.name}{where}"
+        )
+    total = sum(f.bytes or 0 for f in found)
+    print(
+        f"{len(found)} file(s), {files.size_text(total)}"
+        + ("" if paths else "; --fetch brings them to the local cache")
+    )
+    return 0
 
 
 def _cmd_headers(args) -> int:
@@ -853,6 +903,27 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--distribution", dest="distribution", help="id (or title) of one distribution")
     s.add_argument("--json", action="store_true", help="the observation as JSON (printed, never stored)")
     s.set_defaults(func=_cmd_observe)
+
+    s = sub.add_parser(
+        "files",
+        help="lists the published files of a table made outside the process, or of a distribution of a "
+        "product, as its channel holds them now; --fetch brings them to the local cache",
+    )
+    s.add_argument("table", nargs="?", help="a table of the catalog (as in cat.table)")
+    s.add_argument(
+        "--product", dest="product", help="every readable distribution of a product, or one (--distribution)"
+    )
+    s.add_argument("--distribution", dest="distribution", help="id (or title) of one distribution")
+    s.add_argument("--period", action="append", help="a reference period (repeatable); a year takes its months")
+    s.add_argument("--file", dest="file", metavar="PATTERN", help="only the files whose name matches (as '*NORTE*')")
+    s.add_argument("--fetch", action="store_true", help="fetch the files and print where each one is")
+    s.add_argument("--json", action="store_true", help="the listing as JSON")
+    s.add_argument("--cache", action="store_true", help="where the local cache is and how much it holds")
+    s.add_argument(
+        "--clear-cache", nargs="?", const="all", choices=["all", "extracted"], help="empties the local cache; "
+        "`extracted` keeps the files as fetched and removes what was taken out of their archives",
+    )  # fmt: skip
+    s.set_defaults(func=_cmd_files)
 
     s = sub.add_parser(
         "headers",

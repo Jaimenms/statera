@@ -33,7 +33,7 @@ format changes. **One contract** still describes it, instead of one per format:
 | Property | Where | Value |
 |---|---|---|
 | `periods` | column `customProperties` | The spans in which the published files have the column, in order: `{from, to, name, position}`. `name` is the header the column had in that span, when it is not the column's current name; `position` (from 1), where it came in the file, when that matters |
-| `layouts` | contract `customProperties` | The formats the file went through, in order: `{from, to, format, definition, note}`. `definition` is the producer's layout for that span, when it published one |
+| `layouts` | contract `customProperties` | The formats the file went through, in order: `{from, to, format, definition, note}`, each with **how the file is read** in that span (below). `definition` is the producer's layout for that span, when it published one |
 
 As with the coverage of a distribution, **what is still true has no end**: only the last span of a list
 may omit `to`, and it then needs no update when a new period is published. A column that declares no
@@ -45,6 +45,48 @@ looks like (`contracts.columns_at(contract, "2010")`, `contracts.layout_at`).
 The columns of such a contract **should** come from the published files themselves (the header of one
 file per period), not from the producer's layout alone: the layout is often silent about a change, or
 missing for some periods.
+
+#### How a period's file is read
+
+The catalog of a table published as files **must** be able to say how to open them, and that changes
+along the years as the columns do: the separator, the encoding, how the lines end. A layout span
+**may** declare it, in the vocabulary of the Data Package standard (resource `encoding`, Table Dialect,
+Table Schema), so that any tool that knows the standard reads the same words:
+
+| Field of a `layouts` span | Value |
+|---|---|
+| `encoding` | The character encoding of the file: `utf-8`, `latin-1`… |
+| `dialect` | The Table Dialect: `delimiter` (one character), `lineTerminator` (`"\r\n"`, `"\n"` or `"\r"`), `quoteChar` (one character; empty: no quoting) and `header` (`false` for a file with no header row: the columns then take the contract's names, in the order of their `position`) |
+| `decimalChar`, `groupChar` | The decimal mark and the thousands mark of the numbers (`","` and `"."` in a file that writes `1.234,50`) |
+| `missingValues` | The texts that mean "no value" (a producer's own mark for "not classified", for example) |
+| `compression` | The archive around the file: `7z` · `zip` · `gz` · `bz2` · `xz` · `rar` · `tar` · `none` |
+| `innerPath` | The file inside the archive, by name or pattern (`*.txt`), when the archive holds others (a layout, a note) |
+
+```yaml
+- property: layouts
+  value:
+    - from: "2002"
+      to: "2012"
+      format: delimited text in a zip
+      encoding: latin-1
+      compression: zip
+      dialect: {delimiter: ";", lineTerminator: "\r\n", quoteChar: '"', header: true}
+      decimalChar: ","
+      missingValues: ["{ñ class}"]
+    - from: "2013"            # still true: no `to`
+      format: delimited text in a 7z
+      encoding: utf-8
+      compression: 7z
+      dialect: {delimiter: ","}
+```
+
+What a span declares is **followed** by the library that reads the files (07) and shown by the catalog
+next to the span, for whoever opens the file with another tool. What it does not declare is read from the
+file itself (the separator and the encoding from its beginning, the encoding by its first character that
+is not plain ASCII). Validation fails on a declaration that cannot be followed (two characters for a
+delimiter, an unknown encoding or compression) and, where the product keeps the evidence of the headers
+(`statera headers`, which also records how the lines of each file end), on a span that declares another
+delimiter, encoding or line terminator than the file read in it.
 ### Tables of a presentation spreadsheet
 
 A dissemination spreadsheet holds **presentation tables**: a title, a header in two levels, subtotal
@@ -62,7 +104,7 @@ A product **may** describe the tables of such a spreadsheet once, in `3-build/ta
 | `external_production` or `manual_production` | Exactly one: how the spreadsheet is made, as in the contract property of the same name |
 | `classification`, `legal_basis` | The three dimensions (03) of every table of the spreadsheet, and the basis repeated in each approval. Each column takes the sharing level |
 | `dimensions`, `measures` | The columns the tables share, each with `description` and `type` (`string`, the default of a dimension; `integer`, the default of a measure; `number`; `date`; `boolean`). A dimension or measure is described **once**, however many tables use it |
-| `tables` | One entry per logical table: `tab`, `id`, `title`, `shape` (how it appears in the tab), `dimensions` (the key, in order), `measures`; optionally `notes` (what is true only of this table) and `descriptions` (a column described differently in this table) |
+| `tables` | One entry per logical table: `tab` (the tab's name, where `{yyyy}`, `{mm}` and `{month}` stand for the period of the file: `"Flows - {yyyy}"`), `id`, `title`, `shape` (how it appears in the tab), `dimensions` (the key, in order), `measures`; optionally `notes` (what is true only of this table) and `descriptions` (a column described differently in this table) |
 | `name`, `version`, `created`, `checked`, `physical_schema`, `tags`, `team`, `definitions` | Optional. `checked` says against which published spreadsheet the description was checked; `definitions` are the producer's technical notes (`authoritativeDefinitions`) |
 | `usage`, `limitations`, `grain` | Optional sentences of every contract (`description.usage`, the start of `description.limitations`, `dataGranularityDescription`), in the repository's language. They **may** use `{tab}`, `{shape}`, `{checked}`, `{file}` and `{dimensions}` |
 
@@ -123,7 +165,13 @@ A distribution declared in the descriptor **may** also say where and since when 
 | `access` | `open` · `registration` (an account or password) · `agreement` (a signed instrument) |
 | `coverage` | The **rule** of its temporal coverage: `start` (first reference period: `YYYY`, `YYYY-MM`, `YYYY-Qn` or `YYYY-Sn`), `frequency` (default: the product's), `end` (**only** for a series that is closed), `gaps` (periods never published) and `note` |
 | `files` | Where each period's files are: a URL pattern, or a list of them when the naming changed |
+| `download` | For a distribution that is **not** a series of files by period (one workbook with the whole series, rewritten at each update): the address the file is fetched from, or a list of them. Not needed when `url` already names the file |
 | `lister` | Name of a lister of the repository, for a channel the framework cannot list |
+| `ports` | The output ports (tables) the distribution carries. With `files` or `download`, it is what makes a table **readable**: the library fetches the table from the distribution that lists its port (07) |
+
+The distributions of a product are the ways its tables are published, and their order is the product's
+preference: when several carry a table and publish the period asked for, the library reads the first
+declared and names the others.
 
 The coverage is a rule, **never a list of what was published**: a live series has no `end` and nothing in
 the repository is updated when a new period comes out. The declaration changes only when the rule does
@@ -139,7 +187,10 @@ inside a path segment). A token that appears twice must repeat the same text. Ma
 each expected period is requested (HEAD), which needs a pattern without `{?}` or `{*}`. Any other
 channel is a lister: `[observation.listers] <name> = "listers/file.py:function"` in `statera.toml` (or
 the `statera.listers` entry point of a package), a function `(distribution, project)` that returns the
-entries (`url`, and optionally `bytes` and `modified`).
+entries (`url`, and optionally `bytes`, `modified` and `download`: the address the file is fetched from,
+when `url` is only the name the pattern describes, as in a shared drive whose files are known by an
+identifier). A lister **may** take a third argument, `periods`: the periods the library wants (None:
+all), so that it lists only their folders.
 
 ## Declared visualizations, known consumers and what cannot be seen
 

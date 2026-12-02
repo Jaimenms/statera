@@ -53,6 +53,7 @@ CONSUMPTION_COMMANDS = {
     "evaluate",
     "observe",
     "headers",
+    "files",
 }
 COPILOT_COMMAND = "copilot"  # reads too, plus its own optional dependencies (extra and group `copilot`)
 COPILOT_GROUP = "copilot"

@@ -24,6 +24,9 @@ produce = ["dbt-core>=1.10,<1.13", "dbt-duckdb>=1.10,<1.12", "copier>=9.4"]
 # Legacy code called from dbt Python models, one extra per language (the program itself is installed apart)
 legacy-r = ["pyreadr>=0.5"]       # R scripts through Rscript (.rds files)
 legacy-spss = ["pyreadstat>=1.2"]  # SPSS syntax through GNU PSPP (.sav files)
+# Published files beyond delimited text, .xlsx and .zip (statera.consume.files): the old workbook format,
+# OpenDocument spreadsheets, R's .rds, and .7z archives where the `7z` program is not installed
+files = ["xlrd>=2.0.1", "odfpy>=1.4", "py7zr>=0.22", "pyreadr>=0.5"]
 # The copilot (`statera copilot`): plain-language questions answered by a model that runs on this computer,
 # through Ollama (installed apart, like R and PSPP). Nothing here talks to a hosted model.
 copilot = ["httpx>=0.27", "sqlglot>=25"]
@@ -36,7 +39,7 @@ athena = ["ibis-framework[athena]>=10.0"]  # Amazon Athena (Glue databases gold,
 statera = "statera.cli:main"
 
 [dependency-groups]
-dev = ["statera[produce,legacy-r,legacy-spss,copilot]", "pytest>=8.3", "hypothesis>=6.120", "ruff>=0.8"]
+dev = ["statera[produce,legacy-r,legacy-spss,copilot,files]", "pytest>=8.3", "hypothesis>=6.120", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling>=1.25"]

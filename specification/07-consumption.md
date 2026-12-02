@@ -7,6 +7,10 @@ Corollary: **reading needs nothing that producing needs.** Someone outside the d
 `statera` (no dbt, no Copier, no legacy-code readers; 01, "Who installs what") and reads from a shared
 engine; they never run the process to get the data.
 
+A table is read from **where it is**. One the process produces is rows in an engine. One published
+outside the process (`externalProduction`, `manualProduction`, 04) is in no engine the repository
+knows: it is **files in a channel**, and reading it is fetching them ("Published files", below).
+
 ## Where the data is read from
 
 Production writes to the local engine (`[engine]`, built by `statera run`). Those who only read use a
@@ -155,16 +159,69 @@ They **must** be run in CI against synthetic data.
 
 ## Library
 
-`statera.consume.catalog` (Python, on top of Ibis) with three read modes and provenance in every output:
+`statera.consume.catalog` (Python, on top of Ibis) with four read modes and provenance in every output:
 
 | Mode | Question | Source |
 |---|---|---|
 | current | "What is the latest data?" | silver and gold in the engine |
 | cut-off date | "What did it look like in the July 20 extraction?" | bronze partition; silver/gold only if the engine keeps that date |
 | published edition | "What number was published?" | the edition's file, with the Data Package hash verified |
+| published files | "What does the producer's file of that period hold?" | the files of the distribution that carries the table, fetched from its channel |
 
 The library **must** show the classification and warn when reading what is not broad; it is not a
 security boundary. An R library (dbplyr) would follow the same logic.
+
+## Published files
+
+A table made outside the process is published as files: on an FTP server, behind an HTTP address, in a
+shared drive; one or several per reference period, often inside an archive, sometimes one workbook for
+the whole series. The same call that reads a table of the engine reads it:
+
+```python
+cat = catalog.open()
+cat.files("microdata.flows")  # what the channel holds: period, file, size
+t = cat.table("microdata.flows", period="2024-01")  # an Ibis table, as lazy as any other
+t = cat.table("microdata.flows", periods=("2019", "2021"), file="*NORTH*", origin=True)
+cat.sheet("tables.flows_by_region", period="2026-10")  # a presentation table: the tab as published
+for f in cat.published(product="flows", distribution="release-files", period="2018-03"):
+    f.fetch()  # any file of any distribution: a local path
+```
+
+What makes a table readable is declared in the descriptor (04): a distribution lists the table's port in
+`ports` and says where its files are (`files`, or `download` for one file with the whole series). The
+library **must**:
+
+- list the channel only for the periods asked for, and fetch only the files that answer them (`file`
+  keeps those whose name matches; a year asks for every file dated inside it), into a **local cache**
+  (`$STATERA_CACHE`, else `~/.cache/statera`), one copy per address, fetched again only when the channel
+  says another size or `refresh` asks; a fetch is whole or not at all, and a failure of the network is
+  tried again;
+- refuse to fetch more than `max_mb` (default 1024) without being told to, saying the files and their
+  sizes: a period of microdata may be many gigabytes;
+- open the file the way the **layout of its period** declares (04, "How a period's file is read") and,
+  for what the layout does not declare, the way the file itself shows;
+- return the **contract's columns**, in the contract's order and with its types, whatever each period's
+  file calls them (`periods`): a column the period does not have is NULL, a text that is not a value of
+  the column's type is NULL, texts are trimmed; a column of the file that the contract does not describe
+  for the period is kept after the contract's, and warned about. `raw=True` gives the files as they are;
+- when several distributions carry the table and publish the period, read the **first declared** and
+  name the others in a warning; `distribution` chooses.
+
+Archives: `.zip`, `.gz`, `.bz2`, `.xz` and tar are opened with the standard library; `.7z` (and what
+else it opens) with the `7z` program or, where it is not installed, the `py7zr` package. A file is told
+by its name and, when the name does not say, by what is inside. The extra `statera[files]` brings the
+readers of the less common formats (`.xls`, `.ods`, `.rds`, `py7zr`).
+
+A **presentation table** (04) is the exception that the mode makes visible: its contract describes the
+logical table, and the published workbook holds a tab laid out for people. `cat.table` says so, and
+`cat.sheet` returns the tab the contract names, every cell, no header guessed.
+
+A channel the library does not know is an extension, like an engine it does not know: a **reader**
+(`[consumption.readers]`, entry point `statera.readers`) fetches a scheme, and a **lister**
+(`[observation.listers]`) names the files of a channel that cannot be listed, with the address each one
+is fetched from. `statera files <table> --period … [--fetch]` does the same from the command line, and
+`statera files --cache` and `--clear-cache [extracted]` say how much the cache holds and empty it (what
+is taken out of an archive is many times its size).
 
 ## Copilot (optional)
 

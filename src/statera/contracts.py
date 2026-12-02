@@ -22,6 +22,12 @@ A table published for decades changes: columns come and go, are renamed, the fil
 contract still describes it. Each column may say in which periods the published files have it and under
 which name (`periods`, in the column's `customProperties`), and the contract may list the file formats
 it went through (`layouts`). As with the coverage of a distribution, what is still true has no end.
+
+A layout also says HOW THE FILE IS READ in its span, in the words of the Data Package standard: the
+`encoding`, the `dialect` (`delimiter`, `lineTerminator`, `quoteChar`, `header`), the `decimalChar` and
+`groupChar` of its numbers, the `missingValues` (texts that mean "no value"), the `compression` around it
+and the `innerPath` of the file inside. That is what the library follows to open a period's file
+(`reading_at`), and what the catalog shows to someone who will open it with another tool.
 """
 
 from __future__ import annotations
@@ -31,6 +37,12 @@ from pathlib import Path
 from statera.project import Project, Unit, current, read_yaml
 
 LAYERS = ("bronze", "silver", "gold", "ref")
+# How a layout says its file is read (Data Package 2.0: resource `encoding`, Table Dialect, Table Schema)
+READING_FIELDS = ("encoding", "compression", "innerPath", "dialect", "decimalChar", "groupChar", "missingValues")
+DIALECT_FIELDS = ("delimiter", "lineTerminator", "quoteChar", "header")
+LAYOUT_FIELDS = {"from", "to", "format", "definition", "note", *READING_FIELDS}
+LINE_TERMINATORS = {"\r\n": "CRLF", "\n": "LF", "\r": "CR"}
+COMPRESSIONS = ("7z", "zip", "gz", "bz2", "xz", "rar", "tar", "none")
 
 
 def custom_property_of(obj: dict, name: str, default=None):
@@ -119,8 +131,9 @@ def periods(column: dict) -> list[dict]:
 
 
 def layouts(contract: dict) -> list[dict]:
-    """The formats the published file went through: `{from, to, format, definition, note}`, in order.
-    `definition` is the producer's layout for that span, when it published one."""
+    """The formats the published file went through: `{from, to, format, definition, note}`, in order, each
+    with how the file is read in that span (`READING_FIELDS`). `definition` is the producer's layout for
+    that span, when it published one."""
     declared = custom_property_of(contract, "layouts", []) or []
     return [{k: (str(v) if k in ("from", "to") else v) for k, v in span.items()} for span in declared]
 
@@ -159,7 +172,9 @@ def _span_problems(spans: list[dict], label: str, allowed: set[str]) -> list[str
 
 def period_problems(contract: dict) -> list[str]:
     """What is wrong in the `periods` of the columns and in the `layouts` of the contract."""
-    problems = _span_problems(layouts(contract), "layouts", {"from", "to", "format", "definition", "note"})
+    problems = _span_problems(layouts(contract), "layouts", LAYOUT_FIELDS)
+    for span in layouts(contract):
+        problems += reading_problems(span, f"layouts from {span.get('from')}")
     for column in contract["schema"][0].get("properties", []):
         spans = periods(column)
         problems += _span_problems(spans, f"column {column['name']}: periods", {"from", "to", "name", "position"})
@@ -189,8 +204,130 @@ def columns_at(contract: dict, period: str) -> list[str]:
     return [name for _, _, name in sorted(found)]
 
 
+def headers_at(contract: dict, period: str | None) -> list[tuple[str, str | None, str | None, int | None]]:
+    """For reading a period's published file as the table the contract describes: of each column, (its
+    name, the header it has in that file or None when the period does not have it, its logical type, its
+    declared position in the file or None). A period finer than the spans (a month, when the columns are
+    dated by year) is read at their grain; without a period (one file for the whole series), the span that
+    is still true answers."""
+    from statera import coverage
+
+    found = []
+    for column in contract["schema"][0].get("properties", []):
+        spans = periods(column)
+        header: str | None = column["name"]
+        position = None
+        if spans:
+            if period is None:
+                span = spans[-1] if not spans[-1].get("to") else None
+            else:
+                try:
+                    span = next((s for s in spans if _in_span(s, _at_grain(spans, period))), None)
+                except coverage.CoverageError:
+                    span = spans[-1]
+            header = (span.get("name") or column["name"]) if span else None
+            position = span.get("position") if span else None
+        found.append((column["name"], header, column.get("logicalType"), position))
+    return found
+
+
 def layout_at(contract: dict, period: str) -> dict | None:
     return next((span for span in layouts(contract) if _in_span(span, period)), None)
+
+
+def reading_problems(span: dict, label: str) -> list[str]:
+    """What is wrong in how a layout says its file is read."""
+    import codecs
+
+    problems = []
+    if (encoding := span.get("encoding")) is not None:
+        try:
+            codecs.lookup(str(encoding))
+        except LookupError:
+            problems.append(f"{label}: encoding '{encoding}' is not one Python knows")
+    if (compression := span.get("compression")) is not None and compression not in COMPRESSIONS:
+        problems.append(f"{label}: compression '{compression}' should be one of {list(COMPRESSIONS)}")
+    dialect = span.get("dialect")
+    if dialect is not None and not isinstance(dialect, dict):
+        return [*problems, f"{label}: dialect should be a mapping ({', '.join(DIALECT_FIELDS)})"]
+    dialect = dialect or {}
+    problems += [f"{label}: dialect: unknown field '{k}'" for k in sorted(set(dialect) - set(DIALECT_FIELDS))]
+    if "delimiter" in dialect and (not isinstance(dialect["delimiter"], str) or len(dialect["delimiter"]) != 1):
+        problems.append(f"{label}: dialect.delimiter should be one character")
+    if "quoteChar" in dialect and (not isinstance(dialect["quoteChar"], str) or len(dialect["quoteChar"]) > 1):
+        problems.append(f"{label}: dialect.quoteChar should be one character (or empty: no quoting)")
+    if "lineTerminator" in dialect and dialect["lineTerminator"] not in LINE_TERMINATORS:
+        problems.append(f'{label}: dialect.lineTerminator should be "\\r\\n", "\\n" or "\\r"')
+    if "header" in dialect and not isinstance(dialect["header"], bool):
+        problems.append(f"{label}: dialect.header should be true or false")
+    for key in ("decimalChar", "groupChar"):
+        if key in span and (not isinstance(span[key], str) or len(span[key]) != 1):
+            problems.append(f"{label}: {key} should be one character")
+    if span.get("decimalChar") and span.get("decimalChar") == span.get("groupChar"):
+        problems.append(f"{label}: decimalChar and groupChar are the same character")
+    missing = span.get("missingValues")
+    if missing is not None and (not isinstance(missing, list) or not all(isinstance(v, str) for v in missing)):
+        problems.append(f"{label}: missingValues should be a list of texts")
+    if span.get("innerPath") is not None and not isinstance(span["innerPath"], str):
+        problems.append(f"{label}: innerPath should be a file name or a pattern of it (*.txt)")
+    return problems
+
+
+def _at_grain(spans: list[dict], period: str) -> str:
+    """The period at the grain of the spans: a month is read by a layout dated by year."""
+    from statera import coverage
+
+    try:
+        return period[:4] if spans and coverage.granularity(str(spans[0]["from"])) == "year" else period
+    except coverage.CoverageError:
+        return period
+
+
+def reading_at(contract: dict, period: str | None) -> dict:
+    """How the published file of a period is read, as its layout declares (`READING_FIELDS`); empty when
+    no layout covers the period or says it. Without a period (one file for the whole series), the layout
+    that is still true answers."""
+    from statera import coverage
+
+    spans = layouts(contract)
+    if not spans:
+        return {}
+    if period is None:
+        span = spans[-1] if not spans[-1].get("to") else None
+    else:
+        try:
+            span = next((s for s in spans if _in_span(s, _at_grain(spans, period))), None)
+        except coverage.CoverageError:
+            span = None
+    return {key: span[key] for key in READING_FIELDS if span and span.get(key) is not None}
+
+
+def reading_text(reading: dict) -> str:
+    """One line for the catalog, for someone who will open the file with another tool: `delimited by ";" ·
+    latin-1 · lines end in CRLF · decimal mark "," · inside a 7z`."""
+    dialect = reading.get("dialect") or {}
+    parts = []
+    if "delimiter" in dialect:
+        shown = {"\t": "a tab"}.get(dialect["delimiter"], f'"{dialect["delimiter"]}"')
+        parts.append(f"delimited by {shown}")
+    if reading.get("encoding"):
+        parts.append(str(reading["encoding"]))
+    if dialect.get("lineTerminator") in LINE_TERMINATORS:
+        parts.append(f"lines end in {LINE_TERMINATORS[dialect['lineTerminator']]}")
+    if "quoteChar" in dialect:
+        parts.append(f"quoted with {dialect['quoteChar']}" if dialect["quoteChar"] else "no quoting")
+    if dialect.get("header") is False:
+        parts.append("no header row")
+    if reading.get("decimalChar"):
+        parts.append(f'decimal mark "{reading["decimalChar"]}"')
+    if reading.get("groupChar"):
+        parts.append(f'thousands mark "{reading["groupChar"]}"')
+    if reading.get("missingValues"):
+        parts.append("no value: " + ", ".join(f'"{v}"' for v in reading["missingValues"]))
+    if reading.get("compression") and reading["compression"] != "none":
+        inner = f" (the file inside: {reading['innerPath']})" if reading.get("innerPath") else ""
+        parts.append(f"inside a {reading['compression']}{inner}")
+    return " · ".join(parts)
 
 
 def periods_text(column: dict) -> str:

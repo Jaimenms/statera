@@ -13,13 +13,16 @@ product, `3-build/headers/<table>.yaml`:
         to: "2018"              period read, not the end of the series)
         separator: ";"
         encoding: utf-8
+        line_terminator: "\r\n"  how its lines end
         file: TABLE_2015.7z     the file read for the first period of the era
         inner_extension: .txt
         sample: "..."           the first data row of that file
         columns: [...]
 
 Validation compares the evidence with the contract: in every period of every era, the columns the contract
-says the file has (`contracts.columns_at`, from each column's `periods`) are exactly the header read. A run
+says the file has (`contracts.columns_at`, from each column's `periods`) are exactly the header read, and
+what the contract's layout says about how the file is read (`contracts.reading_at`: delimiter, encoding,
+line terminator) is what was read. A run
 reads only the periods the evidence does not hold yet, unless told to read everything again, and writes the
 file after each period, so a long harvest can be interrupted and resumed. Periods that were not read are
 never assumed: two eras with the same header are not joined across a gap.
@@ -30,19 +33,16 @@ the `7z` program on the PATH.
 
 from __future__ import annotations
 
-import ftplib
 import gzip
 import re
 import shutil
 import subprocess
 import tempfile
-import urllib.request
 import zipfile
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from urllib.parse import quote
 
 import yaml
 
@@ -50,6 +50,7 @@ from statera import access, contracts, coverage, ports
 from statera.project import Project, Unit
 
 FOLDER = "3-build/headers"
+ERA_FIELDS = ("separator", "encoding", "line_terminator")  # how the file of an era is written
 START = 60_000  # bytes read from the beginning of a file: the header and a few rows
 SEPARATORS = (";", ",", "\t", "|")
 
@@ -102,7 +103,8 @@ def read_start(file: Path) -> dict:
         listing = subprocess.run(["7z", "l", "-slt", str(file)], capture_output=True, text=True, errors="replace")
         inner = re.findall(r"^Path = (.+)$", listing.stdout, flags=re.M)[1:]
     text, encoding = _decode(data)
-    return {"encoding": encoding, "inner": inner, "lines": text.splitlines()[:3]}
+    ending = "\r\n" if b"\r\n" in data else "\n" if b"\n" in data else "\r" if b"\r" in data else None
+    return {"encoding": encoding, "inner": inner, "lines": text.splitlines()[:3], "line_terminator": ending}
 
 
 def columns_of(header: str) -> tuple[list[str], str]:
@@ -112,35 +114,14 @@ def columns_of(header: str) -> tuple[list[str], str]:
     return [c.strip().strip('"') for c in header.split(separator)], separator
 
 
-def _download(url: str, destination: Path, root: Path) -> None:
-    scheme, host, path = coverage.split(url)
-    if scheme == "ftp":
-        name, _, port = host.rpartition("@")[2].partition(":")
-        ftp = ftplib.FTP(timeout=300, encoding="latin-1")
-        ftp.connect(name, int(port or 21))
-        ftp.login()
-        try:
-            failure: Exception | None = None
-            for raw in coverage.raw_candidates(path):  # the name as UTF-8 bytes, then as Latin-1 bytes
-                try:
-                    with destination.open("wb") as out:
-                        ftp.retrbinary("RETR " + raw, out.write, blocksize=1 << 20)
-                    return
-                except ftplib.error_perm as error:
-                    failure = error
-            raise HeadersError(f"{url}: {failure}")
-        finally:
-            ftp.close()
-    elif scheme in ("http", "https"):
-        request = urllib.request.Request(
-            f"{scheme}://{host}{quote(path, safe='/%')}", headers={"User-Agent": "statera-headers"}
-        )
-        with urllib.request.urlopen(request, timeout=300) as response, destination.open("wb") as out:  # noqa: S310
-            shutil.copyfileobj(response, out)
-    elif scheme == "file":
-        shutil.copyfile((root / path.lstrip("/")) if not Path(path).exists() else Path(path), destination)
-    else:
-        raise HeadersError(f"{url}: no way to read '{scheme}://' (ftp, http, https and file are read)")
+def _download(url: str, destination: Path, project: Project) -> None:
+    """Fetches a published file the way the library that reads them does (statera.consume.files)."""
+    from statera.consume import files
+
+    try:
+        files.download(url, destination, project)
+    except files.FilesError as error:
+        raise HeadersError(str(error)) from error
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +145,7 @@ def _records(evidence: dict) -> dict[str, dict]:
     found = {}
     for era in evidence.get("eras") or []:
         for period in coverage.between(str(era["from"]), str(era["to"])):
-            found[period] = {k: era.get(k) for k in ("separator", "encoding", "file", "inner_extension", "sample")}
+            found[period] = {k: era.get(k) for k in (*ERA_FIELDS, "file", "inner_extension", "sample")}
             found[period]["columns"] = list(era["columns"])
             if period != str(era["from"]):  # the file and its sample are those of the era's first period
                 found[period]["file"] = found[period]["sample"] = None
@@ -189,6 +170,7 @@ def eras(records: dict[str, dict]) -> tuple[list[dict], list[str]]:
             continue
         groups.append({
             "from": period, "to": period, "separator": record["separator"], "encoding": record["encoding"],
+            **({"line_terminator": record["line_terminator"]} if record.get("line_terminator") else {}),
             "file": record.get("file") or "", "inner_extension": record.get("inner_extension") or "",
             "sample": record.get("sample") or "", "columns": list(record["columns"]),
         })  # fmt: skip
@@ -272,7 +254,7 @@ def harvest(
             name = Path(coverage.split(entry.url)[2]).name
             local = Path(folder) / name
             try:
-                _download(entry.url, local, project.root)
+                _download(entry.url, local, project)
                 start = read_start(local)
             finally:
                 local.unlink(missing_ok=True)
@@ -281,7 +263,8 @@ def harvest(
                 continue
             columns, separator = columns_of(start["lines"][0])
             records[period] = {
-                "columns": columns, "separator": separator, "encoding": start["encoding"], "file": name,
+                "columns": columns, "separator": separator, "encoding": start["encoding"],
+                "line_terminator": start.get("line_terminator"), "file": name,
                 "inner_extension": Path((start["inner"] or [""])[0]).suffix,
                 "sample": start["lines"][1] if len(start["lines"]) > 1 else "",
             }  # fmt: skip
@@ -322,7 +305,88 @@ def problems(project: Project, all_contracts: dict | None = None) -> list[str]:
                             f"(only in the file: {only_file}; only in the contract: {only_contract})"
                         )
                         break  # one finding per era: the other periods of the era have the same header
+                found += [f"{label}: {problem}" for problem in reading_problems(contract, era)]
+                found += [f"{label}: {problem}" for problem in sample_problems(contract, era)]
     return found
+
+
+NUMBER = re.compile(r"^[+-]?(\d+([.,]\d*)?|[.,]\d+)$")
+
+
+def sample_problems(contract: dict, era: dict) -> list[str]:
+    """Where the first data row of an era is not what the contract says its columns are: a column declared
+    `integer` whose value has decimals, a `number` that is no number. One row is little, but it is of the
+    file itself, and a type that the very first row contradicts would turn the whole column into NULL when
+    the file is read as the table (statera.consume.files). The layout's `missingValues` and empty cells are
+    no values, and are not compared."""
+    sample, separator = str(era.get("sample") or ""), era.get("separator")
+    names = list(era.get("columns") or [])
+    values = [v.strip().strip('"').strip() for v in sample.split(separator)] if sample and separator else []
+    if not values or len(values) != len(names):
+        return []  # no sample kept, or a row with the separator inside a value: nothing to compare safely
+    reading = contracts.reading_at(contract, str(era["from"]))
+    missing = {str(v).strip() for v in reading.get("missingValues") or []}
+    decimal, group = reading.get("decimalChar"), reading.get("groupChar")
+    plain = [" ".join(coverage.plain(n).strip().casefold().split()) for n in names]
+    taken: set[int] = set()
+    problems = []
+    for column, header, logical, position in contracts.headers_at(contract, str(era["from"])):
+        if header is None:
+            continue
+        wanted = " ".join(coverage.plain(header).strip().casefold().split())
+        if position and 1 <= position <= len(names) and plain[position - 1] == wanted:
+            index = position - 1
+        else:
+            index = next((i for i, n in enumerate(plain) if n == wanted and i not in taken), None)
+        if index is None:
+            continue
+        taken.add(index)
+        value = values[index]
+        if logical not in ("integer", "number") or not value or value in missing:
+            continue
+        text = value.replace(group, "") if group else value
+        whole = bool(re.fullmatch(r"[+-]?\d+", text))
+        ok = whole if logical == "integer" else bool(NUMBER.match(text.replace(decimal, ".") if decimal else text))
+        if not ok:
+            problems.append(
+                f"from {era['from']} the column '{column}' of {contract['id']} is declared {logical}, and the "
+                f"first row of the file read has {value!r} in it (another type, or a text to declare in the "
+                "layout's missingValues)"
+            )
+    return problems
+
+
+def reading_problems(contract: dict, era: dict) -> list[str]:
+    """Where the contract's layout says the files of an era are read in a way the file read was not: the
+    delimiter, the encoding or the line terminator. What the layout does not declare is not compared."""
+    import codecs
+
+    declared = contracts.reading_at(contract, str(era["from"]))
+    dialect = declared.get("dialect") or {}
+    problems = []
+    pairs = (
+        ("delimiter", dialect.get("delimiter"), era.get("separator")),
+        ("lineTerminator", dialect.get("lineTerminator"), era.get("line_terminator")),
+    )
+    for name, said, read_ in pairs:
+        if said is not None and read_ is not None and said != read_:
+            problems.append(
+                f"from {era['from']} the layout of {contract['id']} declares dialect.{name} {said!r}, and the "
+                f"file read has {read_!r}"
+            )
+    said, read_ = declared.get("encoding"), era.get("encoding")
+    if said and read_:
+        try:
+            same = codecs.lookup(str(said)).name == codecs.lookup(str(read_)).name
+        except LookupError:
+            same = True  # an encoding Python does not know: said by the profile check
+        # a file of plain ASCII reads as UTF-8 whatever it is declared to be: that is no disagreement
+        if not same and codecs.lookup(str(read_)).name != "utf-8":
+            problems.append(
+                f"from {era['from']} the layout of {contract['id']} declares encoding {said}, and the file "
+                f"read is {read_}"
+            )
+    return problems
 
 
 def evidence_count(project: Project) -> tuple[int, int]:
