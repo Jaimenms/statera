@@ -13,7 +13,7 @@
 <text class="l5" x="205.7" y="66.2" fill="#d8dee9" font-weight="600" xml:space="preserve">bar</text>
 <text class="l6" x="237.0" y="66.2" fill="#d8dee9" font-weight="600" xml:space="preserve">--period</text>
 <text class="l7" x="307.3" y="66.2" fill="#d8dee9" font-weight="600" xml:space="preserve">2026-02</text>
-<text class="l8" x="18.0" y="85.2" fill="#d8dee9" xml:space="preserve">[statera] Edition bar 2026-02 — cut-off date 2026-03-10 — process products/bar/2-design/process.yaml</text>
+<text class="l8" x="18.0" y="85.2" fill="#d8dee9" xml:space="preserve">[statera] Edition bar 2026-02 — cut-off date 2026-03-10 — process products/bar/process/process.yaml</text>
 <text class="l9" x="18.0" y="104.2" fill="#8b95a7" xml:space="preserve">[statera]   cut 2026-03-10 pinned: foo (run 33ed3e3d)</text>
 <text class="l10" x="18.0" y="123.2" fill="#d8dee9" xml:space="preserve">[statera] Task_Transform — Compute the product tables (dbt build)</text>
 <text class="l11" x="18.0" y="142.2" fill="#8b95a7" xml:space="preserve">[statera]   dbt build: PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=12</text>
@@ -24,7 +24,7 @@
 <text class="l16" x="18.0" y="237.2" fill="#ebcb8b" xml:space="preserve">              (34.8%)</text>
 <text class="l17" x="18.0" y="256.2" fill="#8b95a7" xml:space="preserve">[statera]   [ok] CK-02 No records lost between editions: 7 key(s) released before: none lost records</text>
 <text class="l18" x="18.0" y="275.2" fill="#d8dee9" xml:space="preserve">[statera] Task_Package — Generate xlsx, summary and Data Package</text>
-<text class="l19" x="18.0" y="294.2" fill="#8b95a7" xml:space="preserve">[statera]   package: …/data/products/bar/7-disseminate/2026-02 (version 1.0.0; 0 cells suppressed)</text>
+<text class="l19" x="18.0" y="294.2" fill="#8b95a7" xml:space="preserve">[statera]   package: products/bar/data/editions/2026-02 (version 1.0.0; 0 cells suppressed)</text>
 <text class="l20" x="18.0" y="313.2" fill="#ebcb8b" xml:space="preserve">[statera] Awaiting 'Review and approve the release' (bar-team). Complete it with: statera resume</text>
 <text class="l21" x="18.0" y="351.2" fill="#a3d9a5" font-weight="600" xml:space="preserve">$</text>
 <text class="l22" x="33.6" y="351.2" fill="#d8dee9" font-weight="600" xml:space="preserve">statera resume --product bar --period 2026-02</text>

@@ -81,8 +81,8 @@ def test_an_edition_in_the_register_is_not_expected_again(minimal_project, monke
     from statera.disseminate import registry
 
     sample = minimal_project.product("sample")
-    (sample.phase(7) / "series.yaml").parent.mkdir(parents=True, exist_ok=True)
-    (sample.phase(7) / "series.yaml").write_text("id: sample\n", encoding="utf-8")
+    (sample.folder / "series.yaml").parent.mkdir(parents=True, exist_ok=True)
+    (sample.folder / "series.yaml").write_text("id: sample\n", encoding="utf-8")
     monkeypatch.setattr(registry, "is_published", lambda unit, period: period == "2026-01")
     assert execution.next_expected(sample, date(2026, 3, 1)) is None  # published, though its runs are gone
 

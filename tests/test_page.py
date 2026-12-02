@@ -124,12 +124,12 @@ def _write(path: Path, text: str) -> None:
 def repository(minimal_project):
     """The minimal project with a gold table, its model and rule, a query with a test, a metric and a recipe."""
     root = minimal_project.root
-    _write(root / "products/sample/5-process/contracts/sample_by_uf.odcs.yaml", GOLD)
-    _write(root / "products/sample/5-process/models/marts/sample/sample_by_uf.sql", "-- Records by UF.\nselect 1")
-    _write(root / "products/sample/5-process/models/marts/sample/sample_by_uf.sps", "* Legacy syntax.\nGET FILE=x.")
-    _write(root / "products/sample/5-process/rules/BR-SAMPLE-001-once/rule.md", RULE)
-    _write(root / "products/sample/5-process/rules/BR-SAMPLE-001-once/cases.yaml", CASES)
-    _write(root / "products/sample/5-process/metrics.yaml", METRICS)
+    _write(root / "products/sample/contracts/sample_by_uf.odcs.yaml", GOLD)
+    _write(root / "products/sample/models/marts/sample/sample_by_uf.sql", "-- Records by UF.\nselect 1")
+    _write(root / "products/sample/models/marts/sample/sample_by_uf.sps", "* Legacy syntax.\nGET FILE=x.")
+    _write(root / "products/sample/rules/BR-SAMPLE-001-once/rule.md", RULE)
+    _write(root / "products/sample/rules/BR-SAMPLE-001-once/cases.yaml", CASES)
+    _write(root / "products/sample/metrics.yaml", METRICS)
     _write(root / "queries/test/by-uf/query.yaml", QUERY)
     _write(root / "queries/test/by-uf/by_uf.sql", SQL)
     _write(root / "queries/test/by-uf/test.yaml", TEST)

@@ -8,9 +8,9 @@ version: 0.1.0
 config-version: 2
 profile: statera_foo_bar
 model-paths:
-- products/bar/5-process/models
-- products/baz/5-process/models
-- products/foo/5-process/models
+- products/bar/models
+- products/baz/models
+- products/foo/models
 - dbt/generated
 seed-paths:
 - references/uf

@@ -43,7 +43,7 @@ class Extract(Task):
 
 class Gate(Task):
     """Runs the edition's controls and decides the path: contract verifications, the dbt test results and
-    the checks listed in the process (`checks`, ids in 6-analyse/controls.yaml; all of them when the process
+    the checks listed in the process (`checks`, ids in controls.yaml; all of them when the process
     lists none). `failed` when a check of severity error fails, `warning` when a check warns or one of severity
     warning fails, `ok` otherwise. A gateway with no `warning` flow follows the `ok` one."""
 

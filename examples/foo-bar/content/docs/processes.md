@@ -5,7 +5,7 @@
 > To change it: edit the sources and run `statera docs`.  
 > **Example with SYNTHETIC DATA.**
 
-Each product has **one process**, a **YAML mirror of BPMN 2.0** in `<product>/2-design/process.yaml`. `statera bpmn` generates the standard `.bpmn` (Camunda Modeler, bpmn.io, VS Code extension) and the images below. The process is also the **execution plan**: `statera run` walks the flows, runs the automatic tasks and stops at the human ones.
+Each product has **one process**, a **YAML mirror of BPMN 2.0** in `<product>/process/process.yaml`. `statera bpmn` generates the standard `.bpmn` (Camunda Modeler, bpmn.io, VS Code extension) and the images below. The process is also the **execution plan**: `statera run` walks the flows, runs the automatic tasks and stops at the human ones.
 
 ## Effort per edition
 
@@ -18,9 +18,9 @@ Modeled durations (`statera:durationMin`), on the normal path, without exception
 
 ## Bar monthly production
 
-Source: [process.yaml](../products/bar/2-design/process.yaml) · generated: [process.bpmn](../products/bar/2-design/process.bpmn) · [interactive viewer](../products/bar/2-design/process.html)
+Source: [process.yaml](../products/bar/process/process.yaml) · generated: [process.bpmn](../products/bar/process/process.bpmn) · [interactive viewer](../products/bar/process/process.html)
 
-![Bar monthly production](../products/bar/2-design/process.svg)
+![Bar monthly production](../products/bar/process/process.svg)
 
 | Task | Lane (role) | Kind | GSBPM | Duration | Implementation |  |
 |---|---|---|---|---|---|---|
@@ -33,9 +33,9 @@ Source: [process.yaml](../products/bar/2-design/process.yaml) · generated: [pro
 
 ## Foo System extraction
 
-Source: [process.yaml](../products/foo/2-design/process.yaml) · generated: [process.bpmn](../products/foo/2-design/process.bpmn) · [interactive viewer](../products/foo/2-design/process.html)
+Source: [process.yaml](../products/foo/process/process.yaml) · generated: [process.bpmn](../products/foo/process/process.bpmn) · [interactive viewer](../products/foo/process/process.html)
 
-![Foo System extraction](../products/foo/2-design/process.svg)
+![Foo System extraction](../products/foo/process/process.svg)
 
 | Task | Lane (role) | Kind | GSBPM | Duration | Implementation |  |
 |---|---|---|---|---|---|---|

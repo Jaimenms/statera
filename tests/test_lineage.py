@@ -24,21 +24,21 @@ def _manifest() -> dict:
                 "name": "records",
                 "source_name": "base",
                 "description": "",
-                "original_file_path": "products/base-data/5-process/models/staging/base/_sources.yml",
+                "original_file_path": "products/base-data/models/staging/base/_sources.yml",
             }  # fmt: skip
         },
         "nodes": {
             staging: node(
                 "model",
                 "stg_base__records",
-                "products/base-data/5-process/models/staging/x.sql",
+                "products/base-data/models/staging/x.sql",
                 ["source.p.base.records"],
                 meta={"layer": "silver"},
             ),
             gold: node(
                 "model",
                 "consumer_table",
-                "products/consumer/5-process/models/marts/consumer_table.sql",
+                "products/consumer/models/marts/consumer_table.sql",
                 [staging],
                 meta={"layer": "gold"},
             ),
@@ -52,14 +52,14 @@ def _manifest() -> dict:
                 "description": "",
                 "meta": {},
                 "depends_on": {"nodes": [gold]},
-                "original_file_path": "products/consumer/5-process/models/marts/_models.yml",
+                "original_file_path": "products/consumer/models/marts/_models.yml",
             }  # fmt: skip
         },
     }
 
 
 def _owners(project):
-    path = project.root / "products/consumer/1-specify/owners.yaml"
+    path = project.root / "products/consumer/owners.yaml"
     path.write_text("scope: product\nunit: consumer\ntechnical_owner: team-x\npaths: []\n", encoding="utf-8")
 
 
@@ -93,7 +93,7 @@ def test_one_product_view_keeps_upstream_and_downstream(minimal_project):
 
 
 def test_dbt_project_tags_and_colors_each_product(minimal_project):
-    model = minimal_project.root / "products/consumer/5-process/models/marts/consumer/consumer_table.sql"
+    model = minimal_project.root / "products/consumer/models/marts/consumer/consumer_table.sql"
     model.parent.mkdir(parents=True)
     model.write_text("select 1 as x", encoding="utf-8")
     text = dbt.generate_project(minimal_project)

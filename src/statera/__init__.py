@@ -4,7 +4,8 @@ The framework is generic: it knows no product. Everything specific to an organiz
 internal products, reference tables, queries, recipes) lives in a CONTENT repository, described by a
 `statera.toml` file at its root. See `specification/` in the framework repository.
 
-Package layout by GSBPM 5.1 phase:
+Package layout by GSBPM 5.1 phase (the modules follow the phases of the work; the folders of a product do not:
+they are named after what they hold, specification 01):
 
     design/       processes in YAML <-> BPMN 2.0 (phase 2, Design)
     collect/      dated extraction into bronze, driven by the contracts (phase 4, Collect)
@@ -16,5 +17,5 @@ Package layout by GSBPM 5.1 phase:
     execution.py  runs the product's process, task by task
 """
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 SPECIFICATION = "0.1"

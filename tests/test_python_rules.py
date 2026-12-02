@@ -19,7 +19,7 @@ MODEL = textwrap.dedent(
 
 
 def _rule(root, expected, requires=""):
-    folder = root / "products/sample/5-process/rules/BR-T-001-double"
+    folder = root / "products/sample/rules/BR-T-001-double"
     folder.mkdir(parents=True)
     (folder / "rule.md").write_text("# BR-T-001 — Double\n", encoding="utf-8")
     (folder / "cases.yaml").write_text(
@@ -29,7 +29,7 @@ def _rule(root, expected, requires=""):
         f"    expected: {expected}\n",
         encoding="utf-8",
     )
-    models = root / "products/sample/5-process/models/marts/sample"
+    models = root / "products/sample/models/marts/sample"
     models.mkdir(parents=True)
     (models / "sample_double.py").write_text(MODEL, encoding="utf-8")
 

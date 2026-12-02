@@ -1,6 +1,6 @@
 """Running an edition: the product's process IS the run plan.
 
-The executor walks the process YAML (`<product>/2-design/process.yaml`) from the start
+The executor walks the process YAML (`<product>/process/process.yaml`) from the start
 event, following the flows:
 
   - automatic task         runs the `implementation` (py:<module>.<function> or dbt:build) and keeps
@@ -204,7 +204,7 @@ def _check_acknowledgement(ed: Edition, e: dict, decision: str, simulated: bool,
         alerts = "; ".join(f"{a['id']} {a['name']} = {a['formatted_value']} ({a['alert_text']})" for a in ed.alerts)
         raise EditionFailure(
             f"{ed.label}: the evaluation has {len(ed.alerts)} indicator(s) in alert ({alerts}). "
-            f"Read {ed.project.rel(ed.data_folder(8) / 'evaluation.md')} and acknowledge them to approve: "
+            f"Read {ed.project.rel(ed.data_folder('evaluation') / 'evaluation.md')} and acknowledge them to approve: "
             f'statera resume --acknowledge-alerts "<why the edition goes on>" (or --reject)'
         )
     from statera.evaluate import evaluation
@@ -235,7 +235,7 @@ def _end_edition(ed: Edition, kind: str) -> None:
 
 
 def release_calendar(product, period: str) -> dict:
-    editions = {e["period"]: e for e in product.read("1-specify/calendar.yaml")["editions"]}
+    editions = {e["period"]: e for e in product.read("calendar.yaml")["editions"]}
     if period not in editions:
         raise EditionFailure(f"Period {period} not in calendar.yaml; pass --cut-date")
     return editions[period]
@@ -334,7 +334,7 @@ def _step(unit, ed: Edition) -> tuple[str, str]:
 
 
 def next_expected(unit, today: date | None = None) -> dict | None:
-    """The next edition the product's calendar expects: the first one of `1-specify/calendar.yaml` AFTER
+    """The next edition the product's calendar expects: the first one of `calendar.yaml` AFTER
     the latest edition the product has, by run or in the editions register (in an internal product: the
     first cut its consumers request after its latest cut, run or released). The register counts, so it
     does not depend on the runs alone, which `statera clean` deletes; and an earlier edition that has no
@@ -343,7 +343,7 @@ def next_expected(unit, today: date | None = None) -> dict | None:
     `state` places it against today: `scheduled` before its cut-off date, `due` from then on (it can be
     run) and, in a dissemination product, `late` after its release date. None when the product has no
     calendar or the calendar has nothing after the latest edition."""
-    calendar = unit.read("1-specify/calendar.yaml") or {}
+    calendar = unit.read("calendar.yaml") or {}
     today_, have = (today or date.today()).isoformat(), set(editions(unit))
     if unit.internal:
         from statera.collect import released_cuts
@@ -357,7 +357,7 @@ def next_expected(unit, today: date | None = None) -> dict | None:
     from statera.disseminate import registry
 
     expected = sorted(calendar.get("editions") or [], key=lambda e: str(e["period"]))
-    if unit.has("7-disseminate/series.yaml"):
+    if unit.has("series.yaml"):
         have |= {str(e["period"]) for e in expected if registry.is_published(unit, str(e["period"]))}
     latest = max(have, default="")
     for e in expected:

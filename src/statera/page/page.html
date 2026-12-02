@@ -710,7 +710,7 @@ const KINDS = {
     chips: m => chip("", m.type) + chip("by", dimensionsOf(m).join(", ")), facets: {product: m => m.unit, type: m => m.type},
     words: m => [m.name, m.expression, m.unit, ...dimensionsOf(m), ...(m.sources || []).map(s => s.table)].join(" "),
     intro: "Official numbers defined once, with the dimensions each may be broken down by. Two people who ask for the same metric get the same number.",
-    none: "No metric is defined yet. Metrics are declared in a product's 5-process/metrics.yaml."},
+    none: "No metric is defined yet. Metrics are declared in a product's metrics.yaml."},
   recipes: {many: "Recipes", one: "recipe", group: "ask", list: D.recipes, key: "path", view: viewRecipe,
     title: r => r.title, text: r => r.layers ? "Reads " + r.layers : "", ident: r => r.path,
     chips: r => chip("", LANGUAGE[r.language]) + chip("", r.classification), facets: {language: r => LANGUAGE[r.language]},

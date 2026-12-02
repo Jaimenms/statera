@@ -12,10 +12,18 @@ Conformance levels of the specification (1 cataloged, 2 reproducible, 3 controll
 | bar | 3 | 3 | yes |
 | baz | 2 | 2 | yes |
 | foo | 3 | 3 | yes |
+| qux | 1 | 1 | yes |
 
 ## Outstanding items for the next level
 
-- **bar**, level 4: missing 8-evaluate/indicators.yaml (quality indicators)
-- **baz**, level 3: no controls (6-analyse/controls.yaml or dbt-tests/)
-- **baz**, level 3: missing 2-design/process.yaml (executable process)
-- **foo**, level 4: missing 8-evaluate/indicators.yaml (service indicators: delay, completeness)
+- **bar**, level 4: missing indicators.yaml (quality indicators)
+- **baz**, level 3: no controls (controls.yaml or dbt-tests/)
+- **baz**, level 3: missing process/process.yaml (executable process)
+- **foo**, level 4: missing indicators.yaml (service indicators: delay, completeness)
+- **qux**, level 2: calendar.yaml is not accessible to this repository (The agency publishes no release calendar.); the level requires cut-off dates
+- **qux**, level 2: missing series.yaml (publication series)
+- **qux**, level 2: output records: not built by a dbt model in the repository
+- **qux**, level 2: output totals: not built by a dbt model in the repository
+- **qux**, level 2: output records-by-uf: not built by a dbt model in the repository
+- **qux**, level 2: output value-by-uf: not built by a dbt model in the repository
+- **qux**, level 2: no recurring query catalogued for the product

@@ -5,7 +5,8 @@ Structure (specification v0, `specification/01-content-repository.md`):
     statera.toml              organization identity, namespace, engine, editions register
     governance/               roles, shared owners, ADRs, cross-cutting processes
     references/<name>/        official reference table: CSV + ODCS contract with authority and temporality
-    products/<name>/          data products with the GSBPM phases that apply to them. By alignment:
+    products/<name>/          data products, each file and folder named after what it holds (LAYOUT). By
+                              alignment:
                                 source     internal, incremental extraction from a system (bronze)
                                 aggregate  internal, canonical entities per cut (silver)
                                 consumer   published, dissemination tables (gold)
@@ -16,9 +17,10 @@ Structure (specification v0, `specification/01-content-repository.md`):
     dbt/                      dbt infrastructure: macros/, generated/, dbt_packages/, data/ (engine)
     docs/                     GENERATED documentation
 
-A UNIT is a product or a reference table. Each unit has an owner, contracts and, in the phases that
-apply to it, a `data/` folder (outside git) with what each run produces. The domain (owning area) is
-the `domain` attribute of the ODPS descriptor, not a folder (ADR 0016).
+A UNIT is a product or a reference table. Each unit has an owner, contracts and one `data/` folder
+(outside git) with what the runs produce. The domain (owning area) is the `domain` attribute of the ODPS
+descriptor, not a folder (ADR 0016). The GSBPM phase each file belongs to is documentation (LAYOUT), not
+a folder.
 
 Environment variables:
     STATERA_PROJECT   content repository root (default: search for statera.toml, or content/statera.toml,
@@ -46,17 +48,48 @@ STATERA_SCHEMAS = SCHEMAS / "statera"
 DBT_MACROS = PACKAGE / "dbt"
 
 PHASES = {
-    1: "1-specify",
-    2: "2-design",
-    3: "3-build",
-    4: "4-collect",
-    5: "5-process",
-    6: "6-analyse",
-    7: "7-disseminate",
-    8: "8-evaluate",
+    1: "Specify needs",
+    2: "Design",
+    3: "Build",
+    4: "Collect",
+    5: "Process",
+    6: "Analyse",
+    7: "Disseminate",
+    8: "Evaluate",
 }
+# Where each thing of a product lives (specification 01): (path in the product, GSBPM phase that asks for
+# it, what it is). A single file sits at the root of the product; what comes in several has a folder named
+# after what it holds. The phase is documentation: it names no folder.
+LAYOUT = (
+    ("product.odps.yaml", 1, "the descriptor: what the product is, its ports, distributions and consumers"),
+    ("owners.yaml", 1, "who answers for the product"),
+    ("classification.yaml", 1, "the approved classification of each table"),
+    ("calendar.yaml", 1, "cut-off and release dates of each edition"),
+    ("process/", 2, "process.yaml, the product's single process, and what is generated from it (.bpmn, .svg, .html)"),
+    ("synthetic.py", 3, "SyntheticSource classes that stand in for the source systems"),
+    ("tables.yaml", 3, "the tables of a presentation spreadsheet, from which their contracts are generated"),
+    ("headers/", 3, "evidence of what the published files of a table really have, period by period"),
+    ("tasks.py", 3, "the product's own Task and Await classes, the steps its process names"),
+    ("tests/", 3, "the product's own tests"),
+    ("contracts/", 5, "one ODCS contract per table, of any layer (4 for the bronze of a source-aligned product)"),
+    ("models/", 5, "dbt models (SQL or Python; legacy SPSS or R called from Python)"),
+    ("rules/", 5, "business rules, each with its cases"),
+    ("macros/", 5, "dbt macros of the product"),
+    ("metrics.yaml", 5, "metrics over the product's tables"),
+    ("controls.yaml", 6, "controls across editions"),
+    ("checks/", 6, "checks.py (the product's Check classes), cases/ and dbt-tests/"),
+    ("series.yaml", 7, "the publication series"),
+    ("summary.md.j2", 7, "template of the edition's summary"),
+    ("indicators.yaml", 8, "quality indicators and action plan"),
+    ("data/", None, "what the runs produce, outside version control"),
+)
+# What `data/` holds, by what it is (never by phase)
+DATA = ("source", "bronze", "work", "checks", "editions", "cuts", "evaluation", "runs")
+# Phase folders of the layout before 0.12 (validation says how to move what is still in one)
+OLD_PHASE_FOLDERS = ("1-specify", "2-design", "3-build", "4-collect", "5-process", "6-analyse", "7-disseminate",
+                     "8-evaluate")  # fmt: skip
 TYPE_FOLDERS = {"product": "products", "reference": "references"}
-DESCRIPTORS = {"product": "1-specify/product.odps.yaml"}
+DESCRIPTORS = {"product": "product.odps.yaml"}
 ALIGNMENTS = ("source", "aggregate", "consumer")
 # Tableau 10 (distinguishable, colorblind-friendly); gray is reserved for reference tables
 PRODUCT_PALETTE = (
@@ -83,11 +116,11 @@ def read_yaml(path: Path):
 # apply, or was it forgotten?). `not_accessible` is for a repository that catalogs what someone else
 # produces: the thing exists at the producer, and this repository cannot see it.
 SKELETON = {
-    "1-specify/calendar.yaml": "calendar",
-    "2-design/process.yaml": "process",
-    "6-analyse/controls.yaml": "controls",
-    "7-disseminate/series.yaml": "series",
-    "8-evaluate/indicators.yaml": "indicators",
+    "calendar.yaml": "calendar",
+    "process/process.yaml": "process",
+    "controls.yaml": "controls",
+    "series.yaml": "series",
+    "indicators.yaml": "indicators",
 }
 
 
@@ -123,15 +156,24 @@ class Unit:
     folder: Path
     project: Project = field(compare=False, repr=False)
 
-    def phase(self, number: int) -> Path:
-        return self.folder / PHASES[number]
-
-    def data(self, number: int) -> Path:
-        """The phase's data/ folder (outside git). With STATERA_DATA, it lives under that base."""
+    @property
+    def data_root(self) -> Path:
+        """The unit's `data/` folder (outside git). With STATERA_DATA, it lives under that base."""
         base = os.environ.get("STATERA_DATA")
-        if base:
-            return Path(base).resolve() / TYPE_FOLDERS[self.kind] / self.name / PHASES[number]
-        return self.phase(number) / "data"
+        return Path(base).resolve() / TYPE_FOLDERS[self.kind] / self.name if base else self.folder / "data"
+
+    def data(self, what: str) -> Path:
+        """`data/<what>/`, by what it holds (DATA): `source` and `bronze` (extraction), `work` (files a task
+        of the product writes for an edition), `checks` (results of the analysis), `editions` (the package
+        of each edition), `cuts` (the cut manifests of an internal product), `evaluation` and `runs`."""
+        if what not in DATA:
+            raise ProjectError(f"data/{what}: not one of {', '.join(DATA)}")
+        return self.data_root / what
+
+    @property
+    def output_data(self) -> Path:
+        """Where what the product hands over is kept: `data/cuts/` (internal) or `data/editions/`."""
+        return self.data("cuts" if self.internal else "editions")
 
     @property
     def relative(self) -> str:
@@ -165,7 +207,7 @@ class Unit:
         return self.kind == "product" and self.custom_property("visibility", "public") == "internal"
 
     def read(self, relative: str):
-        """Reads a YAML file of the unit (e.g. '1-specify/calendar.yaml'); None if it does not exist or
+        """Reads a YAML file of the unit (e.g. 'calendar.yaml'); None if it does not exist or
         declares `not_applicable` or `not_accessible`."""
         path = self.folder / relative
         return read_yaml(path) if self.has(relative) else None
@@ -195,26 +237,13 @@ class Unit:
 
     @property
     def process(self) -> Path:
-        """`2-design/process.yaml`: the product's single process, which is also the run plan (specification 05).
-        A repository of statera 0.5 or earlier (`2-design/processes/to-be.yaml`) still runs; validation says
-        how to move it."""
-        single = self.phase(2) / "process.yaml"
-        legacy = self.legacy_processes_folder / "to-be.yaml"
-        return legacy if not single.exists() and legacy.exists() else single
-
-    @property
-    def legacy_processes_folder(self) -> Path:
-        """`2-design/processes/` of statera 0.5 and earlier (as-is and to-be processes)."""
-        return self.phase(2) / "processes"
-
-    @property
-    def to_be_process(self) -> Path:  # statera 0.5 name, kept for code that still uses it
-        return self.process
+        """`process/process.yaml`: the product's single process, which is also the run plan (specification 05)."""
+        return self.folder / "process" / "process.yaml"
 
     @property
     def runs_folder(self) -> Path:
-        """Log of the process runs (duration, state, OpenLineage): input to phase 8."""
-        return self.data(8) / "runs"
+        """Log of the process runs (duration, state, OpenLineage): input to the evaluation."""
+        return self.data("runs")
 
 
 class Project:
@@ -348,11 +377,11 @@ class Project:
         return [*(c for u in self.units for c in u.processes()), *cross_cutting]
 
     def rule_folders(self) -> list[Path]:
-        return [u.phase(5) / "rules" for u in self.units if (u.phase(5) / "rules").is_dir()]
+        return [u.folder / "rules" for u in self.units if (u.folder / "rules").is_dir()]
 
     def owners(self) -> list[Path]:
-        """shared-owners.yaml and the owners.yaml of each unit with phase 1."""
-        units = [u.phase(1) / "owners.yaml" for u in self.units]
+        """shared-owners.yaml and the owners.yaml of each unit that has one."""
+        units = [u.folder / "owners.yaml" for u in self.units]
         return [self.governance / "shared-owners.yaml", *(c for c in units if c.exists())]
 
     # --- engine and dbt --------------------------------------------------------------------
@@ -424,8 +453,13 @@ class Project:
             return str(path)
 
     def data_folders(self) -> list[Path]:
-        folders = [u.data(n) for u in self.units for n in PHASES if u.data(n).exists()]
-        return [*folders, self.warehouse.parent]
+        """What `statera clean` empties: each unit's `data/` and the engine's folder."""
+        return [*(u.data_root for u in self.units if u.data_root.exists()), self.warehouse.parent]
+
+    def old_layout(self) -> list[Path]:
+        """Phase folders of the layout before 0.12 still in a product folder (specification 01)."""
+        base = self.root / TYPE_FOLDERS["product"]
+        return sorted(p for name in OLD_PHASE_FOLDERS for p in base.glob(f"*/{name}") if p.is_dir())
 
     def hook(self, specification: str):
         """Loads a content function declared as 'path/file.py:function'."""

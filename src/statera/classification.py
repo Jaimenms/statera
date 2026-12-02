@@ -12,7 +12,7 @@ Where each thing lives:
   - in the CONTRACT (statera profile): `customProperties.classification` with the table's four
     dimensions; on each column, `classification` (broad | restricted | specific) and, where
     applicable, the `personal-data` or `sensitive-personal-data` tag in `tags`;
-  - in the APPROVAL (the unit's `1-specify/classification.yaml`, owner: data protection officer):
+  - in the APPROVAL (the unit's `classification.yaml`, owner: data protection officer):
     the same first three dimensions and the legal basis. CI requires the two to match: whoever
     writes the contract does not approve its own classification alone.
 

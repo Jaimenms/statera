@@ -94,11 +94,11 @@ def _write(path: Path, text: str) -> None:
 def repository(minimal_project):
     """The minimal project with an aggregated gold table, a personal one, a query, a metric and data."""
     root = minimal_project.root
-    _write(root / "products/sample/5-process/contracts/sample_by_uf.odcs.yaml", GOLD)
-    _write(root / "products/sample/5-process/contracts/people.odcs.yaml", PEOPLE)
+    _write(root / "products/sample/contracts/sample_by_uf.odcs.yaml", GOLD)
+    _write(root / "products/sample/contracts/people.odcs.yaml", PEOPLE)
     _write(root / "queries/test/by-uf/query.yaml", QUERY)
     _write(root / "queries/test/by-uf/by_uf.sql", "select 1")
-    _write(root / "products/sample/5-process/metrics.yaml", METRICS)
+    _write(root / "products/sample/metrics.yaml", METRICS)
     minimal_project.warehouse.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(minimal_project.warehouse))
     con.execute("create schema gold; create schema silver")
@@ -417,7 +417,7 @@ def test_sql_without_an_engine_is_checked_as_far_as_possible(repository):
 
 def test_internal_product_needs_an_authorization(repository):
     _write(
-        repository.root / "products/base-data/4-collect/contracts/records.odcs.yaml",
+        repository.root / "products/base-data/contracts/records.odcs.yaml",
         GOLD.replace("gold-sample-by-uf", "bronze-records").replace("gold.sample_by_uf", "bronze.records"),
     )
     with pytest.raises(sql_.SqlError, match="no valid authorization"):

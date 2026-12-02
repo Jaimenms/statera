@@ -67,8 +67,8 @@ def readable(minimal_project, monkeypatch):
     """The minimal project with a gold model, a reference table, a query and a metric."""
     monkeypatch.delenv(connection.ENV, raising=False)
     root = minimal_project.root
-    _write(root / "products/sample/5-process/models/marts/sample/sample_by_uf.sql", "select 1")
-    _write(root / "products/sample/5-process/models/intermediate/sample/int_sample__x.py", "def model(dbt, s): ...")
+    _write(root / "products/sample/models/marts/sample/sample_by_uf.sql", "select 1")
+    _write(root / "products/sample/models/intermediate/sample/int_sample__x.py", "def model(dbt, s): ...")
     _write(root / "references/uf/ref_uf.csv", "uf,name\nSP,São Paulo\n")
     _write(
         root / "references/uf/ref_uf.odcs.yaml",
@@ -88,7 +88,7 @@ def readable(minimal_project, monkeypatch):
         root / "queries/test/by-uf/by_uf.sql",
         "select period, value from {{ ref('sample_by_uf') }} where uf = '{{ var(\"uf\") }}' order by period",
     )
-    _write(root / "products/sample/5-process/metrics.yaml", METRICS)
+    _write(root / "products/sample/metrics.yaml", METRICS)
     from statera.project import current
 
     return current()
@@ -172,7 +172,7 @@ EDITION = b"period,uf,value\n2026-01,SP,10\n"
 def _published(project, files_url: str) -> None:
     """An edition of `sample` in the register, whose files live only in the publication storage."""
     _write(
-        project.product("sample").phase(7) / "series.yaml",
+        project.product("sample").folder / "series.yaml",
         f"""
         files_url: "{files_url}"
         edition_registry: {{edition: "sample/{{period}}.datapackage.json", index: sample/editions.csv}}

@@ -9,7 +9,68 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
-## [0.11.0] - unreleased
+## [0.12.0] - unreleased
+
+The folders of a product are named after what they hold. The GSBPM phases stay where the work is
+described (the sub-process of every step and check, and a table in the specification), and no longer
+name folders.
+
+### Changed
+
+- **Product layout** (specification 01). The phase folders (`1-specify/` … `8-evaluate/`) are gone. A
+  thing the product has one of is a file at its root; a thing that comes in several has a folder:
+
+  | Before | Now |
+  |---|---|
+  | `1-specify/product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | the same files, at the root of the product |
+  | `2-design/process.yaml` (and `.bpmn`, `.svg`, `.html`) | `process/` |
+  | `3-build/synthetic.py`, `3-build/tables.yaml`, `3-build/headers/` | `synthetic.py`, `tables.yaml`, `headers/` |
+  | `4-collect/contracts/`, `5-process/contracts/` | `contracts/` (the layer is declared in each contract) |
+  | `5-process/models/`, `rules/`, `macros/`, `metrics.yaml` | `models/`, `rules/`, `macros/`, `metrics.yaml` |
+  | `6-analyse/controls.yaml` | `controls.yaml` |
+  | `6-analyse/checks.py`, `check-cases/`, `dbt-tests/` | `checks/checks.py`, `checks/cases/`, `checks/dbt-tests/` |
+  | `7-disseminate/series.yaml`, `summary.md.j2` | `series.yaml`, `summary.md.j2` |
+  | `8-evaluate/indicators.yaml` | `indicators.yaml` |
+  | `<phase>/tasks.py` | `tasks.py` |
+
+- **One `data/` folder per product**, by what it holds: `data/source/`, `data/bronze/`,
+  `data/work/<period>/`, `data/checks/<period>/`, `data/editions/<period>/`, `data/cuts/<date>/`,
+  `data/evaluation/<period>/`, `data/runs/`. `STATERA_DATA` moves them to
+  `$STATERA_DATA/<products|references>/<unit>/`. A task's folder (`ctx.folder`) follows the GSBPM phase of
+  the task: checks (6), the edition's package or the cut (7), the evaluation (8), `data/work/` otherwise.
+- **The layer of a contract is checked against the product's alignment alone** (bronze in a
+  source-aligned product, silver in an aggregate one, gold in a dissemination one), no longer against the
+  folder the contract is in.
+- `Unit.phase(n)` and `Unit.data(n)` are gone: `Unit.folder / "<name>"`, `Unit.data("<what>")` and
+  `Unit.output_data`; `Edition.data_folder("<what>")`. `statera.project.LAYOUT` says, for each file and
+  folder of a product, which GSBPM phase asks for it.
+- `statera headers` writes a line ending between double quotes (`"\n"`), so that it can be read.
+
+### Added
+
+- **The foo-bar example has a product published by someone else**, `qux`: microdata whose format changed
+  in the middle of the series (a zip of text in Latin-1 with `;` and decimal comma, then a `csv.gz` in
+  UTF-8), the spreadsheet of each release and one file with the whole series. A folder of the example
+  stands in for the producer's server, so it runs without a network; `cat.table`, `cat.sheet`,
+  `cat.files`, `statera observe` and `statera headers` work on it, and the catalog page shows how each
+  period's file is read.
+- Validation (group `skeleton`) fails where a phase folder of the earlier layout is still in a product.
+
+### Removed
+
+- The `2-design/processes/` folder of 0.5 (`to-be.yaml`) is no longer read, and validation no longer
+  says how to move it.
+
+### Upgrading
+
+Move the files of each product as in the table above (`git mv`), and what `data/` held with them or
+delete it (`statera clean`). Then `statera sync` rewrites the generated files with the new paths
+(`dbt_project.yml`, CODEOWNERS, the `.bpmn` and the diagrams). Paths written by hand need the same
+change: `owners.yaml` (`paths`), `.gitattributes`, `.vscode/settings.json` (the YAML schemas), the
+`process` property of a descriptor and the `[demo]` section of `statera.toml`. Set
+`required_version = "~=0.12.0"`.
+
+## [0.11.0] - 2026-12-01
 
 Cataloging what is published outside the process: by hand, or by another organization that the
 repository only observes. And reading it: a table published as files is fetched from its channel by the

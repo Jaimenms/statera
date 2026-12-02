@@ -3,10 +3,10 @@
 The content repository has ONE dbt project, with `dbt_project.yml` at the root (ADR 0017) and the
 models in the units:
 
-    products/<source>/5-process/models/     staging (reading bronze at the cut)
-    products/<aggregate>/5-process/models/  intermediate (canonical silver, per cut)
-    products/<consumer>/5-process/models/   intermediate and marts (gold)
-    products/<p>/6-analyse/dbt-tests/       SQL controls of the edition (singular tests)
+    products/<source>/models/     staging (reading bronze at the cut)
+    products/<aggregate>/models/  intermediate (canonical silver, per cut)
+    products/<consumer>/models/   intermediate and marts (gold)
+    products/<p>/checks/dbt-tests/       SQL controls of the edition (singular tests)
     references/<r>/                         seeds (ref)
     queries/                               dbt analyses (recurring queries)
 
@@ -62,14 +62,14 @@ def generate_project(project: Project | None = None) -> str:
         "config-version": 2,
         "profile": project.dbt_profile,
         "model-paths": [
-            *_existing(project, [u.phase(5) / "models" for u in units]),
+            *_existing(project, [u.folder / "models" for u in units]),
             _rel(project, project.dbt_folder / "generated"),
         ],
         "seed-paths": _existing(project, [r.folder for r in project.references()]),
-        "test-paths": _existing(project, [u.phase(6) / "dbt-tests" for u in units]),
+        "test-paths": _existing(project, [u.folder / "checks" / "dbt-tests" for u in units]),
         "macro-paths": [
             _rel(project, project.dbt_folder / "macros"),
-            *_existing(project, [u.phase(5) / "macros" for u in units]),
+            *_existing(project, [u.folder / "macros" for u in units]),
         ],
         "analysis-paths": _existing(project, project.query_folders()),
         "docs-paths": [_rel(project, project.dbt_folder / "docs")],
@@ -96,7 +96,7 @@ def generate_project(project: Project | None = None) -> str:
 def _product_models(unit) -> list[tuple[list[str], str]]:
     """(path parts inside models/, model name) of each model of the product, in SQL or in
     Python (dbt Python models: `def model(dbt, session)`, with pandas)."""
-    base = unit.phase(5) / "models"
+    base = unit.folder / "models"
     files = [*base.rglob("*.sql"), *(p for p in base.rglob("*.py") if not p.name.startswith("_"))]
     return [(list(a.relative_to(base).parent.parts), a.stem) for a in sorted(files)]
 
@@ -152,7 +152,7 @@ def _exposure_configs(project: Project) -> dict:
     product with its sources and queries as `+tag:product:<name>+` (parents and children of its models)."""
     tree: dict = {}
     for unit in project.products():
-        base = unit.phase(5) / "models"
+        base = unit.folder / "models"
         for yml in sorted(base.rglob("*.yml")) if base.is_dir() else []:
             for entry in (read_yaml(yml) or {}).get("exposures") or []:
                 node = tree
@@ -222,7 +222,7 @@ def generate_groups(project: Project | None = None) -> str:
         for u in project.products()
     ]  # fmt: skip
     body = yaml.safe_dump({"version": 2, "groups": groups}, allow_unicode=True, sort_keys=False, width=110)
-    return generated.header("statera dbt generate", "products/*/1-specify/product.odps.yaml") + body
+    return generated.header("statera dbt generate", "products/*/product.odps.yaml") + body
 
 
 def _seed(contract: dict) -> dict:

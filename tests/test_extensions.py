@@ -165,12 +165,12 @@ def warehouse(minimal_project):
     con.execute("create table gold.records as select * from (values (1, 10), (2, 20)) t(id, value)")
     con.execute("create table bronze.records as select 1 as id")
     con.close()
-    write(minimal_project, {f"{SAMPLE}/5-process/tasks.py": TASKS})
+    write(minimal_project, {f"{SAMPLE}/tasks.py": TASKS})
     return minimal_project
 
 
 def run_copy(project, params: str):
-    write(project, {f"{SAMPLE}/2-design/process.yaml": copy_process(params)})
+    write(project, {f"{SAMPLE}/process/process.yaml": copy_process(params)})
     return execution.run("sample", "2026-01")
 
 
@@ -221,8 +221,8 @@ def test_await_class_waits_then_resumes(minimal_project):
     write(
         minimal_project,
         {
-            f"{SAMPLE}/4-collect/tasks.py": TASKS,
-            f"{SAMPLE}/2-design/process.yaml": process(
+            f"{SAMPLE}/tasks.py": TASKS,
+            f"{SAMPLE}/process/process.yaml": process(
                 "{id: Ev, type: intermediateCatchEvent, name: File, lane: L1, event: message, "
                 "statera: {awaits: FileArrived}}",
                 flows=["{from: Start, to: Ev}", "{from: Ev, to: End}"],
@@ -231,7 +231,7 @@ def test_await_class_waits_then_resumes(minimal_project):
     )
     ed = execution.run("sample", "2026-01")
     assert (ed.status, ed.pending) == ("waiting", "Ev")
-    folder = minimal_project.product("sample").data(5) / "2026-01"  # no gsbpm on the event: phase 5
+    folder = minimal_project.product("sample").data("work") / "2026-01"  # no gsbpm on the event: work
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "inbox.csv").write_text("id\n1\n")
     ed = execution.resume("sample", "2026-01")
@@ -257,12 +257,12 @@ def gate_project(project, controls: str, warning_flow: bool, gate_class: str = "
         )
         flows.append("{from: G, to: T_W, condition: warning}")
     files = {
-        f"{SAMPLE}/2-design/process.yaml": process(*elements, flows=flows),
-        f"{SAMPLE}/6-analyse/checks.py": CHECKS,
-        f"{SAMPLE}/6-analyse/controls.yaml": f"controls:\n  - {controls}\n",
+        f"{SAMPLE}/process/process.yaml": process(*elements, flows=flows),
+        f"{SAMPLE}/checks/checks.py": CHECKS,
+        f"{SAMPLE}/controls.yaml": f"controls:\n  - {controls}\n",
     }
     if tasks:
-        files[f"{SAMPLE}/6-analyse/tasks.py"] = tasks
+        files[f"{SAMPLE}/tasks.py"] = tasks
     write(project, files)
 
 
@@ -328,19 +328,19 @@ def clean_project(project):
     write(
         project,
         {
-            f"{SAMPLE}/5-process/tasks.py": TASKS,
-            f"{SAMPLE}/5-process/contracts/records.odcs.yaml": contract("gold-records", "gold.records", "gold"),
-            f"{SAMPLE}/5-process/contracts/copy.odcs.yaml": contract("gold-copy", "gold.records_copy", "gold"),
-            f"{SAMPLE}/6-analyse/check-cases/Threshold.yaml": CASES,
+            f"{SAMPLE}/tasks.py": TASKS,
+            f"{SAMPLE}/contracts/records.odcs.yaml": contract("gold-records", "gold.records", "gold"),
+            f"{SAMPLE}/contracts/copy.odcs.yaml": contract("gold-copy", "gold.records_copy", "gold"),
+            f"{SAMPLE}/checks/cases/Threshold.yaml": CASES,
         },
     )
     gate_project(project, "{id: CK-01, check: Threshold, verdict: ok}", True)
-    proc = (project.root / SAMPLE / "2-design/process.yaml").read_text()
+    proc = (project.root / SAMPLE / "process/process.yaml").read_text()
     proc = proc.replace(
         "  - {from: Start, to: T_Gate}", "  - {from: Start, to: T_Copy}\n  - {from: T_Copy, to: T_Gate}"
     )
     proc = proc.replace("flows:", "  - " + task("T_Copy", "Copy", extra="params: {factor: 2}") + "\nflows:")
-    write(project, {f"{SAMPLE}/2-design/process.yaml": proc})
+    write(project, {f"{SAMPLE}/process/process.yaml": proc})
 
 
 def edit(project, rel: str, old: str, new: str) -> None:
@@ -350,7 +350,7 @@ def edit(project, rel: str, old: str, new: str) -> None:
     path.write_text(text.replace(old, new))
 
 
-PROCESS_FILE = f"{SAMPLE}/2-design/process.yaml"
+PROCESS_FILE = f"{SAMPLE}/process/process.yaml"
 
 
 def test_clean_extensions_have_no_failures(minimal_project):
@@ -383,7 +383,7 @@ def test_rule_shadowing_without_subclassing(minimal_project):
     clean_project(minimal_project)
     write(
         minimal_project,
-        {f"{SAMPLE}/7-disseminate/tasks.py": "from statera.extend import Task\n\n\nclass Publish(Task):\n    pass\n"},
+        {f"{SAMPLE}/tasks.py": "from statera.extend import Task\n\n\nclass Publish(Task):\n    pass\n"},
     )
     assert any(
         "class Publish has the name of a framework class but does not subclass it" in m
@@ -417,13 +417,13 @@ def test_rule_condition_outside_outcomes(minimal_project):
 
 def test_rule_table_without_contract(minimal_project):
     clean_project(minimal_project)
-    (minimal_project.root / SAMPLE / "5-process/contracts/records.odcs.yaml").unlink()
+    (minimal_project.root / SAMPLE / "contracts/records.odcs.yaml").unlink()
     assert any("Copy reads gold.records, which has no contract" in m for m in failures(minimal_project))
 
 
 def test_rule_output_of_another_product(minimal_project):
     clean_project(minimal_project)
-    edit(minimal_project, f"{SAMPLE}/5-process/tasks.py", 'outputs = ["gold.records_copy"]',
+    edit(minimal_project, f"{SAMPLE}/tasks.py", 'outputs = ["gold.records_copy"]',
          'outputs = ["gold.records_copy", "bronze.records"]')  # fmt: skip
     assert any(
         "Copy writes bronze.records, whose contract belongs to base-data" in m for m in failures(minimal_project)
@@ -432,9 +432,7 @@ def test_rule_output_of_another_product(minimal_project):
 
 def test_rule_output_in_a_layer_the_product_does_not_own(minimal_project):
     clean_project(minimal_project)
-    write(
-        minimal_project, {f"{SAMPLE}/5-process/contracts/copy.odcs.yaml": contract("x", "gold.records_copy", "silver")}
-    )
+    write(minimal_project, {f"{SAMPLE}/contracts/copy.odcs.yaml": contract("x", "gold.records_copy", "silver")})
     assert any(
         "Copy writes gold.records_copy (layer silver): a consumer product writes the gold layer" in m
         for m in failures(minimal_project)
@@ -449,13 +447,13 @@ def test_rule_gate_lists_a_check_without_control(minimal_project):
 
 def test_rule_control_does_not_resolve_to_a_check(minimal_project):
     clean_project(minimal_project)
-    edit(minimal_project, f"{SAMPLE}/6-analyse/controls.yaml", "check: Threshold", "check: Copy")
+    edit(minimal_project, f"{SAMPLE}/controls.yaml", "check: Threshold", "check: Copy")
     assert any("CK-01 `check: Copy` does not resolve to a Check" in m for m in failures(minimal_project))
 
 
 def test_rule_product_check_without_cases(minimal_project):
     clean_project(minimal_project)
-    (minimal_project.root / SAMPLE / "6-analyse/check-cases/Threshold.yaml").unlink()
+    (minimal_project.root / SAMPLE / "checks/cases/Threshold.yaml").unlink()
     assert any("sample: check Threshold has no cases" in m for m in failures(minimal_project))
 
 
@@ -478,7 +476,7 @@ def test_rule_fault_used_in_ci_is_declared(minimal_project):
     workflow = "jobs:\n  demo:\n    steps:\n      - run: statera synthetic --fault distribution\n"
     write(
         minimal_project,
-        {"products/base-data/3-build/synthetic.py": SYNTHETIC, ".github/workflows/ci.yml": workflow},
+        {"products/base-data/synthetic.py": SYNTHETIC, ".github/workflows/ci.yml": workflow},
     )
     assert failures(minimal_project) == []
     write(minimal_project, {".github/workflows/demo.yml": "steps:\n  - run: statera synthetic --fault=missing\n"})
@@ -516,9 +514,9 @@ def test_check_cases_pass(minimal_project):
 
 def test_check_cases_fail(minimal_project):
     clean_project(minimal_project)
-    edit(minimal_project, f"{SAMPLE}/6-analyse/check-cases/Threshold.yaml", 'message: "above 10"', 'message: "below"')
-    edit(minimal_project, f"{SAMPLE}/6-analyse/check-cases/Threshold.yaml", "expected: failed", "expected: ok")
-    edit(minimal_project, f"{SAMPLE}/6-analyse/check-cases/Threshold.yaml", "current: {totals: [{value: 1}]}",
+    edit(minimal_project, f"{SAMPLE}/checks/cases/Threshold.yaml", 'message: "above 10"', 'message: "below"')
+    edit(minimal_project, f"{SAMPLE}/checks/cases/Threshold.yaml", "expected: failed", "expected: ok")
+    edit(minimal_project, f"{SAMPLE}/checks/cases/Threshold.yaml", "current: {totals: [{value: 1}]}",
          "current: {other: [{value: 1}]}")  # fmt: skip
     results = {r.case: r for r in cases.run_check_cases(minimal_project)}
     assert results["within-the-limit"].status == "ok"
@@ -533,7 +531,7 @@ def test_check_cases_fail(minimal_project):
 
 def test_check_case_with_a_wrong_verdict(minimal_project):
     clean_project(minimal_project)
-    edit(minimal_project, f"{SAMPLE}/6-analyse/check-cases/Threshold.yaml", "expected: warning", "expected: ok")
+    edit(minimal_project, f"{SAMPLE}/checks/cases/Threshold.yaml", "expected: warning", "expected: ok")
     results = {r.case: r for r in cases.run_check_cases(minimal_project)}
     assert results["above-the-limit"].status == "failed"
     assert "verdict 'warning', expected 'ok'" in results["above-the-limit"].message

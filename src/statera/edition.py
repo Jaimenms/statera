@@ -1,6 +1,6 @@
 """An edition being run: the context shared by the process tasks.
 
-The state is written to `<product>/8-evaluate/data/runs/<period>.state.json` after each
+The state is written to `<product>/data/runs/<period>.state.json` after each
 task, so the process can stop at a human task and resume later (`statera resume`), even on
 another machine or another day.
 
@@ -74,9 +74,11 @@ class Edition:
     def events_file(self) -> Path:
         return self.unit.runs_folder / "events.jsonl"
 
-    def data_folder(self, phase: int) -> Path:
-        """Edition folder inside the phase data: <product>/<phase>/data/<period>/."""
-        return self.unit.data(phase) / self.period
+    def data_folder(self, what: str) -> Path:
+        """The edition's folder in the product's data: `<product>/data/<what>/<period>/`, with `what` one of
+        `work`, `checks`, `output` (`editions`, or `cuts` in an internal product) and `evaluation`."""
+        base = self.unit.output_data if what == "output" else self.unit.data(what)
+        return base / self.period
 
     # --- logging ----------------------------------------------------------------------------
     def log(self, message: str) -> None:

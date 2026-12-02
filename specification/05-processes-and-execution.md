@@ -2,14 +2,11 @@
 
 ## Format
 
-Each product has **one process**, `<product>/2-design/process.yaml`: a YAML file mirroring BPMN 2.0
-one-to-one (schema `process`), from which `statera sync` generates, next to it, `2-design/process.bpmn`,
-the diagram `process.svg` and the interactive viewer `process.html` (the documentation links to them). There is no separate as-is and to-be: the process
-in the repository is the one the executor runs; the history of how it was done before is in git. A
-repository of statera 0.5 (`2-design/processes/to-be.yaml`, with or without an `as-is.yaml`) still runs
-its `to-be.yaml`, but validation fails on every file of the old `2-design/processes/` folder: `to-be.yaml`
-moves to `2-design/process.yaml` (its old `.bpmn` is deleted and regenerated), and an `as-is.yaml` leaves
-the product (e.g. to the documentation) or is merged into the process.
+Each product has **one process**, `<product>/process/process.yaml`: a YAML file mirroring BPMN 2.0
+one-to-one (schema `process`), from which `statera sync` generates, next to it, `process/process.bpmn`,
+the diagram `process.svg` and the interactive viewer `process.html` (the documentation links to them).
+There is no separate as-is and to-be: the process in the repository is the one the executor runs; the
+history of how it was done before is in git.
 
 The generated diagram uses the default BPMN sizes (tasks 100×80) and flows that run at least 20px straight
 out of and into each shape, so it passes the layout rules of BPMN editors' linters. A data repository has a
@@ -30,7 +27,7 @@ each task:
 | `exception` | `true` for tasks off the normal path |
 | `awaits` | On an `intermediateCatchEvent`: an `Await` class that says whether the wait is over (e.g. `PinCut`, the cut released, 09); before 0.6, `py:<module>.<function>` (still accepted) |
 | `params` | Parameters given to the implementation (`ctx.params`) |
-| `checks` | On a gate: the controls (ids in `6-analyse/controls.yaml`) it runs; all of them when absent |
+| `checks` | On a gate: the controls (ids in `controls.yaml`) it runs; all of them when absent |
 
 Flows leaving gateways **must** have a `condition` (in an executable process): the status of the
 last task that makes the executor follow that flow. In the generated BPMN it becomes
@@ -40,7 +37,7 @@ task's lineage datasets.
 
 ## Execution
 
-The product's process (`2-design/process.yaml`) is the execution plan:
+The product's process (`process/process.yaml`) is the execution plan:
 
 | Element | The executor |
 |---|---|
@@ -52,12 +49,12 @@ The product's process (`2-design/process.yaml`) is the execution plan:
 | Task with `exception: true` | The edition becomes `blocked`, with the failures recorded |
 | `endEvent` | The edition is `done` |
 
-The state of each run is saved in `<product>/8-evaluate/data/runs/<period>.state.json`. `statera status`
+The state of each run is saved in `<product>/data/runs/<period>.state.json`. `statera status`
 lists where every product's latest edition (or cut) is: the pending BPMN element, the role of its lane
 and the evaluation alerts; `--product` lists every edition of one product.
 
 The last column is the **next edition the calendar expects**: the first edition of the product's
-`1-specify/calendar.yaml` after the latest edition the product has, by run or in the editions register;
+`calendar.yaml` after the latest edition the product has, by run or in the editions register;
 in an internal product, the first cut its consumers request after its latest cut, run or released. It is
 never earlier than the edition on the same line: an earlier edition of the calendar with no run (the
 product started later, or its runs were not kept) is not what comes next. It is read from the calendar
@@ -83,7 +80,7 @@ reference month), and its own steps are the `MarkCut` task and the consumer's `P
 `--with-dependencies`, the run first releases the missing cuts in the input internal products and reuses
 those already released. An organization adds its own steps as classes of the product (below).
 
-The state is kept in `<product>/8-evaluate/data/runs/<reference-month>.state.json`; the task
+The state is kept in `<product>/data/runs/<reference-month>.state.json`; the task
 log in `runs.jsonl`; the OpenLineage events in `events.jsonl`, all in the same folder.
 
 ## Extension classes
@@ -98,10 +95,10 @@ running anything**, and the executor gives the class a context instead of the wh
 
 | Abstraction | BPMN element | Method | Lives in |
 |---|---|---|---|
-| `Task` | `serviceTask`; the automatic part of a semi-automatic `userTask` | `run(ctx) -> TaskResult` | `<phase>/tasks.py` |
-| `Check` | none: it runs inside a `Gate` (a `Task`) | `evaluate(ctx) -> CheckResult` | `6-analyse/checks.py` |
-| `Await` | `intermediateCatchEvent` | `ready(ctx) -> bool` | `<phase>/tasks.py` |
-| `SyntheticSource` | none: it feeds tests and demos | `generate(ctx, fault) -> dict[str, int]` | `3-build/synthetic.py` |
+| `Task` | `serviceTask`; the automatic part of a semi-automatic `userTask` | `run(ctx) -> TaskResult` | `tasks.py` |
+| `Check` | none: it runs inside a `Gate` (a `Task`) | `evaluate(ctx) -> CheckResult` | `checks/checks.py` |
+| `Await` | `intermediateCatchEvent` | `ready(ctx) -> bool` | `tasks.py` |
+| `SyntheticSource` | none: it feeds tests and demos | `generate(ctx, fault) -> dict[str, int]` | `synthetic.py` |
 
 The four classes, their contexts and results are the **public extension API**, exported by
 `statera.extend`. From 0.6.0 it follows semantic versioning: a name is removed or a signature changes
@@ -130,7 +127,7 @@ class Deduplicate(Task):
 
 - `TaskContext` is read-only about the run (`product`, `period`, `cut_date`, `run_id`, `params` from the
   task's `statera.params` in the process) and gives `read(table)`, `write(table, df)`, `folder` (the
-  task's phase `data/` folder) and `log(message)`. `read` and `write` **must** refuse tables the class
+  task's folder for the edition, in the product's `data/`, 01) and `log(message)`. `read` and `write` **must** refuse tables the class
   did not declare: OpenLineage inputs and outputs come from the declarations, so lineage is right by
   construction.
 - `TaskResult` carries the `outcome` (one of `outcomes`), a message and metrics recorded in
@@ -165,7 +162,7 @@ and `failed`: `failed` when any check of severity `error` fails, `warning` when 
 check of severity `warning` fails, `ok` otherwise. The framework's gate of phase 6 also runs the contract
 verifications and reads the dbt test results (what `py:statera.analyse.step` did in 0.5).
 
-Checks are configured in `6-analyse/controls.yaml`, by class and with their parameters:
+Checks are configured in `controls.yaml`, by class and with their parameters:
 
 ```yaml
 controls:
@@ -179,7 +176,7 @@ edition) and `params` (the control's entry in controls.yaml). The framework's co
 checks of the framework (`RevisionBetweenEditions`, `Outlier`); the `type: revision-between-editions`
 form remains an alias in 0.6.
 
-Each check of a product **must** have cases in `6-analyse/check-cases/<Check>.yaml`: input tables, the
+Each check of a product **must** have cases in `checks/cases/<Check>.yaml`: input tables, the
 control's parameters and the expected verdict. `statera validate` (group `checks`), and so `statera check`,
 runs them like the rule cases (01), without the engine:
 
@@ -223,7 +220,7 @@ class FooSystem(SyntheticSource):
 ```
 
 `SyntheticContext` gives `project`, `product`, `references` (also regenerate the synthetic reference
-tables) and `source_folder` (`4-collect/data/source`, where the extraction reads). `statera synthetic`
+tables) and `source_folder` (`data/source`, where the extraction reads). `statera synthetic`
 runs the synthetic sources of every product (or `--product <name>`), in dependency order (the internal
 products a product reads come first), and prints what each generated; `statera demo` runs it first.
 `--fault` accepts only faults that some source declares, and is given only to the sources that declare it.

@@ -12,7 +12,7 @@ from statera.project import Unit
 
 
 def odps(unit: Unit) -> dict:
-    return unit.read("1-specify/product.odps.yaml")
+    return unit.read("product.odps.yaml")
 
 
 def output_ports(unit: Unit) -> list[dict]:

@@ -36,7 +36,7 @@ customProperties:
 On a column, `classification` is the sharing level; personal data carries the tag
 `personal-data` or `sensitive-personal-data`.
 
-**In the approval** (`<unit>/1-specify/classification.yaml`, maintained by the data protection
+**In the approval** (`<unit>/classification.yaml`, maintained by the data protection
 officer): sharing, nature, confidentiality, control method and legal basis of each asset of the unit
 (`assets`, each with `contract`, `sharing`, `nature`, `secrecy`, `disclosure_control` and `legal_basis`;
 at the top, `unit`, `approved_by` and `reviewed_on`). CI

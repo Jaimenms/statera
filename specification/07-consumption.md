@@ -145,7 +145,7 @@ queries/<theme>/<slug>/
 - `authors` (optional, `name` and `unit`): credit to people, beyond the `owner` role, including those
   outside the data team. It goes into the output as `contributors` (role `author`) of the Data Package.
 
-## Metrics (`<unit>/5-process/metrics.yaml`)
+## Metrics (`<unit>/metrics.yaml`)
 
 Format inspired by the dbt semantic layer (MetricFlow): `simple` (`aggregation` of an `expression`,
 with the possible `sources` and the `dimensions` each source allows) and `ratio` (`numerator` and

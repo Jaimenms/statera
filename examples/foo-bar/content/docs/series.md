@@ -9,11 +9,11 @@ Each series describes what **every** edition publishes. Editions are recorded by
 
 ## Bar — records and value by UF (SYNTHETIC DATA)
 
-Source: [series.yaml](../products/bar/7-disseminate/series.yaml) · summary template: [summary.md.j2](../products/bar/7-disseminate/summary.md.j2)
+Source: [series.yaml](../products/bar/series.yaml) · summary template: [summary.md.j2](../products/bar/summary.md.j2)
 
 | Item | Value |
 |---|---|
-| Product | [Bar — records and value by UF](../products/bar/1-specify/product.odps.yaml) |
+| Product | [Bar — records and value by UF](../products/bar/product.odps.yaml) |
 | Frequency | monthly |
 | Start | 2026-01 |
 | License | Creative Commons Attribution 4.0 (illustrative) |
@@ -32,11 +32,11 @@ Source: [series.yaml](../products/bar/7-disseminate/series.yaml) · summary temp
 
 ## Baz — mean value by UF (legacy SPSS script; SYNTHETIC DATA)
 
-Source: [series.yaml](../products/baz/7-disseminate/series.yaml) · summary template: [summary.md.j2](../products/baz/7-disseminate/summary.md.j2)
+Source: [series.yaml](../products/baz/series.yaml) · summary template: [summary.md.j2](../products/baz/summary.md.j2)
 
 | Item | Value |
 |---|---|
-| Product | [Baz — mean value and median by UF (legacy SPSS and R scripts)](../products/baz/1-specify/product.odps.yaml) |
+| Product | [Baz — mean value and median by UF (legacy SPSS and R scripts)](../products/baz/product.odps.yaml) |
 | Frequency | monthly |
 | Start | 2026-01 |
 | License | Creative Commons Attribution 4.0 (illustrative) |

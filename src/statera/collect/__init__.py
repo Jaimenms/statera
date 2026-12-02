@@ -5,7 +5,7 @@ Implementations used in the processes:
     py:statera.collect.pin_cut   waits for and pins the cut of the input internal products
                                  (intermediate message event, `statera.awaits`)
 
-The cut manifest of an internal product lives in `<product>/7-disseminate/data/<date>/cut.json`
+The cut manifest of an internal product lives in `<product>/data/cuts/<date>/cut.json`
 and is written by `statera.disseminate.mark_cut`.
 """
 
@@ -21,7 +21,7 @@ from statera.project import Unit
 
 
 def cut_file(unit: Unit, cut_date: str):
-    return unit.data(7) / cut_date / "cut.json"
+    return unit.data("cuts") / cut_date / "cut.json"
 
 
 def read_cut(unit: Unit, cut_date: str) -> dict | None:
@@ -30,7 +30,7 @@ def read_cut(unit: Unit, cut_date: str) -> dict | None:
 
 
 def released_cuts(unit: Unit) -> list[str]:
-    return sorted(p.parent.name for p in unit.data(7).glob("*/cut.json"))
+    return sorted(p.parent.name for p in unit.data("cuts").glob("*/cut.json"))
 
 
 def _sources(manifests: dict) -> list[dict]:

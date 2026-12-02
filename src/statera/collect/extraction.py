@@ -12,7 +12,7 @@ hash). Each record is stored once. A CUT is not a copy: it is a mark over the ba
 "received up to the cut-off date and present up to batch L", recorded in an immutable manifest. So a
 late-arriving batch does not change an already marked cut, and any date can be reconstructed.
 
-In the demo, the "source" is a Parquet file in `<product>/4-collect/data/source/`; in production, a
+In the demo, the "source" is a Parquet file in `<product>/data/source/`; in production, a
 connector to the source system and, for storage, Apache Iceberg tables with tags.
 """
 
@@ -43,11 +43,11 @@ class Source:
 
     @property
     def source_file(self) -> Path:
-        return self.product.data(4) / "source" / self.origin
+        return self.product.data("source") / self.origin
 
     @property
     def bronze_folder(self) -> Path:
-        return self.product.data(4) / "bronze" / self.table
+        return self.product.data("bronze") / self.table
 
     def batches(self) -> list[dict]:
         """Metadata of the batches already extracted, in order."""

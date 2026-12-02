@@ -32,6 +32,12 @@ class UndeclaredTable(PermissionError):
     """A task read or wrote a table it does not declare: lineage would be wrong."""
 
 
+# Where a task's files of an edition go, by the GSBPM phase of the task (`TaskContext.folder`): the analysis
+# writes among the checks, the dissemination in the edition's package, the evaluation with the evaluation,
+# and any other task in `data/work/<period>/`.
+PHASE_DATA = {6: "checks", 7: "output", 8: "evaluation"}
+
+
 def gsbpm_codes(text: str | None) -> set[str]:
     """'5.1-5.3;6.4' -> {'5.1', '5.2', '5.3', '6.4'} (sub-process codes, ranges expanded)."""
     codes: set[str] = set()
@@ -91,7 +97,7 @@ class TaskContext:
         self._inputs, self._outputs = set(inputs), set(outputs)
         codes = sorted(gsbpm_codes(ext.get("gsbpm")))
         self.phase: int = phase or (int(codes[0].split(".")[0]) if codes else 5)
-        self.folder: Path = edition.data_folder(self.phase)
+        self.folder: Path = edition.data_folder(PHASE_DATA.get(self.phase, "work"))
 
     def _connect(self, read_only: bool):
         import duckdb
@@ -213,7 +219,7 @@ class CheckContext:
 class Check:
     """A control of the edition, run by a Gate. `severity = "error"` blocks the edition when the check fails;
     `"warning"` records it (a control in controls.yaml may override it with `severity`). A product check
-    must have cases in `6-analyse/check-cases/<Check>.yaml`."""
+    must have cases in `checks/cases/<Check>.yaml`."""
 
     severity: ClassVar[str] = "error"
     gsbpm: ClassVar[str | None] = "6.2"
@@ -241,7 +247,7 @@ class SyntheticContext:
     def __init__(self, project: Project, unit: Unit, references: bool = False, log: Callable[[str], None] = print):
         self.project, self.unit, self.product = project, unit, unit.name
         self.references = references  # also regenerate the synthetic reference tables
-        self.source_folder: Path = unit.data(4) / "source"
+        self.source_folder: Path = unit.data("source")
         self._log = log
 
     def log(self, message: str) -> None:

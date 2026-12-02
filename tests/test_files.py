@@ -195,11 +195,11 @@ def published(minimal_project, tmp_path, monkeypatch):
     project = current()
     root = project.root
     written = {
-        "products/flows/1-specify/product.odps.yaml": DESCRIPTOR,
-        "products/flows/5-process/contracts/flows.odcs.yaml": FLOWS,
-        "products/flows/5-process/contracts/flows_by_region.odcs.yaml": BY_REGION,
-        "products/flows/5-process/contracts/flows_totals.odcs.yaml": TOTALS,
-        "products/flows/5-process/contracts/flows_nowhere.odcs.yaml": NOWHERE,
+        "products/flows/product.odps.yaml": DESCRIPTOR,
+        "products/flows/contracts/flows.odcs.yaml": FLOWS,
+        "products/flows/contracts/flows_by_region.odcs.yaml": BY_REGION,
+        "products/flows/contracts/flows_totals.odcs.yaml": TOTALS,
+        "products/flows/contracts/flows_nowhere.odcs.yaml": NOWHERE,
     }
     for relative, text in written.items():
         path = root / relative
@@ -409,7 +409,7 @@ def test_a_presentation_table_is_the_tab_as_published(published):
     assert list(every) == ["Table 1", "Notes"] and every["Notes"].iat[0, 0] == "A note"
     with pytest.raises(files.FilesError, match="say which"):
         cat.sheet("tables.flows_by_region")
-    path = published.root / "products/flows/5-process/contracts/flows_by_region.odcs.yaml"
+    path = published.root / "products/flows/contracts/flows_by_region.odcs.yaml"
     path.write_text(path.read_text(encoding="utf-8").replace("tab: Table 1", "tab: 'Table {mm}'"), encoding="utf-8")
     with pytest.raises(files.FilesError, match=r"has no tab 'Table 01'"):  # the tab is named after the period
         catalog.open().sheet("tables.flows_by_region", period="2021-01")
@@ -579,7 +579,7 @@ def served(published):
 
 
 def _distribution(project, name, **changes):
-    path = project.root / "products/flows/1-specify/product.odps.yaml"
+    path = project.root / "products/flows/product.odps.yaml"
     descriptor = yaml.safe_load(path.read_text(encoding="utf-8"))
     declared = next(p for p in descriptor["customProperties"] if p["property"] == "distributions")["value"]
     found = next(d for d in declared if d["id"] == name)
@@ -762,7 +762,7 @@ def test_validation_holds_the_declared_reading_to_the_file_read(published):
     assert len(said) == 3 and "declares dialect.delimiter ';', and the file read has ','" in said[0]
     assert headers.reading_problems(contract, era | {"encoding": "utf-8"}) == []  # plain ASCII reads as UTF-8
     assert headers.reading_problems(contract, {"from": "2019-01", "separator": "|"}) == []  # nothing declared then
-    path = published.root / "products/flows/5-process/contracts/flows.odcs.yaml"
+    path = published.root / "products/flows/contracts/flows.odcs.yaml"
     path.write_text(path.read_text(encoding="utf-8").replace('delimiter: ";"', 'delimiter: ";;"'), encoding="utf-8")
     failed = [f.message for f in validation.check_profile(published) if not f.ok]
     assert any("layouts from 2020-01: dialect.delimiter should be one character" in m for m in failed)
@@ -793,7 +793,7 @@ def test_the_evidence_of_a_header_records_how_the_lines_end(published):
     assert [(e["from"], e["to"], e["separator"], e["line_terminator"]) for e in eras] == [
         ("2020-01", "2020-02", ";", "\r\n"), ("2021-01", "2021-02", ",", "\n"),
     ]  # fmt: skip
-    kept = headers.read(unit.folder / "3-build/headers/flows.yaml")
+    kept = headers.read(unit.folder / "headers/flows.yaml")
     assert kept["eras"][0]["line_terminator"] == "\r\n"  # survives the YAML
 
 
@@ -825,7 +825,7 @@ def test_a_header_the_file_repeats_goes_to_the_columns_in_order_or_by_position(t
 def test_a_file_with_no_header_row_takes_the_contracts_names(published):
     source = published.root / "published" / "2021" / "flows_202103.csv"
     source.write_text("2021-03,North,1.5,2,01/03/2021\n", encoding="utf-8")
-    path = published.root / "products/flows/5-process/contracts/flows.odcs.yaml"
+    path = published.root / "products/flows/contracts/flows.odcs.yaml"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             'dialect: {delimiter: ","}', 'dialect: {delimiter: ",", header: false}'

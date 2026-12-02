@@ -4,7 +4,7 @@ The layout a producer publishes does not always follow the file: columns come, g
 the layout changing, and there are years with no layout at all. The source of truth about what each file
 has is the file. This module reads the header of ONE file per period of a table (the smallest that
 matches), groups the consecutive periods with exactly the same header into "eras" and keeps them in the
-product, `3-build/headers/<table>.yaml`:
+product, `headers/<table>.yaml`:
 
     checked_on: "2026-12-01"
     files: ["ftp://host/data/{yyyy}/TABLE_{yyyy}.7z"]     the patterns read, for the next run
@@ -49,7 +49,7 @@ import yaml
 from statera import access, contracts, coverage, ports
 from statera.project import Project, Unit
 
-FOLDER = "3-build/headers"
+FOLDER = "headers"
 ERA_FIELDS = ("separator", "encoding", "line_terminator")  # how the file of an era is written
 START = 60_000  # bytes read from the beginning of a file: the header and a few rows
 SEPARATORS = (";", ",", "\t", "|")
@@ -112,6 +112,18 @@ def columns_of(header: str) -> tuple[list[str], str]:
     header = header.lstrip("﻿")
     separator = max(SEPARATORS, key=header.count)
     return [c.strip().strip('"') for c in header.split(separator)], separator
+
+
+class _Dumper(yaml.SafeDumper):
+    """Writes a text made only of line endings or tabs between double quotes ("\\n"), so that it can be read."""
+
+
+def _text(dumper: yaml.SafeDumper, value: str):
+    blank = bool(value) and not value.strip()
+    return dumper.represent_scalar("tag:yaml.org,2002:str", value, style='"' if blank else None)
+
+
+_Dumper.add_representer(str, _text)
 
 
 def _download(url: str, destination: Path, project: Project) -> None:
@@ -186,7 +198,8 @@ def write(file: Path, patterns: list[str], records: dict[str, dict], today: date
     )
     content = {"checked_on": str(today or date.today()), "files": patterns, "eras": groups}
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(header + yaml.safe_dump(content, allow_unicode=True, sort_keys=False, width=1000), encoding="utf-8")
+    text = yaml.dump(content, Dumper=_Dumper, allow_unicode=True, sort_keys=False, width=1000)
+    file.write_text(header + text, encoding="utf-8")
     return groups
 
 

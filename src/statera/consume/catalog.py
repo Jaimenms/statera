@@ -156,7 +156,7 @@ class PublishedEdition:
         if not self.files_url:
             raise FileNotFoundError(
                 f"the files of {self.product} {self.period} are not here ({local}) and the series declares no "
-                f"publication storage (files_url in {self.product}/7-disseminate/series.yaml)"
+                f"publication storage (files_url in {self.product}/series.yaml)"
             )
         base = self.files_url.format(product=self.product, period=self.period)
         url = base.rstrip("/") + "/" + path
@@ -194,7 +194,7 @@ class Catalog:
         self, theme: str | None = None, layer: str | None = None, product: str | None = None, text: str | None = None
     ) -> pd.DataFrame:
         """Catalog tables, filtered by theme, layer, product or text (in the name and in the purpose)."""
-        themes = {p.name: (p.read("1-specify/product.odps.yaml") or {}) for p in self.project.products()}
+        themes = {p.name: (p.read("product.odps.yaml") or {}) for p in self.project.products()}
         themes = {
             n: {c["property"]: c["value"] for c in o.get("customProperties", [])}.get("theme")
             for n, o in themes.items()
@@ -456,7 +456,7 @@ class Catalog:
             product,
             period,
             json.loads(path.read_text(encoding="utf-8")),
-            unit.data(7) / period,
+            unit.data("editions") / period,
             self.project.conventions["period_column"],
             registry.series_config(unit).get("files_url") if registry.series_file(unit).exists() else None,
             self.project,

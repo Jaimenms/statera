@@ -1,7 +1,7 @@
-diff --git a/examples/foo-bar/content/products/bar/5-process/models/intermediate/bar/int_bar__records.sql b/examples/foo-bar/content/products/bar/5-process/models/intermediate/bar/int_bar__records.sql
+diff --git a/examples/foo-bar/content/products/bar/models/intermediate/bar/int_bar__records.sql b/examples/foo-bar/content/products/bar/models/intermediate/bar/int_bar__records.sql
 index 135deb3..397a659 100644
---- a/examples/foo-bar/content/products/bar/5-process/models/intermediate/bar/int_bar__records.sql
-+++ b/examples/foo-bar/content/products/bar/5-process/models/intermediate/bar/int_bar__records.sql
+--- a/examples/foo-bar/content/products/bar/models/intermediate/bar/int_bar__records.sql
++++ b/examples/foo-bar/content/products/bar/models/intermediate/bar/int_bar__records.sql
 @@ -1,4 +1,7 @@
  -- foo records at the cut pinned by the edition (the cut filter is in the source product's staging).
 +--   BR-BAR-003  a record counts once: a record the source sends again does not count again
@@ -15,11 +15,11 @@ index 135deb3..397a659 100644
      cut_date
  from {{ ref('stg_foo__records') }}
 +qualify row_number() over (partition by record_id order by received_at) = 1
-diff --git a/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/cases.yaml b/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/cases.yaml
+diff --git a/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/cases.yaml b/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/cases.yaml
 new file mode 100644
 index 0000000..7081958
 --- /dev/null
-+++ b/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/cases.yaml
++++ b/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/cases.yaml
 @@ -0,0 +1,14 @@
 +rule: BR-BAR-003
 +model: int_bar__records
@@ -35,11 +35,11 @@ index 0000000..7081958
 +    expected:
 +      - {record_id: R1, uf_id: 35, period: "2026-01", value: 100.00}
 +      - {record_id: R2, uf_id: 35, period: "2026-01", value: 300.00}
-diff --git a/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/rule.md b/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/rule.md
+diff --git a/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/rule.md b/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/rule.md
 new file mode 100644
 index 0000000..d7d28f8
 --- /dev/null
-+++ b/examples/foo-bar/content/products/bar/5-process/rules/BR-BAR-003-counts-once/rule.md
++++ b/examples/foo-bar/content/products/bar/rules/BR-BAR-003-counts-once/rule.md
 @@ -0,0 +1,14 @@
 +# BR-BAR-003 — A record counts once
 +

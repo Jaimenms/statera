@@ -1,0 +1,9 @@
+scope: product
+unit: bar
+curator: curation
+technical_owner: bar-team
+required_reviewers: [bar-team]
+data_protection_officer: dpo
+paths:
+  - {pattern: /, roles: [bar-team]}
+  - {pattern: /classification.yaml, roles: [dpo]}

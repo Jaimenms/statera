@@ -21,4 +21,4 @@ Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · st
 
 Only what changes when the repository changes goes here. What changes with each edition (published editions, revisions, lineage per version, observed duration) is on the series page in the editions register.
 
-Validation status at generation time: **70 checks ok, 0 failures** (`statera validate`).
+Validation status at generation time: **85 checks ok, 0 failures** (`statera validate`).

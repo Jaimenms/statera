@@ -164,7 +164,7 @@
                 "implementation": {
                   "type": "string",
                   "pattern": "^((py|dbt):.+|[A-Z][A-Za-z0-9_]*)$",
-                  "description": "The class of the step (statera.extend Task: the product's, in <phase>/tasks.py, or the framework's: Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate). `py:<module>.<function>` (deprecated) and `dbt:build` remain accepted."
+                  "description": "The class of the step (statera.extend Task: the product's, in tasks.py, or the framework's: Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate). `py:<module>.<function>` (deprecated) and `dbt:build` remain accepted."
                 },
                 "models": {
                   "type": "array",
@@ -191,7 +191,7 @@
                     "pattern": "^CK-[0-9]{2}$"
                   },
                   "uniqueItems": true,
-                  "description": "On a gate: the controls (ids in 6-analyse/controls.yaml) it runs; all of them when omitted."
+                  "description": "On a gate: the controls (ids in controls.yaml) it runs; all of them when omitted."
                 }
               }
             }

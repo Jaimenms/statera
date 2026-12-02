@@ -27,7 +27,7 @@ def test_effort_summary_ignores_exception_tasks(tmp_path):
 def test_flows_never_join_on_a_task(minimal_project):
     from statera import validation
 
-    path = minimal_project.root / "products/sample/2-design/process.yaml"
+    path = minimal_project.root / "products/sample/process/process.yaml"
     text = path.read_text(encoding="utf-8")
     path.write_text(text.replace("from: T_X, to: J_B", "from: T_X, to: T_B"), encoding="utf-8")  # implicit join
     findings = validation.check_processes(minimal_project, {"nodes": {}, "sources": {}, "exposures": {}})
@@ -44,7 +44,7 @@ def test_diagram_and_viewer_are_generated_next_to_the_process(minimal_project):
     (old / "notes.md").write_text("hand-written: stays", encoding="utf-8")
     processes.sync()
     written = bpmn.render_all()
-    folder = minimal_project.root / "products/sample/2-design"
+    folder = minimal_project.root / "products/sample/process"
     assert folder / "process.svg" in written and folder / "process.html" in written
     assert not (old / "sample__to-be.svg").exists()  # what 0.6.1 generated there is removed
     assert (old / "notes.md").exists()  # anything else is not

@@ -15,7 +15,7 @@ MONTHS_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho"
 
 def _declare(project, name, value, product="sample"):
     """Adds a customProperty to a product's descriptor and returns the reloaded unit."""
-    path = project.root / f"products/{product}/1-specify/product.odps.yaml"
+    path = project.root / f"products/{product}/product.odps.yaml"
     odps = yaml.safe_load(path.read_text(encoding="utf-8"))
     odps["customProperties"].append({"property": name, "value": value})
     path.write_text(yaml.safe_dump(odps, allow_unicode=True), encoding="utf-8")

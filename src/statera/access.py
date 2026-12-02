@@ -3,7 +3,7 @@
 The data product is the DATA (output ports with a contract). What the public opens is:
 
 - **distributions** (files), in DCAT vocabulary (`dcat:Distribution`):
-    * product with a series: derived from `7-disseminate/series.yaml` and from the editions register
+    * product with a series: derived from `series.yaml` and from the editions register
       (spreadsheet, tables, metadata of the latest published edition), with the page and the dataset on dados.gov.br;
     * product still produced outside the process (level 1): declared in the ODPS descriptor, under
       `customProperties.distributions`, each optionally with its `channel` (portal, ftp…), its `access`
@@ -78,7 +78,7 @@ def distributions(unit: Unit) -> list[Distribution]:
     from statera.disseminate import registry
 
     output = []
-    if unit.has("7-disseminate/series.yaml"):
+    if unit.has("series.yaml"):
         s = registry.series_config(unit)
         edition_files, page = s["files_per_edition"], s.get("page")
         editions = registry.editions(unit)
@@ -125,7 +125,7 @@ def distribution_problems(unit: Unit) -> list[str]:
             problems.append(f"{label}: access '{d['access']}' should be one of {list(ACCESS)}")
         problems += [f"{label}: {p}" for p in coverage.declaration_problems(d, unit)]
     declared = declared_distributions(unit) or contracts.custom_property_of(unit.odps, "visualizations", [])
-    if not unit.internal and not unit.has("7-disseminate/series.yaml") and not declared:
+    if not unit.internal and not unit.has("series.yaml") and not declared:
         problems.append(
             "dissemination product with no means of access: series.yaml, customProperties.distributions or, "
             "for a product that is only a dashboard, customProperties.visualizations"
@@ -204,7 +204,7 @@ def readers(unit: Unit, distribution: str | None) -> list[str]:
 
 def gaps(unit: Unit) -> list[tuple[str, str, str]]:
     """(what, kind, reason) of everything the product declares as missing: the skeleton files without
-    content (`not_applicable` or `not_accessible`) and the layers and phases the repository cannot see
+    content (`not_applicable` or `not_accessible`) and the layers and parts of the work the repository cannot see
     (`customProperties.notAccessible`)."""
     from statera.project import SKELETON
 
@@ -223,7 +223,7 @@ def gap_problems(unit: Unit) -> list[str]:
     declared = contracts.custom_property_of(unit.odps, "notAccessible", {}) or {}
     if not isinstance(declared, dict):
         return ["notAccessible: should map what cannot be seen to the reason"]
-    allowed = [*NOT_ACCESSIBLE, *SKELETON.values()]  # the layers and the build, and the phases of the product
+    allowed = [*NOT_ACCESSIBLE, *SKELETON.values()]  # the layers and the build, and the files of the skeleton
     problems = [f"notAccessible: '{k}' should be one of {allowed}" for k in declared if k not in allowed]
     problems += [f"notAccessible: '{k}' has no reason" for k, v in declared.items() if len(str(v or "").strip()) < 3]
     return problems

@@ -324,7 +324,7 @@ def _cmd_synthetic(args) -> int:
         if g.product is None:
             print(
                 f"Note: the [demo] synthetic hook ({g.source}) is deprecated since statera 0.6; write SyntheticSource "
-                "classes in <product>/3-build/synthetic.py",
+                "classes in <product>/synthetic.py",
                 file=sys.stderr,
             )
         counts = ", ".join(f"{table}={n}" for table, n in g.counts.items()) or "nothing"
@@ -447,7 +447,7 @@ def _cmd_bpmn(args) -> int:
 
     if args.action == "import":
         if not args.file:
-            print("Give the .bpmn: statera bpmn import <product>/2-design/process.bpmn", file=sys.stderr)
+            print("Give the .bpmn: statera bpmn import <product>/process/process.bpmn", file=sys.stderr)
             return 2
         print(f"YAML updated: {processes.import_bpmn(Path(args.file).resolve())}")
         return 0
@@ -678,7 +678,9 @@ def _cmd_new_product(args) -> int:
         answers.write_text(text, encoding="utf-8")
     pending = " Declare authorizedConsumers in product.odps.yaml." if args.alignment != "consumer" else ""
     print(f"Product created at {p.rel(destination)}.{pending}")
-    print("Next steps: fill in 1-specify/ (contract, classification, calendar); then `statera sync`, `statera check`.")
+    print(
+        "Next steps: fill in the descriptor, the classification and the calendar; then `statera sync`, `statera check`."
+    )
     return 0
 
 
@@ -928,7 +930,7 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser(
         "headers",
         help="reads the header of one published file per period and keeps it in the product "
-        "(3-build/headers/<table>.yaml); validation checks the contract against it",
+        "(headers/<table>.yaml); validation checks the contract against it",
     )
     s.add_argument("--product", dest="product")
     s.add_argument("--table", dest="table", help="a published table (default: every table that already has evidence)")

@@ -17,9 +17,9 @@ Every product declares in `product.odps.yaml` (`customProperties`), in Data Mesh
 
 | `alignment` | What it is | `visibility` | Output layer |
 |---|---|---|---|
-| `source` | Extraction from a source system (*source-aligned*) | `internal` | bronze (phase 4) |
-| `aggregate` | Canonical entity read by several products (*aggregate*) | `internal` | silver (phase 5) |
-| `consumer` (default) | Dissemination product (*consumer-aligned*) | `public` | gold (phase 5) |
+| `source` | Extraction from a source system (*source-aligned*) | `internal` | bronze |
+| `aggregate` | Canonical entity read by several products (*aggregate*) | `internal` | silver |
+| `consumer` (default) | Dissemination product (*consumer-aligned*) | `public` | gold |
 
 A consumer-aligned product **cannot** be internal. An internal product **is not disseminated**: it
 has no series, calendar or publication gate; it has authorized consumers and cuts.
@@ -63,7 +63,7 @@ product are `public`; its other models, `private`; the models of consumer-aligne
 
 A source-aligned product extracts **incrementally**. Each run writes an immutable **batch** with what
 was received since the last load up to the cut-off date, in
-`4-collect/data/bronze/<table>/batch=NNNNNN/part-0.parquet`, with `_metadata.json` (receipt window,
+`data/bronze/<table>/batch=NNNNNN/part-0.parquet`, with `_metadata.json` (receipt window,
 rows, SHA-256, time). Each record is stored once. The bronze contract declares:
 
 | Property | Value |
@@ -79,7 +79,7 @@ present up to the cut's maximum batch.
 ## Cuts
 
 A **cut** is what an internal product releases for a cut-off date. It is an **immutable** manifest in
-`7-disseminate/data/<cut-off date>/cut.json`, written by the task `py:statera.disseminate.mark_cut`
+`data/cuts/<cut-off date>/cut.json`, written by the task `py:statera.disseminate.mark_cut`
 after the contracts have passed on the cut:
 
 | Field | Content |

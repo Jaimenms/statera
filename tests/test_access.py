@@ -61,7 +61,7 @@ def test_recipe_records_authorship(tmp_path):
 def _with(project, name, value):
     import yaml
 
-    path = project.root / "products/sample/1-specify/product.odps.yaml"
+    path = project.root / "products/sample/product.odps.yaml"
     odps = yaml.safe_load(path.read_text(encoding="utf-8"))
     odps["customProperties"].append({"property": name, "value": value})
     path.write_text(yaml.safe_dump(odps, allow_unicode=True), encoding="utf-8")
@@ -110,14 +110,11 @@ def test_known_consumers_read_distributions(minimal_project):
 
 def test_gaps_are_what_does_not_apply_and_what_cannot_be_seen(minimal_project):
     root = minimal_project.root / "products/sample"
-    (root / "2-design/process.yaml").write_text("not_accessible: internal to the producer\n", encoding="utf-8")
-    (root / "6-analyse").mkdir()
-    (root / "6-analyse/controls.yaml").write_text(
-        "not_applicable: a single table, nothing to compare\n", encoding="utf-8"
-    )
+    (root / "process/process.yaml").write_text("not_accessible: internal to the producer\n", encoding="utf-8")
+    (root / "controls.yaml").write_text("not_applicable: a single table, nothing to compare\n", encoding="utf-8")
     unit = _with(minimal_project, "notAccessible", {"bronze": "the extractions are not public", "build": "no code"})
-    assert unit.not_accessible("2-design/process.yaml") == "internal to the producer"
-    assert unit.not_applicable("2-design/process.yaml") is None and not unit.has("2-design/process.yaml")
+    assert unit.not_accessible("process/process.yaml") == "internal to the producer"
+    assert unit.not_applicable("process/process.yaml") is None and not unit.has("process/process.yaml")
     assert unit.processes() == []
     assert access.gaps(unit) == [
         ("bronze", "not_accessible", "the extractions are not public"),
@@ -238,11 +235,11 @@ def test_a_product_that_is_only_dashboards_says_the_tables_are_not_published(min
 def test_a_dashboard_is_a_means_of_access(minimal_project):
     import yaml
 
-    path = minimal_project.root / "products/sample/1-specify/product.odps.yaml"
+    path = minimal_project.root / "products/sample/product.odps.yaml"
     odps = yaml.safe_load(path.read_text(encoding="utf-8"))
     odps["customProperties"] = [p for p in odps["customProperties"] if p["property"] != "distributions"]
     path.write_text(yaml.safe_dump(odps, allow_unicode=True), encoding="utf-8")
-    series = minimal_project.root / "products/sample/7-disseminate/series.yaml"
+    series = minimal_project.root / "products/sample/series.yaml"
     if series.exists():
         series.unlink()
     assert any("no means of access" in p for p in access.distribution_problems(current().product("sample")))
@@ -259,9 +256,9 @@ def test_the_descriptor_says_why_a_phase_is_missing(minimal_project):
     unit = _with(minimal_project, "notAccessible", {"indicators": "the producer publishes none"})
     assert access.gap_problems(unit) == []
     assert ("indicators", "not_accessible", "the producer publishes none") in access.gaps(unit)
-    file = unit.folder / "8-evaluate/indicators.yaml"
+    file = unit.folder / "indicators.yaml"
     if file.exists():
         file.unlink()
-    pending = conformance._missing(unit, "8-evaluate/indicators.yaml", "quality indicators")
-    assert pending == ["8-evaluate/indicators.yaml is not accessible to this repository (the producer publishes "
+    pending = conformance._missing(unit, "indicators.yaml", "quality indicators")
+    assert pending == ["indicators.yaml is not accessible to this repository (the producer publishes "
                        "none); the level requires quality indicators"]  # fmt: skip

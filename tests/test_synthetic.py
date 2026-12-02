@@ -23,7 +23,7 @@ class {name}(SyntheticSource):
 
 
 def _source(project, product: str, name: str, faults: str = "") -> None:
-    path = project.root / f"products/{product}/3-build/synthetic.py"
+    path = project.root / f"products/{product}/synthetic.py"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(SOURCE.format(name=name, product=product, faults=faults), encoding="utf-8")
 
@@ -52,12 +52,12 @@ def test_one_product(minimal_project):
 
 
 def test_without_classes_the_legacy_hook_runs_with_a_warning(minimal_project):
-    hook = minimal_project.root / "products/base-data/3-build/legacy.py"
+    hook = minimal_project.root / "products/base-data/legacy.py"
     hook.parent.mkdir(parents=True, exist_ok=True)
     hook.write_text("def make(project, failure=None, references=False):\n    return {'x': 1}\n", encoding="utf-8")
     toml = minimal_project.root / "statera.toml"
     toml.write_text(
-        toml.read_text(encoding="utf-8") + '\n[demo]\nsynthetic = "products/base-data/3-build/legacy.py:make"\n',
+        toml.read_text(encoding="utf-8") + '\n[demo]\nsynthetic = "products/base-data/legacy.py:make"\n',
         encoding="utf-8",
     )
     from statera.project import Project

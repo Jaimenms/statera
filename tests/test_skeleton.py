@@ -17,18 +17,18 @@ def test_internal_product_calendar_comes_from_consumers(minimal_project):
 def test_not_applicable_counts_as_present_but_without_content(minimal_project):
     p = current()
     u = p.product("base-data")
-    file = u.folder / "7-disseminate" / "series.yaml"
+    file = u.folder / "series.yaml"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text('not_applicable: "internal product: not disseminated"\n', encoding="utf-8")
-    assert u.read("7-disseminate/series.yaml") is None and not u.has("7-disseminate/series.yaml")
-    assert u.not_applicable("7-disseminate/series.yaml") == "internal product: not disseminated"
+    assert u.read("series.yaml") is None and not u.has("series.yaml")
+    assert u.not_applicable("series.yaml") == "internal product: not disseminated"
 
 
-def test_a_phase_with_nothing_yet_has_no_file(minimal_project):
+def test_what_has_nothing_yet_has_no_file(minimal_project):
     u = current().product("base-data")
-    assert not (u.folder / "6-analyse/controls.yaml").exists()
+    assert not (u.folder / "controls.yaml").exists()
     assert not [a.message for a in validation.check_skeleton(current()) if not a.ok and "missing" in a.message]
-    empty = u.folder / "6-analyse/controls.yaml"
+    empty = u.folder / "controls.yaml"
     empty.parent.mkdir(parents=True, exist_ok=True)
     empty.write_text('not_applicable: ""\n', encoding="utf-8")
     assert any("without a reason" in a.message for a in validation.check_skeleton(current()) if not a.ok)
@@ -53,3 +53,10 @@ def test_skeleton_schemas_accept_a_file_without_content_and_still_check_one_with
         assert errors({"not_accessible": ""}), name  # a reason is required
         assert errors({"not_accessible": "internal to the producer", "product": "x"}), name  # nothing else with it
         assert errors({"anything": "else"}), name  # a file with content is still checked
+
+
+def test_a_phase_folder_of_the_earlier_layout_is_refused(minimal_project):
+    assert not [a.message for a in validation.check_skeleton(current()) if "phase folders" in a.message]
+    (current().product("sample").folder / "5-process" / "contracts").mkdir(parents=True)
+    messages = [a.message for a in validation.check_skeleton(current()) if not a.ok]
+    assert any("products/sample/5-process/" in m and "phase folders ended in 0.12" in m for m in messages)

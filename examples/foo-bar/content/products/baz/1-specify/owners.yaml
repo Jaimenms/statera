@@ -1,9 +1,0 @@
-scope: product
-unit: baz
-curator: curation
-technical_owner: bar-team
-required_reviewers: [bar-team]
-data_protection_officer: dpo
-paths:
-  - {pattern: /, roles: [bar-team]}
-  - {pattern: /1-specify/classification.yaml, roles: [dpo]}

@@ -56,10 +56,10 @@ def _outputs(u: Unit, ctx: dict) -> list[tuple[dict, dict]]:
 
 def _level1(u: Unit, ctx: dict) -> list[str]:
     files = ("product.odps.yaml", "classification.yaml", "owners.yaml")
-    pend = [f"missing 1-specify/{a}" for a in files if not (u.phase(1) / a).exists()]
+    pend = [f"missing {a}" for a in files if not (u.folder / a).exists()]
     if pend:
         return pend
-    approved_assets = {a["contract"]: a for a in (u.read("1-specify/classification.yaml") or {}).get("assets", [])}
+    approved_assets = {a["contract"]: a for a in (u.read("classification.yaml") or {}).get("assets", [])}
     for p in ports.output_ports(u):
         if p["contractId"] not in ctx["contracts"]:
             pend.append(f"output {p['name']}: contract {p['contractId']} does not exist")
@@ -78,7 +78,7 @@ def _level1(u: Unit, ctx: dict) -> list[str]:
 
 
 def _missing(u: Unit, relative: str, label: str) -> list[str]:
-    """Pending item for a phase file: missing (with the reason, when the descriptor's `notAccessible`
+    """Pending item for a skeleton file: missing (with the reason, when the descriptor's `notAccessible`
     gives one), or present but declaring that it does not apply."""
     if u.has(relative):
         return []
@@ -96,7 +96,7 @@ def _missing(u: Unit, relative: str, label: str) -> list[str]:
 
 
 def _executable_process(u: Unit) -> list[str]:
-    if missing := _missing(u, "2-design/process.yaml", "executable process"):
+    if missing := _missing(u, "process/process.yaml", "executable process"):
         return missing
     if not u.process.with_suffix(".bpmn").exists():
         return ["process.bpmn not generated (statera bpmn)"]
@@ -114,8 +114,8 @@ def _has_rules(u: Unit, ctx: dict) -> bool:
 
 def _consumer2(u: Unit, ctx: dict) -> list[str]:
     pend = []
-    pend += _missing(u, "1-specify/calendar.yaml", "cut-off dates")
-    pend += _missing(u, "7-disseminate/series.yaml", "publication series")
+    pend += _missing(u, "calendar.yaml", "cut-off dates")
+    pend += _missing(u, "series.yaml", "publication series")
     for p, c in _outputs(u, ctx):
         node = contracts.dbt_node(c)
         if not node or node[1] not in ctx["models"]:
@@ -134,8 +134,8 @@ def _consumer3(u: Unit, ctx: dict) -> list[str]:
     pend = []
     if not _has_rules(u, ctx):
         pend.append("no rule with executable cases in the product or in the internal products it depends on")
-    if not u.has("6-analyse/controls.yaml") and not any((u.phase(6) / "dbt-tests").glob("*.sql")):
-        pend.append("no controls (6-analyse/controls.yaml or dbt-tests/)")
+    if not u.has("controls.yaml") and not any((u.folder / "checks" / "dbt-tests").glob("*.sql")):
+        pend.append("no controls (controls.yaml or dbt-tests/)")
     for p, c in _outputs(u, ctx):
         control = classification.required_control(c) or {}
         unpublished = control.get("unpublishedColumns", [])
@@ -150,7 +150,7 @@ def _consumer3(u: Unit, ctx: dict) -> list[str]:
 def _consumer4(u: Unit, ctx: dict) -> list[str]:
     from statera.evaluate import evaluation
 
-    if missing := _missing(u, "8-evaluate/indicators.yaml", "quality indicators"):
+    if missing := _missing(u, "indicators.yaml", "quality indicators"):
         return missing
     pend = list(evaluation.declaration_problems(u))
     if not evaluation.indicators(u).get("action_plan"):
@@ -196,7 +196,7 @@ def _internal3(u: Unit, ctx: dict) -> list[str]:
 
 
 def _internal4(u: Unit, ctx: dict) -> list[str]:
-    return _missing(u, "8-evaluate/indicators.yaml", "service indicators: delay, completeness")
+    return _missing(u, "indicators.yaml", "service indicators: delay, completeness")
 
 
 REQUIREMENTS: dict[int, Callable[[Unit, dict], list[str]]] = {1: _level1, 2: _consumer2, 3: _consumer3, 4: _consumer4}

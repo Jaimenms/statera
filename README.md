@@ -47,14 +47,14 @@ the diagrams are the files the framework generates there, and the terminals show
 
 ### A process you can read, and that is what runs
 
-Each product has one process, written in YAML that mirrors BPMN 2.0 (`2-design/process.yaml`). From it the
+Each product has one process, written in YAML that mirrors BPMN 2.0 (`process/process.yaml`). From it the
 framework generates the `.bpmn` (it opens in Camunda Modeler or bpmn.io), this diagram and a viewer; and
 `statera run` executes **that same process**: the automatic tasks run, the gateways follow the outcome, and
 the edition stops at each human task until someone completes it. Every task carries its GSBPM sub-process
 and its expected duration, so the diagram also says how much human work an edition takes.
 
 <p align="center">
-  <img src="examples/foo-bar/content/products/bar/2-design/process.svg" alt="BPMN diagram of the monthly production of the product bar: a pipeline lane with the automatic tasks (compute the tables with dbt, check contracts and controls, generate the package) and a team lane with the human tasks (investigate a failure, review and approve the release, publish the package), each task with its GSBPM sub-process and duration." width="100%">
+  <img src="examples/foo-bar/content/products/bar/process/process.svg" alt="BPMN diagram of the monthly production of the product bar: a pipeline lane with the automatic tasks (compute the tables with dbt, check contracts and controls, generate the package) and a team lane with the human tasks (investigate a failure, review and approve the release, publish the package), each task with its GSBPM sub-process and duration." width="100%">
 </p>
 
 ### Knowing who has to do what
@@ -202,7 +202,7 @@ The coverage is a rule, not a list of what was published, so it does not age wit
 nothing.
 
 `statera headers --product <p> --table <t>` reads the header of one published file per period and keeps it
-in the product (`3-build/headers/`): validation then holds the contract to what the files really have, period
+in the product (`headers/`): validation then holds the contract to what the files really have, period
 by period, instead of to the layout the producer published.
 
 A table published this way is in no engine: it is files in a channel. The library reads it from there.
@@ -214,7 +214,7 @@ contract, span by span, and shown in the catalog; it works for FTP, HTTP and, th
 drive.
 
 The tables of a dissemination spreadsheet (a header in two levels, one column per month) are described
-once in `3-build/tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
+once in `tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
 `statera sync` writes the contract of each logical table, its output port and its approval, and
 `statera check` fails when they fall behind the description.
 
@@ -250,7 +250,7 @@ process: the machine's part, the two moments in which a person decides, and the 
 are what the commands printed (`…` shortens a folder of this computer).
 
 <p align="center">
-  <img src="examples/foo-bar/content/products/bar/2-design/process.svg" alt="The process of the product bar: in the pipeline lane, the calendar cut-off date, the wait for the cut of foo, compute the product tables, check contracts and controls, generate the package; in the team lane, investigate the failure (the exception), review and approve the release, publish the package, edition published." width="100%">
+  <img src="examples/foo-bar/content/products/bar/process/process.svg" alt="The process of the product bar: in the pipeline lane, the calendar cut-off date, the wait for the cut of foo, compute the product tables, check contracts and controls, generate the package; in the team lane, investigate the failure (the exception), review and approve the release, publish the package, edition published." width="100%">
 </p>
 <p align="center">
   <img src="assets/readme/edition.svg" alt="Terminal animation of the whole edition: statera run releases the cut of foo, computes the tables of bar, checks contracts and controls (one warns that January was revised), generates the package and stops at the human task Review and approve the release; a first statera resume approves it and the process stops at Publish the package; a second statera resume publishes it and the edition is done." width="100%">
@@ -271,7 +271,7 @@ are what the commands printed (`…` shortens a folder of this computer).
 
 ```
 $ statera run --product bar --period 2026-02 --with-dependencies
-[statera] Edition bar 2026-02 — cut-off date 2026-03-10 — process products/bar/2-design/process.yaml
+[statera] Edition bar 2026-02 — cut-off date 2026-03-10 — process products/bar/process/process.yaml
 [statera]   cut 2026-03-10 pinned: foo (run 339f3fd0)
 [statera] Task_Transform — Compute the product tables (dbt build)
 [statera]   dbt build: PASS=11 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=11
@@ -280,7 +280,7 @@ $ statera run --product bar --period 2026-02 --with-dependencies
 [statera]   [warning] CK-01 Revision of already released reference months: 6 key(s) revised beyond tolerance: records 34 -> 38 (11.8%); records 103 -> 123 (19.4%); records 23 -> 31 (34.8%)
 [statera]   [ok] CK-02 No records lost between editions: 7 key(s) released before: none lost records
 [statera] Task_Package — Generate xlsx, summary and Data Package
-[statera]   package: …/data/products/bar/7-disseminate/2026-02 (version 1.0.0; 0 cells suppressed)
+[statera]   package: products/bar/data/editions/2026-02 (version 1.0.0; 0 cells suppressed)
 [statera] Awaiting 'Review and approve the release' (bar-team). Complete it with: statera resume
 ```
 
@@ -351,7 +351,7 @@ Synthetic source foo/FooSystem: foo_records=1838 (injected fault: resent-january
 ```
 
 Nothing in the extraction or in the contracts can tell: the rows are valid. What notices is the control of
-`bar` that compares each edition with the previous one (`CK-01`, in `6-analyse/controls.yaml`): January,
+`bar` that compares each edition with the previous one (`CK-01`, in `controls.yaml`): January,
 already published, would more than double.
 
 <p align="center">
@@ -402,7 +402,7 @@ came wrong is not erased: the team writes down what to do with it, as a business
 (`BR-BAR-003`, "a record counts once") with a case that proves it, implemented in the product's model:
 
 ```diff
- -- products/bar/5-process/models/intermediate/bar/int_bar__records.sql
+ -- products/bar/models/intermediate/bar/int_bar__records.sql
 +--   BR-BAR-003  a record counts once: a record the source sends again does not count again
 +
 +{{ config(meta={'rules': ['BR-BAR-003'], 'gsbpm': '5.4'}) }}
@@ -418,7 +418,7 @@ came wrong is not erased: the team writes down what to do with it, as a business
 ```
 
 ```yaml
-# products/bar/5-process/rules/BR-BAR-003-counts-once/cases.yaml
+# products/bar/rules/BR-BAR-003-counts-once/cases.yaml
 rule: BR-BAR-003
 model: int_bar__records
 variables: {period: "2026-02", cut_date: "2026-03-10"}
@@ -462,7 +462,7 @@ standard and defines only a profile on top of it.
 | the contract of every table | [ODCS](https://bitol-io.github.io/open-data-contract-standard/) v3.1 | layer, URN, classification, the dbt node that builds the table |
 | the description of every product | [ODPS](https://bitol-io.github.io/open-data-product-standard/) v1.0 | alignment, visibility, authorized consumers, target conformance level |
 | the production process | BPMN 2.0 | a YAML mirror that is also the execution plan; the type, GSBPM sub-process and duration of each task |
-| the phases of the work | GSBPM 5.1 | the folders of every product (`1-specify` … `8-evaluate`) and the sub-process of every task |
+| the phases of the work | GSBPM 5.1 | the sub-process of every task and check; what each phase asks of a product (the folders of a product are named after what they hold, not after the phase) |
 | the transformations | [dbt](https://www.getdbt.com/) | the project and the tests of the business rules, generated from the products |
 | what ran, on what | [OpenLineage](https://openlineage.io/) | the edition and the cut of every run |
 | every published edition | [Data Package](https://datapackage.org/) 2.0 | the editions register: version, correction, hashes, code version |
@@ -612,11 +612,37 @@ statera check       # validation, lint and fast tests: the repository starts out
 Then create the products with `statera new-product <name>`. The README generated in the repository
 explains the day-to-day workflow; in VS Code the same commands are available as tasks.
 
+Inside a product, each file and folder is named after what it holds, and exists only when there is
+something to put in it. This is `bar`, the dissemination product of the example:
+
+```
+products/bar/
+├── product.odps.yaml     what the product is, its ports and consumers
+├── owners.yaml           who answers for it
+├── classification.yaml   the approved classification of each table
+├── calendar.yaml         cut-off and release dates
+├── controls.yaml         controls across editions
+├── series.yaml           the publication series
+├── summary.md.j2         template of the edition's summary
+├── contracts/            one contract per table
+├── process/              the process, and its diagram
+├── models/               dbt models
+├── rules/                business rules, each with its cases
+├── checks/               the product's own checks and their cases
+└── data/                 what the runs produce (outside git)
+```
+
+The GSBPM phases describe the work, not the folders: every step of the process and every check declares
+its sub-process, and the specification says what each phase asks of a product
+([01](specification/01-content-repository.md)).
+
 ## Example
 
 [`examples/foo-bar/`](examples/foo-bar/content/README.md) is the smallest data repository that goes
 through the whole cycle: a source-aligned product (`foo`), a dissemination product in SQL and pandas
-(`bar`) and one computed by legacy SPSS and R code (`baz`).
+(`bar`) and one computed by legacy SPSS and R code (`baz`). A fourth product, `qux`, is published by
+another organization as files on its server: the repository only catalogs it, and the library reads it
+from there (`cat.table("microdata.qux_records", period="2026-01")`).
 
 ```bash
 cd examples/foo-bar
@@ -628,7 +654,7 @@ uv run statera demo
 | GSBPM phase | Module | What |
 |---|---|---|
 | 1 | `project`, `contracts`, `classification`, `governance` | Reads `statera.toml`, discovers the products; ODCS contracts; classification; generated CODEOWNERS |
-| 2 | `design` | One process per product, in YAML mirroring BPMN 2.0 (`2-design/process.yaml`); generated `.bpmn`, SVG and viewer |
+| 2 | `design` | One process per product, in YAML mirroring BPMN 2.0 (`process/process.yaml`); generated `.bpmn`, SVG and viewer |
 | 4 | `collect` | Incremental extraction in batches; immutable cuts with a manifest |
 | 5 | `process` | dbt project generated from the products; rules with cases (SQL and Python); legacy code (SPSS via PSPP, R) |
 | 6 | `analyse` | Contracts checked against the engine; controls; statistical disclosure control (cell suppression, k-anonymity) |
@@ -678,14 +704,14 @@ specification 05):
 from statera.extend import Check, CheckContext, CheckResult
 
 
-class NoRecordsLost(Check):  # products/bar/6-analyse/checks.py, with cases in check-cases/NoRecordsLost.yaml
+class NoRecordsLost(Check):  # products/bar/checks/checks.py, with cases in checks/cases/NoRecordsLost.yaml
     """For every key released in the previous edition, the number of records must not decrease."""
 
     def evaluate(self, ctx: CheckContext) -> CheckResult: ...
 ```
 
-`Task` and `Await` classes go in `<phase>/tasks.py`, `Check` classes in `6-analyse/checks.py` (listed in
-`controls.yaml` and run by a `Gate`) and `SyntheticSource` classes in `3-build/synthetic.py`
+`Task` and `Await` classes go in `tasks.py`, `Check` classes in `checks/checks.py` (listed in
+`controls.yaml` and run by a `Gate`) and `SyntheticSource` classes in `synthetic.py`
 (`statera synthetic`). Validation checks what the classes declare (GSBPM sub-process, tables, outcomes)
 against the process and the contracts without running them.
 

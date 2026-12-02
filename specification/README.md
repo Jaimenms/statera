@@ -8,7 +8,7 @@ defines **profiles** on top of them and what is missing between them.
 
 | Document | Subject |
 |---|---|
-| [01 — Content repository](01-content-repository.md) | Repository layout (`content/`, `publications/`, `docs/`), `statera.toml`, units, phases, data folders, generated files |
+| [01 — Content repository](01-content-repository.md) | Repository layout (`content/`, `publications/`, `docs/`), `statera.toml`, units, product layout, what each GSBPM phase asks for, data folders, generated files |
 | [02 — Namespace](02-namespace.md) | Unique identifiers across organizations |
 | [03 — Classification](03-classification.md) | Sharing, nature, confidentiality and statistical disclosure control; the publication gate |
 | [04 — Standards profiles](04-profiles.md) | What the standard requires beyond ODCS, ODPS, Data Package and OpenLineage |

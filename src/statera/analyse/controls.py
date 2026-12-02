@@ -1,8 +1,8 @@
 """Declarative controls of the edition (GSBPM 6.2 Validate outputs).
 
-The product declares its controls in `6-analyse/controls.yaml`; the control TYPES belong to the
+The product declares its controls in `controls.yaml`; the control TYPES belong to the
 framework. Identity controls of the current edition live in dbt (singular tests in
-`6-analyse/dbt-tests/`); here live those that compare with the previous edition and with history.
+`checks/dbt-tests/`); here live those that compare with the previous edition and with history.
 
 Available types:
     revision-between-editions  difference, by key, between the current edition and the previous

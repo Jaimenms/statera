@@ -101,7 +101,7 @@ editions = [                         # in order; each edition first releases the
 ```
 
 The synthetic data of the demo comes from the products' `SyntheticSource` classes
-(`<product>/3-build/synthetic.py`, run by `statera synthetic`, 05). The `[demo] synthetic =
+(`<product>/synthetic.py`, run by `statera synthetic`, 05). The `[demo] synthetic =
 "file.py:function"` hook of 0.5 is still accepted in 0.6 when no product has such a class.
 
 Column names belong to the content and may follow the organization's own language and conventions; the
@@ -123,36 +123,84 @@ hyphens) and forms part of the identifier (02). A product declares, in `product.
 **alignment** (`alignment`) and **visibility** (`visibility`) (09): dissemination, or internal
 (source-aligned or aggregate), read by other products in released cuts.
 
-| Type | Folder | Recognized by | Typical phases |
+| Type | Folder | Recognized by | What it typically has |
 |---|---|---|---|
-| Dissemination product (`alignment: consumer`) | `products/<name>/` | `1-specify/product.odps.yaml` | 1 to 8 (its recurring queries live in `queries/`, with `product` naming it, 07) |
-| Source-aligned internal product (`alignment: source`) | `products/<name>/` | same | 1, 2, 3, 4 (bronze in batches), 5 (staging), 7 (cuts) |
-| Aggregate internal product (`alignment: aggregate`) | `products/<name>/` | same | 1, 2, 5 (silver per cut, rules), 6, 7 (cuts) |
-| Reference table | `references/<name>/` | a `*.odcs.yaml` in the folder | — (CSV + contract with temporality, 09) |
+| Dissemination product (`alignment: consumer`) | `products/<name>/` | `product.odps.yaml` | everything below (its recurring queries live in `queries/`, with `product` naming it, 07) |
+| Source-aligned internal product (`alignment: source`) | `products/<name>/` | same | descriptor, process, synthetic source, bronze contracts, staging models; cuts in `data/` |
+| Aggregate internal product (`alignment: aggregate`) | `products/<name>/` | same | descriptor, process, silver contracts, models and rules, controls; cuts in `data/` |
+| Reference table | `references/<name>/` | a `*.odcs.yaml` in the folder | CSV + contract with temporality (09) |
 
 The `domain` unit type of the first versions was replaced by the aggregate internal product
 (09): what several products share now has an owner, an output contract, authorized consumers and
 cuts.
 
-Inside products, folders follow the GSBPM 5.1 phases: `1-specify`, `2-design`, `3-build`,
-`4-collect`, `5-process`, `6-analyse`, `7-disseminate`, `8-evaluate`. A unit only has the phases
-that apply to it.
+## Product layout
 
-## What goes in each phase
+Inside a product, each file and folder is **named after what it holds**. A thing the product has only one
+of is a file at the root of the product; a thing that comes in several has a folder. Whoever opens a
+product reads what it has from the names, without knowing in which phase of the work each thing is made.
 
-| Phase | File | Schema |
+```
+products/<name>/
+├── product.odps.yaml     the descriptor: what the product is, its ports, distributions and consumers
+├── owners.yaml           who answers for it
+├── classification.yaml   the approved classification of each table
+├── calendar.yaml         cut-off and release dates of each edition
+├── controls.yaml         controls across editions
+├── series.yaml           the publication series
+├── indicators.yaml       quality indicators and action plan
+├── metrics.yaml          metrics over the product's tables
+├── tables.yaml           the tables of a presentation spreadsheet
+├── summary.md.j2         template of the edition's summary
+├── synthetic.py          SyntheticSource classes
+├── tasks.py              the product's own Task and Await classes
+├── contracts/            one ODCS contract per table, of any layer
+├── headers/              evidence of what the published files really have
+├── process/              process.yaml and what is generated from it (.bpmn, .svg, .html)
+├── models/               dbt models
+├── rules/                business rules, each with its cases
+├── macros/               dbt macros of the product
+├── checks/               checks.py, cases/ and dbt-tests/
+├── tests/                the product's own tests
+└── data/                 what the runs produce, outside version control
+```
+
+A product only has what applies to it and what it already has content for (see "Product skeleton").
+
+| Here | What | Schema |
 |---|---|---|
-| 1 | `product.odps.yaml`; `classification.yaml`; `owners.yaml`; `calendar.yaml` (dissemination products) | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
-| 2 | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html`; the `processes/` folder of 0.5 fails validation | `process` (05) |
-| 3 | tests; `synthetic.py` with the `SyntheticSource` classes (from 0.6, 05); `headers/<table>.yaml` (evidence of the published files, below); `tables.yaml`, the tables of a presentation spreadsheet (04) | `tables` |
-| 4 | `contracts/*.odcs.yaml` (bronze) | ODCS 3.1 (profile 04) |
-| 5 | `contracts/*.odcs.yaml`, `models/` (dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py`), `rules/<RN>/{rule.md,cases.yaml}`, `macros/`, `metrics.yaml` | ODCS; `rule-cases`; `metrics` |
-| 6 | `controls.yaml`, `dbt-tests/*.sql`; from 0.6, `checks.py` with the product's `Check` classes and `check-cases/<Check>.yaml` (05) | `controls` (06); check cases (05) |
-| 7 | `series.yaml`, `summary.md.j2` (dissemination); `data/<date>/cut.json`, generated (internal) | `publication-series` (06); cut manifest (09) |
-| 8 | `indicators.yaml` | `indicators` (06) |
+| `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | descriptor, approved classification, owners; the calendar of a dissemination product is written by hand, that of an internal product is generated | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
+| `process/` | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html` | `process` (05) |
+| `contracts/` | `*.odcs.yaml`, one per table. The layer is declared in the contract (`layer`, 04), not by a folder: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one | ODCS 3.1 (profile 04) |
+| `models/`, `macros/` | dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py` | — |
+| `rules/` | `<RN>/{rule.md,cases.yaml}` | `rule-cases` |
+| `metrics.yaml` | metrics (07) | `metrics` |
+| `controls.yaml`, `checks/` | controls; `checks/checks.py` with the product's `Check` classes, `checks/cases/<Check>.yaml` (05) and `checks/dbt-tests/*.sql` | `controls` (06); check cases (05) |
+| `series.yaml`, `summary.md.j2` | publication series and summary template (dissemination) | `publication-series` (06) |
+| `indicators.yaml` | quality or service indicators | `indicators` (06) |
+| `tables.yaml`, `headers/` | the tables of a presentation spreadsheet (04); `headers/<table>.yaml`, evidence of the published files (below) | `tables` |
+| `synthetic.py`, `tasks.py` | `SyntheticSource` classes (05); the product's own `Task` and `Await` classes, the steps its process names that the framework does not provide (05) | — |
 
-In any phase, `tasks.py` holds the product's own `Task` and `Await` classes, the steps its process names that
-the framework does not provide (from 0.6, 05).
+### The GSBPM phases
+
+The phases of GSBPM 5.1 organize the **work**, and the standard keeps them where the work is described,
+not in the names of folders. Each step of a product's process declares its sub-process (`gsbpm: '6.2'`,
+05), and so does each `Task` and `Check` class. The table below says what each phase asks of a product,
+for whoever plans the work by phase; `statera.project.LAYOUT` holds the same correspondence.
+
+| Phase | Asks for |
+|---|---|
+| 1 Specify needs | `product.odps.yaml`, `owners.yaml`, `classification.yaml`, `calendar.yaml` |
+| 2 Design | `process/` |
+| 3 Build | `synthetic.py`, `tasks.py`, `tests/`; for what is published outside the process, `tables.yaml` and `headers/` |
+| 4 Collect | the bronze contracts in `contracts/` (source-aligned product); `data/source/`, `data/bronze/` |
+| 5 Process | `contracts/`, `models/`, `rules/`, `macros/`, `metrics.yaml` |
+| 6 Analyse | `controls.yaml`, `checks/`; `data/checks/` |
+| 7 Disseminate | `series.yaml`, `summary.md.j2`; `data/editions/` (dissemination) or `data/cuts/` (internal) |
+| 8 Evaluate | `indicators.yaml`; `data/evaluation/`, `data/runs/` |
+
+Up to 0.11 each phase was a folder (`1-specify/` … `8-evaluate/`). Validation (group `skeleton`) fails
+where one is still found.
 
 Cross-cutting: `governance/` (`roles.yaml`, `shared-owners.yaml`, ADRs, `processes/`),
 `queries/`, `recipes/` (07), `dbt/` and `docs/` (generated documentation), all in `content/`.
@@ -203,48 +251,63 @@ A file may still say why it has no content, when that is worth recording next to
 the producer and this repository cannot see it). Neither is required. A repository that only observes
 what **someone else produces** (a ministry's public releases described by an observatory, an auditor, a
 consultant) says the same in one place, the descriptor: `notAccessible` (04) maps the layers, the build
-and the phases (`calendar`, `process`, `controls`, `series`, `indicators`) to the reason. The catalog
+and the files of the skeleton (`calendar`, `process`, `controls`, `series`, `indicators`) to the reason. The catalog
 lists what was declared, each with its reason, under "what the catalog does not hold".
 
 | File | Dissemination | Internal (source-aligned or aggregate) |
 |---|---|---|
-| `1-specify/calendar.yaml` | cut-off and release dates of each edition | **generated**: the cuts requested by the consumers' calendars, including through other internal products |
-| `2-design/process.yaml` | the product's process (execution plan) | same |
-| `6-analyse/controls.yaml` | controls across editions | controls of the load or of the cut, when the quality is not all in the contracts |
-| `7-disseminate/series.yaml` | publication series | **never**: an internal product is not disseminated |
-| `8-evaluate/indicators.yaml` | quality indicators and action plan | service indicators (delay, completeness) |
+| `calendar.yaml` | cut-off and release dates of each edition | **generated**: the cuts requested by the consumers' calendars, including through other internal products |
+| `process/process.yaml` | the product's process (execution plan) | same |
+| `controls.yaml` | controls across editions | controls of the load or of the cut, when the quality is not all in the contracts |
+| `series.yaml` | publication series | **never**: an internal product is not disseminated |
+| `indicators.yaml` | quality indicators and action plan | service indicators (delay, completeness) |
 
-`3-build/headers/<table>.yaml` is the evidence `statera headers` keeps of what the published files of a
+`headers/<table>.yaml` is the evidence `statera headers` keeps of what the published files of a
 table really have: the header of one file per period, grouped into eras (runs of consecutive periods with
 exactly the same header). Validation (group `headers`) fails where a contract says, for a period, columns
 other than the ones read (04). A repository may keep a hand-written companion next to it
 (`<table>.map.yaml`), which is not evidence and is not read by the framework.
 
-`3-build/tables.yaml` describes, once, the tables of a presentation spreadsheet (the dimensions and
+`tables.yaml` describes, once, the tables of a presentation spreadsheet (the dimensions and
 measures they share, and each table's tab and shape). The contracts of those tables, their output ports
 and their approvals are generated from it (04), so they are not written by hand.
 
 The product template (`statera new-product <name> --alignment consumer|aggregate|source`) creates only
-what level 1 asks for (`1-specify/`: descriptor, classification and owners), and the product starts with
+what level 1 asks for (descriptor, classification and owners), and the product starts with
 `conformanceLevel: 0` (draft, 08): `statera conformance` shows what is missing. Validation (group
 `skeleton`) fails when a `not_applicable` or `not_accessible` has no reason, when an internal product has
-a series and when the calendar of an internal product is not the generated one.
+a series, when the calendar of an internal product is not the generated one and when a phase folder of
+the layout before 0.12 is still in a product.
 
 ## Data
 
-Each phase of each unit **must** keep what runs produce in `data/`, outside version control. With the
-`STATERA_DATA` variable, all `data/` folders move to
-`$STATERA_DATA/<products|references>/<unit>/<phase>/` (tests, ephemeral environments). The engine
-stays where `statera.toml` says.
+Each unit **must** keep what runs produce in its `data/` folder, outside version control, in a folder
+named after what it holds:
+
+| Folder | What |
+|---|---|
+| `data/source/`, `data/bronze/` | what the extraction read and the immutable batches it wrote (09) |
+| `data/work/<period>/` | files a task of the product writes for an edition, when it is not one of the below |
+| `data/checks/<period>/` | results of the contracts, controls and tests of the edition |
+| `data/editions/<period>/` | the package of each edition (dissemination product) |
+| `data/cuts/<date>/cut.json` | the manifest of each released cut (internal product, 09) |
+| `data/evaluation/<period>/` | the evaluation of the edition |
+| `data/runs/` | the log of the runs: state, durations, OpenLineage events |
+
+A task's own folder (`ctx.folder`, 05) follows the GSBPM phase of the task: the checks for phase 6, the
+edition's package (or the cut) for phase 7, the evaluation for phase 8, `data/work/<period>/` otherwise.
+With the `STATERA_DATA` variable, every `data/` folder moves to
+`$STATERA_DATA/<products|references>/<unit>/` (tests, ephemeral environments). The engine stays where
+`statera.toml` says.
 
 ## Generated files
 
 They are not edited by hand; CI **must** fail if they are out of date:
 `dbt_project.yml`, `dbt/generated/*.yml`, the `calendar.yaml` of internal products,
-`**/2-design/*.bpmn`, `.github/CODEOWNERS` (at the repository root,
-`[project] repository_root`) and, in a product with `3-build/tables.yaml`, the contracts of its
+`**/process/*.bpmn`, `.github/CODEOWNERS` (at the repository root,
+`[project] repository_root`) and, in a product with `tables.yaml`, the contracts of its
 presentation tables and the entries between the marker lines of its descriptor and of its
-`classification.yaml` (04). The diagram and viewer next to each process (`2-design/process.svg` and
+`classification.yaml` (04). The diagram and viewer next to each process (`process/process.svg` and
 `.html`) and the documentation in `content/docs/` are also generated, but not checked by CI;
 `statera sync` regenerates them all except the documentation (`statera docs`).
 

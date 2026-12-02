@@ -1,0 +1,118 @@
+# ODCS v3.1 contract of the Qux microdata, as the agency publishes them. The columns are the same in every
+# period; what each period's file calls them, and how that file is read, changes (`periods`, `layouts`).
+# The headers really found, period by period, are in headers/qux_records.yaml (`statera headers`).
+apiVersion: v3.1.0
+kind: DataContract
+id: gold-qux-records
+name: Qux — microdata, one row per record
+version: 0.1.0
+status: active
+domain: qux
+dataProduct: qux
+tags: [gold, qux, microdata, external-production]
+description:
+  purpose: One row per record of the Qux Agency in the reference month, without identifying anyone.
+  usage: >
+    One file per reference month. `cat.table("microdata.qux_records", period="2026-01")` fetches the file,
+    opens it and returns these columns; `periods=("2025-11", "2026-02")` puts the whole series together.
+  limitations: >
+    (1) The reference month is written 202511 up to 2025-12 and 2026-01 from then on: the column comes as
+    published. (2) A value not disclosed is "ND" up to 2025-12 and an empty field from 2026-01; both are
+    read as missing. (3) The date the record was received only exists from 2026-01. SYNTHETIC DATA.
+servers:
+  - server: ftp
+    type: custom
+    format: delimited text in a zip up to 2025-12; csv.gz from 2026-01
+    location: ../ftp/pub/qux/microdata/
+    environment: prod
+    description: One file QUX<yyyymm> per reference month, in a folder per year
+schema:
+  - name: qux_records
+    physicalName: microdata.qux_records
+    physicalType: table
+    logicalType: object
+    dataGranularityDescription: One row per record in the reference month
+    properties:
+      - name: period
+        logicalType: string
+        physicalType: VARCHAR
+        classification: broad
+        description: Reference month, as published (202511 up to 2025-12, 2026-01 from then on).
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: MONTH}, {from: "2026-01"}]}
+      - name: record_id
+        logicalType: string
+        physicalType: VARCHAR
+        classification: broad
+        description: Identifier of the record, unique in the series.
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: ID}, {from: "2026-01"}]}
+      - name: uf_id
+        logicalType: integer
+        physicalType: INTEGER
+        classification: broad
+        description: Code of the UF (the same as in the reference table uf).
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: UF}, {from: "2026-01"}]}
+      - name: uf_name
+        logicalType: string
+        physicalType: VARCHAR
+        classification: broad
+        description: Name of the UF.
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: UF_NAME}, {from: "2026-01"}]}
+      - name: value
+        logicalType: number
+        physicalType: DECIMAL
+        classification: broad
+        description: Value of the record; missing when the agency does not disclose it.
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: AMOUNT}, {from: "2026-01"}]}
+      - name: items
+        logicalType: integer
+        physicalType: INTEGER
+        classification: broad
+        description: Number of items of the record.
+        customProperties:
+          - {property: periods, value: [{from: "2025-11", to: "2025-12", name: ITEMS}, {from: "2026-01"}]}
+      - name: received_at
+        logicalType: date
+        physicalType: DATE
+        classification: broad
+        description: Date the agency received the record.
+        customProperties:
+          - {property: periods, value: [{from: "2026-01"}]}
+team:
+  name: Qux Agency (the producer, observed from outside)
+  members:
+    - {username: "role:curation", role: owner}
+customProperties:
+  - {property: layer, value: gold}
+  - {property: urn, value: org.example.foo-bar.qux.gold.qux-records}
+  - property: externalProduction
+    value: >
+      Made by the Qux Agency from its own records, with code and in an environment that are not public.
+  # How the file of each period is read. The library follows it, the catalog shows it and validation
+  # checks it against the headers read (headers/qux_records.yaml).
+  - property: layouts
+    value:
+      - from: "2025-11"
+        to: "2025-12"
+        format: text in a zip, 6 columns
+        encoding: latin-1
+        compression: zip
+        innerPath: "QUX_*.txt"
+        dialect: {delimiter: ";", lineTerminator: "\r\n", header: true}
+        decimalChar: ","
+        groupChar: "."
+        missingValues: ["ND"]
+        note: The zip also carries a README.txt, which is not the table.
+      - from: "2026-01"
+        format: csv, 7 columns
+        encoding: utf-8
+        compression: gz
+        dialect: {delimiter: ",", lineTerminator: "\n", header: true}
+        decimalChar: "."
+  - property: classification
+    value: {sharing: broad, nature: deidentified, secrecy: none}
+contractCreatedTs: "2026-12-02T00:00:00Z"

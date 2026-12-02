@@ -2,7 +2,7 @@
 
 Two different things, kept in different places:
 
-* **Series** (stable, versioned in the content repository): `<product>/7-disseminate/series.yaml`
+* **Series** (stable, versioned in the content repository): `<product>/series.yaml`
   describes what each edition publishes, the license, the revision and correction policies, the main
   port and where the editions are recorded. It only changes when the series changes.
 
@@ -65,12 +65,12 @@ def _datapackage_validator() -> Draft7Validator:
 
 
 def series_file(unit: Unit) -> Path:
-    return unit.phase(7) / "series.yaml"
+    return unit.folder / "series.yaml"
 
 
 def series(project: Project | None = None) -> list[tuple[Unit, dict]]:
     project = project or current()
-    return [(u, read_yaml(series_file(u))) for u in project.products() if u.has("7-disseminate/series.yaml")]
+    return [(u, read_yaml(series_file(u))) for u in project.products() if u.has("series.yaml")]
 
 
 def series_config(unit: Unit) -> dict:
@@ -162,7 +162,7 @@ def previous_published_period(unit: Unit, period: str) -> str | None:
 def published_table(unit: Unit, period: str, port: str) -> pd.DataFrame | None:
     """Table of a port as published in the edition (phase 7 publication folder)."""
     name = series_config(unit)["files_per_edition"]["tables"].format(port=port)
-    path = unit.data(7) / period / name
+    path = unit.data("editions") / period / name
     return pd.read_csv(path, dtype={unit.project.conventions["period_column"]: str}) if path.exists() else None
 
 

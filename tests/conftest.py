@@ -93,7 +93,7 @@ def minimal_project(tmp_path, monkeypatch):
             roles:
               - {id: team-x, name: Team X, org_unit: "000001", git_team: "@org/team-x"}
         """,
-        "products/sample/1-specify/product.odps.yaml": """
+        "products/sample/product.odps.yaml": """
             apiVersion: v1.0.0
             kind: DataProduct
             id: sample
@@ -102,13 +102,13 @@ def minimal_project(tmp_path, monkeypatch):
             customProperties:
               - {property: urn, value: org.example.sample}
         """,
-        "products/sample/1-specify/calendar.yaml": """
+        "products/sample/calendar.yaml": """
             product: sample
             frequency: monthly
             editions:
               - {period: "2026-01", cut_date: "2026-02-20", release: "2026-02-27"}
         """,
-        "products/base-data/1-specify/product.odps.yaml": """
+        "products/base-data/product.odps.yaml": """
             apiVersion: v1.0.0
             kind: DataProduct
             id: base-data
@@ -125,7 +125,7 @@ def minimal_project(tmp_path, monkeypatch):
             outputPorts:
               - {name: records, version: 1.0.0, contractId: bronze-records}
         """,
-        "products/base-data/4-collect/contracts/records.odcs.yaml": """
+        "products/base-data/contracts/records.odcs.yaml": """
             apiVersion: v3.1.0
             kind: DataContract
             id: bronze-records
@@ -140,8 +140,8 @@ def minimal_project(tmp_path, monkeypatch):
                 properties:
                   - {name: id, logicalType: string}
         """,
-        "products/base-data/2-design/process.yaml": SOURCE_PROCESS,
-        "products/consumer/1-specify/product.odps.yaml": """
+        "products/base-data/process/process.yaml": SOURCE_PROCESS,
+        "products/consumer/product.odps.yaml": """
             apiVersion: v1.0.0
             kind: DataProduct
             id: consumer
@@ -152,15 +152,15 @@ def minimal_project(tmp_path, monkeypatch):
             inputPorts:
               - {name: records, version: 1.0.0, contractId: bronze-records}
         """,
-        "products/consumer/1-specify/calendar.yaml": """
+        "products/consumer/calendar.yaml": """
             product: consumer
             frequency: monthly
             editions:
               - {period: "2026-01", cut_date: "2026-02-20", release: "2026-02-27"}
               - {period: "2026-02", cut_date: "2026-02-20", release: "2026-03-27"}
         """,
-        "products/consumer/2-design/process.yaml": CONSUMER_PROCESS,
-        "products/sample/2-design/process.yaml": PROCESS,
+        "products/consumer/process/process.yaml": CONSUMER_PROCESS,
+        "products/sample/process/process.yaml": PROCESS,
     }
     for rel, text in files.items():
         path = root / rel

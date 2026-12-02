@@ -3,8 +3,8 @@
 Gathers ALL control results of the edition and decides the status the gateway uses:
   - dbt tests (data, CK-* SQL controls, business rule unit tests), run in the previous task;
   - checks of the ODCS contracts of the built tables (and of the input bronze);
-  - controls declared in `6-analyse/controls.yaml` (comparison with the previous edition).
-Results go to `<product>/6-analyse/data/<period>/`.
+  - controls declared in `controls.yaml` (comparison with the previous edition).
+Results go to `<product>/data/checks/<period>/`.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def contracts_in_scope(ed: Edition) -> set[str]:
 
 
 def _save(ed: Edition, name: str, lines: list[dict]) -> None:
-    folder = ed.data_folder(6)
+    folder = ed.data_folder("checks")
     folder.mkdir(parents=True, exist_ok=True)
     content = {**ed.facet, "registered_at": now(), "results": lines}
     (folder / f"{name}.json").write_text(
@@ -63,7 +63,7 @@ def _run_checks(ed: Edition, check_ids: list[str] | None) -> tuple[list[verifica
     from statera.extend import registry as extensions
     from statera.extend.base import CheckContext, CheckResult
 
-    definitions = (ed.unit.read("6-analyse/controls.yaml") or {}).get("controls", [])
+    definitions = (ed.unit.read("controls.yaml") or {}).get("controls", [])
     if check_ids is not None:
         by_id = {d["id"]: d for d in definitions}
         definitions = [by_id[i] for i in check_ids if i in by_id]  # unknown ids: validation reports them

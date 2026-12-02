@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:statera:schema:tables:0.1",
-  "title": "Tables of a presentation spreadsheet (3-build/tables.yaml)",
+  "title": "Tables of a presentation spreadsheet (tables.yaml)",
   "description": "Written by hand after opening the published spreadsheet. `statera sync` generates from it one ODCS contract per table, the output ports in the descriptor and the approvals in classification.yaml. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
   "type": "object",
   "required": [

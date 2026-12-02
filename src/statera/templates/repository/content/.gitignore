@@ -1,4 +1,4 @@
-# Data never goes into git (only metadata and code): the data/ folder of each phase of each product
+# Data never goes into git (only metadata and code): the data/ folder of each product
 **/data/*
 !**/data/README.md
 

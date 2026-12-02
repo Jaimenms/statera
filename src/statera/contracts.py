@@ -1,11 +1,12 @@
 """Catalog of ODCS v3.1 contracts and the statera profile on top of them.
 
-Contracts live with the unit and the phase that PRODUCE the dataset:
+Contracts live with the unit that PRODUCES the dataset, in its `contracts/` folder; the layer is declared in
+each contract and follows the product's alignment:
 
-    products/<source>/4-collect/contracts/      bronze (extractions; source-aligned internal product)
-    products/<aggregate>/5-process/contracts/   silver (canonical entities; aggregate internal product)
-    products/<consumer>/5-process/contracts/    gold (dissemination tables)
-    references/<r>/                             ref (official reference tables)
+    products/<source>/contracts/      bronze (extractions; source-aligned internal product)
+    products/<aggregate>/contracts/   silver (canonical entities; aggregate internal product)
+    products/<consumer>/contracts/    gold (dissemination tables)
+    references/<r>/                   ref (official reference tables)
 
 statera profile (specification v0, `04-profiles.md`): besides the official ODCS schema, every
 contract declares in `customProperties`:

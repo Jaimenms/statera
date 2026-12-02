@@ -2,7 +2,7 @@
 
 An internal product has no calendar of its own: it delivers the cuts that the calendars of the
 dissemination products request, directly or through other internal products (source system →
-canonical entities → dissemination product). The `1-specify/calendar.yaml` file of each internal product is GENERATED
+canonical entities → dissemination product). The `calendar.yaml` file of each internal product is GENERATED
 from those calendars, so that the cut-off date has a single source: the calendar of whoever disseminates.
 """
 
@@ -15,7 +15,7 @@ import yaml
 from statera import generated, ports
 from statera.project import Project, Unit, current
 
-RELATIVE_PATH = "1-specify/calendar.yaml"
+RELATIVE_PATH = "calendar.yaml"
 
 
 def consumers(project: Project, unit: Unit) -> list[Unit]:
@@ -45,7 +45,7 @@ def generate(project: Project, unit: Unit) -> str:
     }
     notice = generated.header(
         "statera sync",
-        "the calendars (1-specify/calendar.yaml) of the dissemination products that read this product",
+        "the calendars (calendar.yaml) of the dissemination products that read this product",
         note="Internal product: it has no calendar of its own; it delivers the cuts its consumers request.",
     )
     return notice + yaml.safe_dump(content, allow_unicode=True, sort_keys=False, width=110)

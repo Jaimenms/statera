@@ -378,7 +378,10 @@ def _code(project: Project, relations: dict[str, str]) -> list[dict]:
     and the checks of its analysis phase."""
     out = []
     for unit in project.products():
-        for role, folder, pattern in (("model", unit.phase(5) / "models", "**/*"), ("check", unit.phase(6), "*")):
+        for role, folder, pattern in (
+            ("model", unit.folder / "models", "**/*"),
+            ("check", unit.folder / "checks", "**/*"),
+        ):
             for file in sorted(folder.glob(pattern)) if folder.is_dir() else []:
                 if file.suffix not in LANGUAGES or file.name.startswith(("_", ".")):
                     continue
@@ -444,7 +447,7 @@ def _editions(unit: Unit) -> list[dict]:
 
 
 def _calendar(unit: Unit) -> dict | None:
-    calendar = unit.read("1-specify/calendar.yaml")
+    calendar = unit.read("calendar.yaml")
     if not calendar:
         return None
     try:
@@ -472,7 +475,7 @@ def _calendar(unit: Unit) -> dict | None:
 def _series(unit: Unit) -> dict | None:
     from statera.disseminate import registry
 
-    if not unit.has("7-disseminate/series.yaml"):
+    if not unit.has("series.yaml"):
         return None
     s = registry.series_config(unit)
     return {
@@ -542,7 +545,7 @@ def _products(project: Project, graph) -> list[dict]:
     out = []
     for unit in project.products():
         odps = unit.odps
-        process = unit.read("2-design/process.yaml") if unit.process.name == "process.yaml" else None
+        process = unit.read("process/process.yaml") if unit.process.name == "process.yaml" else None
         drawing = None
         if graph is not None and graph.of_unit(unit.name):
             drawing = lineage.to_svg(
@@ -578,7 +581,7 @@ def _products(project: Project, graph) -> list[dict]:
                     }
                     for a in unit.custom_property("authorizedConsumers", []) or []
                 ],
-                "process": {"name": (process or {}).get("name"), "svg": _svg(unit.phase(2) / "process.svg")},
+                "process": {"name": (process or {}).get("name"), "svg": _svg(unit.process.with_suffix(".svg"))},
                 "calendar": _calendar(unit),
                 "series": _series(unit),
                 "distributions": _distributions(unit),

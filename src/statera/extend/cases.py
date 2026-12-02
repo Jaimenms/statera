@@ -1,4 +1,4 @@
-"""Cases of the products' checks (specification 05): `6-analyse/check-cases/<Check>.yaml`, run by validation
+"""Cases of the products' checks (specification 05): `checks/cases/<Check>.yaml`, run by validation
 (group "checks") and `statera check`, like the rule cases (01).
 
     check: <CheckClass>              # optional; default: the file stem
@@ -33,7 +33,7 @@ class CaseResult:
 
 
 def case_files(unit) -> list[Path]:
-    folder = unit.phase(6) / "check-cases"
+    folder = unit.folder / "checks" / "cases"
     return sorted(folder.glob("*.yaml")) if folder.is_dir() else []
 
 

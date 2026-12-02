@@ -1,6 +1,6 @@
 """Metrics defined once (minimal semantic layer).
 
-Each unit's metrics live in `<unit>/5-process/metrics.yaml`, in a format inspired
+Each unit's metrics live in `<unit>/metrics.yaml`, in a format inspired
 by the dbt semantic layer (MetricFlow, Apache 2.0 since version 0.209.0):
 
     simple    aggregation (sum, average, min, max, count) of an expression over the source
@@ -35,7 +35,7 @@ def definitions(project: Project | None = None) -> dict[str, dict]:
     project = project or current()
     output = {}
     for u in project.units:
-        for m in (u.read("5-process/metrics.yaml") or {}).get("metrics", []):
+        for m in (u.read("metrics.yaml") or {}).get("metrics", []):
             output[m["name"]] = {**m, "unit": u, "table": ", ".join(f["table"] for f in m.get("sources", []))}
     return output
 

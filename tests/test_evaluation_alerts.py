@@ -27,7 +27,7 @@ flows:
 
 def _setup(project, blocking: bool = False):
     product = project.root / "products/sample"
-    (product / "2-design/process.yaml").write_text(PROCESS, encoding="utf-8")
+    (product / "process/process.yaml").write_text(PROCESS, encoding="utf-8")
     alert = {"operator": ">=", "value": 0, **({"blocking": True} if blocking else {})}
     indicators = {
         "indicators": [
@@ -36,8 +36,7 @@ def _setup(project, blocking: bool = False):
              "calculation": {"function": "check_failures"}},
         ]
     }  # fmt: skip
-    (product / "8-evaluate").mkdir(parents=True, exist_ok=True)
-    (product / "8-evaluate/indicators.yaml").write_text(json.dumps(indicators), encoding="utf-8")
+    (product / "indicators.yaml").write_text(json.dumps(indicators), encoding="utf-8")
 
 
 def test_approving_requires_acknowledging_the_alerts(minimal_project):
@@ -52,7 +51,7 @@ def test_approving_requires_acknowledging_the_alerts(minimal_project):
     assert ed.status == "done"
     assert ed.acknowledgement["note"] == "known delay in the source, see AP-01"
     assert ed.acknowledgement["task"] == "T_Review" and ed.acknowledgement["alerts"] == ["QI-01"]
-    folder = minimal_project.product("sample").data(8) / "2026-01"
+    folder = minimal_project.product("sample").data("evaluation") / "2026-01"
     evaluation = json.loads((folder / "evaluation.json").read_text(encoding="utf-8"))
     assert evaluation["acknowledgement"]["note"].startswith("known delay")  # published with the edition
     assert "**Acknowledged** by" in (folder / "evaluation.md").read_text(encoding="utf-8")

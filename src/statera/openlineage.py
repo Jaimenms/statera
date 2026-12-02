@@ -1,7 +1,7 @@
 """Lineage events in the OpenLineage standard (Job, Run, Dataset).
 
 Each automatic task of an edition emits START and COMPLETE (or FAIL) events, written to
-`<product>/8-evaluate/data/runs/events.jsonl`. Events are validated against the official
+`<product>/data/runs/events.jsonl`. Events are validated against the official
 JSON Schema and can be sent to any compatible server (Marquez, OpenMetadata, DataHub).
 
 The custom `statera_edition` facet records product, reference month and cut-off date on each run:

@@ -644,7 +644,7 @@ def generate_processes(project: Project) -> list[Path]:
         "# Processes (BPMN 2.0 annotated with GSBPM)",
         "",
         _notice(project),
-        "Each product has **one process**, a **YAML mirror of BPMN 2.0** in `<product>/2-design/process.yaml`. "
+        "Each product has **one process**, a **YAML mirror of BPMN 2.0** in `<product>/process/process.yaml`. "
         "`statera bpmn` generates the standard `.bpmn` (Camunda Modeler, bpmn.io, VS Code extension) and the "
         "images below. The process is also the **execution plan**: `statera run` walks the flows, "
         "runs the automatic tasks and stops at the human ones.",
@@ -758,7 +758,7 @@ def generate_series(project: Project) -> Path:
         "",
     ]
     for u, s in registry.series(project):
-        odps = u.read("1-specify/product.odps.yaml")
+        odps = u.read("product.odps.yaml")
         edition_files = s["files_per_edition"]
         tables = [edition_files["tables"].format(port=p["name"]) for p in odps["outputPorts"]]
         reg = s["edition_registry"]
@@ -767,7 +767,7 @@ def generate_series(project: Project) -> Path:
             f"## {s['title']}",
             "",
             f"Source: {_link(project, registry.series_file(u))} · summary template: "
-            f"{_link(project, u.phase(7) / 'summary.md.j2')}",
+            f"{_link(project, u.folder / 'summary.md.j2')}",
             "",
             _table(
                 ["Item", "Value"],
@@ -954,7 +954,7 @@ def _section_revisions(unit: Unit, dps: list[dict]) -> list[str]:
     definition = next(
         (
             c
-            for c in (unit.read("6-analyse/controls.yaml") or {}).get("controls", [])
+            for c in (unit.read("controls.yaml") or {}).get("controls", [])
             if (c.get("check") or CONTROL_TYPES.get(c.get("type", ""))) == "RevisionBetweenEditions"
             and c.get("port") == main
         ),
@@ -991,7 +991,7 @@ def _section_evaluation(unit: Unit) -> list[str]:
     return [
         "## Evaluation of the editions (GSBPM 8)",
         "",
-        f"Indicators declared in `8-evaluate/indicators.yaml`. ⚠ = alert. "
+        f"Indicators declared in `indicators.yaml`. ⚠ = alert. "
         f"Report for the latest edition: [evaluations/{latest}.md](evaluations/{latest}.md).",
         "",
         _table(["Indicator", *history["period"].tolist()], lines),

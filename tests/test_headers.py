@@ -33,7 +33,7 @@ def test_harvest_groups_equal_headers_and_does_not_join_across_what_was_not_read
     said = []
     patterns = ["published/table_{yyyy}.{*}"]
     file, eras, not_read = headers.harvest(project, unit, table, patterns, report=said.append)
-    assert file == unit.folder / "3-build/headers" / f"{table}.yaml"
+    assert file == unit.folder / "headers" / f"{table}.yaml"
     assert [(e["from"], e["to"]) for e in eras] == [("2020", "2021"), ("2023", "2023")] and not_read == ["2022"]
     assert eras[0]["columns"] == columns and eras[0]["separator"] == ";"
     assert headers.read(file)["files"] == patterns
@@ -53,10 +53,8 @@ def test_harvest_groups_equal_headers_and_does_not_join_across_what_was_not_read
 
 def test_evidence_of_a_table_no_contract_describes(minimal_project):
     project = current()
-    folder = project.product("sample").folder / "3-build/headers"
+    folder = project.product("sample").folder / "headers"
     folder.mkdir(parents=True)
     (folder / "ghost.yaml").write_text("eras: [{from: '2020', to: '2020', columns: [a]}]\n", encoding="utf-8")
     (folder / "ghost.map.yaml").write_text("renamed: {}\n", encoding="utf-8")  # a companion, not evidence
-    assert headers.problems(project) == [
-        "sample: 3-build/headers/ghost.yaml: no contract describes a table named 'ghost'"
-    ]
+    assert headers.problems(project) == ["sample: headers/ghost.yaml: no contract describes a table named 'ghost'"]

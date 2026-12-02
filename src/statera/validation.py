@@ -12,7 +12,7 @@ Groups (and the conformance level from which each one is required):
   layers         (2) allowed medallion dependencies in the dbt graph
   consumption    (2) queries (metadata, parameters, tests), metrics and recipes
   rules          (3) cases of the rules implemented in Python models
-  checks         (3) cases of the products' checks (6-analyse/check-cases/<Check>.yaml)
+  checks         (3) cases of the products' checks (checks/cases/<Check>.yaml)
   classification (3) broad consumers only read publishable assets; queries that read restricted
                      data and produce broad output declare statistical disclosure control
   access         (1) dissemination products declare an access form; visualizations are complete
@@ -46,7 +46,7 @@ from statera.design import bpmn, processes
 from statera.disseminate import registry
 from statera.edition import read_jsonl
 from statera.process import dbt, rules
-from statera.project import ALIGNMENTS, PHASES, SCHEMAS, VISIBILITIES, Project, current, read_yaml
+from statera.project import ALIGNMENTS, SCHEMAS, VISIBILITIES, Project, current, read_yaml
 
 
 @dataclass
@@ -101,15 +101,15 @@ def _targets(project: Project) -> list[tuple[Path, str]]:
         (project.governance / "shared-owners.yaml", "owners"),
     ]
     by_file = {
-        "1-specify/product.odps.yaml": "odps",
-        "1-specify/classification.yaml": "classification",
-        "1-specify/owners.yaml": "owners",
-        "1-specify/calendar.yaml": "calendar",
-        "3-build/tables.yaml": "tables",
-        "5-process/metrics.yaml": "metrics",
-        "6-analyse/controls.yaml": "controls",
-        "7-disseminate/series.yaml": "series",
-        "8-evaluate/indicators.yaml": "indicators",
+        "product.odps.yaml": "odps",
+        "classification.yaml": "classification",
+        "owners.yaml": "owners",
+        "calendar.yaml": "calendar",
+        "tables.yaml": "tables",
+        "metrics.yaml": "metrics",
+        "controls.yaml": "controls",
+        "series.yaml": "series",
+        "indicators.yaml": "indicators",
     }
     for u in project.units:
         targets += [(u.folder / rel, schema) for rel, schema in by_file.items() if u.has(rel)]
@@ -170,7 +170,7 @@ def check_schemas(project: Project) -> list[Finding]:
 # statera profile of the contracts
 # ---------------------------------------------------------------------------
 
-EXPECTED_LAYER = {("source", 4): "bronze", ("aggregate", 5): "silver", ("consumer", 5): "gold"}
+EXPECTED_LAYER = {"source": "bronze", "aggregate": "silver", "consumer": "gold"}
 
 
 def _expected_layer(project: Project, path: Path) -> str | None:
@@ -179,9 +179,7 @@ def _expected_layer(project: Project, path: Path) -> str | None:
         return None
     if unit.kind == "reference":
         return "ref"
-    rel = path.relative_to(unit.folder).parts[0]
-    phase = next((n for n, name in PHASES.items() if name == rel), None)
-    return EXPECTED_LAYER.get((unit.alignment, phase))
+    return EXPECTED_LAYER.get(unit.alignment)
 
 
 def check_profile(project: Project) -> list[Finding]:
@@ -192,7 +190,7 @@ def check_profile(project: Project) -> list[Finding]:
         if layer not in contracts.LAYERS:
             errors.append(f"invalid layer '{layer}'")
         elif expected_layer and layer != expected_layer:
-            errors.append(f"layer '{layer}' out of place: in this folder, contracts are '{expected_layer}'")
+            errors.append(f"layer '{layer}' out of place: the contracts of this product are '{expected_layer}'")
         unit = project.unit_of(path)
         if unit and layer in contracts.LAYERS:
             urn, expected = contracts.custom_property_of(c, "urn"), contracts.expected_urn(unit, c)
@@ -254,7 +252,7 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
             Finding("references", False, f"repeated unit names (they collide in the namespace): {duplicates}")
         )
     for u in project.products():
-        approval = u.read("1-specify/classification.yaml") or {}
+        approval = u.read("classification.yaml") or {}
         approved_assets = {a["contract"]: a for a in approval.get("assets", [])}
         for path in u.contracts():
             c = read_yaml(path)
@@ -278,7 +276,7 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
                 Finding("references", False, f"{u.name}: a consumer (dissemination) product cannot be internal")
             )
         if u.kind == "product":
-            odps = u.read("1-specify/product.odps.yaml")
+            odps = u.read("product.odps.yaml")
             urn = contracts.custom_property_of(odps, "urn")
             ports_ = [p["contractId"] for p in [*odps.get("inputPorts", []), *odps.get("outputPorts", [])]]
             findings += [
@@ -404,7 +402,7 @@ def check_python_rules(project: Project) -> list[Finding]:
 
 
 def check_check_cases(project: Project) -> list[Finding]:
-    """Cases of the products' checks (6-analyse/check-cases/<Check>.yaml), run like the rule cases."""
+    """Cases of the products' checks (checks/cases/<Check>.yaml), run like the rule cases."""
     from statera.extend.cases import run_check_cases
 
     results = run_check_cases(project)
@@ -436,7 +434,7 @@ def _ref_series_indicators(project: Project) -> list[Finding]:
     findings = []
     roles = set(governance.roles(project))
     for u, s in registry.series(project):
-        port_names = {p["name"] for p in u.read("1-specify/product.odps.yaml").get("outputPorts", [])}
+        port_names = {p["name"] for p in u.read("product.odps.yaml").get("outputPorts", [])}
         if s["product"] != u.name:
             findings.append(
                 Finding("references", False, f"{u.name}: series.yaml points to product '{s['product']}'", 2)
@@ -450,14 +448,14 @@ def _ref_series_indicators(project: Project) -> list[Finding]:
                     2,
                 )
             )
-        if not (u.phase(7) / "summary.md.j2").exists():
-            findings.append(Finding("references", False, f"{u.name}: missing 7-disseminate/summary.md.j2", 2))
-        for c in (u.read("6-analyse/controls.yaml") or {}).get("controls", []):
+        if not (u.folder / "summary.md.j2").exists():
+            findings.append(Finding("references", False, f"{u.name}: missing summary.md.j2", 2))
+        for c in (u.read("controls.yaml") or {}).get("controls", []):
             if c["port"] not in port_names:
                 findings.append(
                     Finding("references", False, f"{u.name} {c['id']}: port '{c['port']}' does not exist", 3)
                 )
-        if u.has("8-evaluate/indicators.yaml"):
+        if u.has("indicators.yaml"):
             findings += [Finding("references", False, f"{u.name}: {e}", 4) for e in evaluation.declaration_problems(u)]
             for action in evaluation.indicators(u).get("action_plan", []):
                 if action["owner"] not in roles:
@@ -694,7 +692,7 @@ def check_consumer(project: Project, manifest: dict) -> list[Finding]:
 
 
 def check_skeleton(project: Project) -> list[Finding]:
-    """A phase file exists when there is something to put in it: a product that has no process, controls,
+    """A skeleton file exists when there is something to put in it: a product that has no process, controls,
     series or indicators yet simply has no such file (and no such folder). A file may still say
     `not_applicable: <reason>` or `not_accessible: <reason>`, and then the reason cannot be empty."""
     from statera.project import SKELETON
@@ -705,15 +703,18 @@ def check_skeleton(project: Project) -> list[Finding]:
             kind, reason = u.absence(rel) or (None, None)
             if reason is not None and len(reason.strip()) < 3:
                 findings.append(Finding("skeleton", False, f"{u.name}: {rel} declares {kind} without a reason"))
-        if u.internal and u.has("7-disseminate/series.yaml"):
+        if u.internal and u.has("series.yaml"):
             findings.append(Finding("skeleton", False, f"{u.name}: an internal product is not disseminated; "
                                                     "it has no series.yaml"))  # fmt: skip
-        if u.internal and u.not_applicable("1-specify/calendar.yaml") is not None:
+        if u.internal and u.not_applicable("calendar.yaml") is not None:
             findings.append(Finding("skeleton", False, f"{u.name}: an internal product's calendar is generated "
                                                     "from its consumers; run `statera sync`"))  # fmt: skip
+    for old in project.old_layout():
+        moved = "the phase folders ended in 0.12; each file now sits by what it is (specification 01, product layout)"
+        findings.append(Finding("skeleton", False, f"{project.rel(old)}/: {moved}"))
     if not findings:
         findings.append(
-            Finding("skeleton", True, f"{len(project.products())} products: phase files only where there is content")
+            Finding("skeleton", True, f"{len(project.products())} products: each file only where there is content")
         )
     return findings
 
@@ -809,14 +810,6 @@ def check_processes(project: Project, manifest: dict) -> list[Finding]:
                     "flow (BPMN implicit join, bpmnlint fake-join)"
                 )
         findings += [Finding("processes", False, f"{project.rel(source)}: {e}", 3) for e in errors]
-    for unit in project.units:  # statera 0.6: one process per product, 2-design/process.yaml
-        for old in sorted(unit.legacy_processes_folder.glob("*.yaml")):
-            hint = (
-                "move it to 2-design/process.yaml (and delete the old .bpmn: statera bpmn regenerates it)"
-                if old.stem == "to-be"
-                else "a product has a single process: take it out of the product (e.g. to docs/) or merge it"
-            )
-            findings.append(Finding("processes", False, f"{project.rel(old)}: {hint}", 1))
     for orphan in processes.bpmn_without_source():
         findings.append(
             Finding("processes", False, f"{project.rel(orphan)} without a source YAML (statera bpmn import)", 3)
@@ -844,7 +837,7 @@ def _generated(ok: bool, good: str, bad: str, level: int) -> Finding:
 
 
 def _presentation_tables(project: Project) -> list[Finding]:
-    """The contracts, ports and approvals `statera sync` writes from `3-build/tables.yaml` (04). No
+    """The contracts, ports and approvals `statera sync` writes from `tables.yaml` (04). No
     finding in a repository that describes no presentation spreadsheet."""
     from statera import presentation
 
@@ -859,8 +852,8 @@ def _presentation_tables(project: Project) -> list[Finding]:
     return [
         _generated(
             not pending,
-            "contracts, ports and approvals of the presentation tables up to date with 3-build/tables.yaml",
-            f"out of date with 3-build/tables.yaml: {', '.join(pending)}: run `statera sync`",
+            "contracts, ports and approvals of the presentation tables up to date with tables.yaml",
+            f"out of date with tables.yaml: {', '.join(pending)}: run `statera sync`",
             1,
         )
     ]

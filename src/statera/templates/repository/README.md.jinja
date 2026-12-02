@@ -97,15 +97,15 @@ All commands: `statera --help`.
 ```
 content/
   statera.toml          repository configuration (engine, column conventions, register, required version)
-  products/<product>/   one folder per statistic, organized by GSBPM phase:
-    1-specify/          ODCS contract, ODPS product, classification, owners, calendar
-    2-design/           process.yaml: the product's process (YAML mirror of the BPMN), also the run plan
-    3-build/            tests; synthetic.py (SyntheticSource classes) for tests and demos
-    4-collect/          extraction from the sources
-    5-process/          dbt models (SQL or Python), rules with test cases, metrics
-    6-analyse/          controls, the product's checks (checks.py, check-cases/) and disclosure control
-    7-disseminate/      published series
-    8-evaluate/         quality indicators
+  products/<product>/   one folder per statistic; each file and folder is named after what it holds
+    product.odps.yaml   the descriptor; with it, classification.yaml, owners.yaml and calendar.yaml
+    process/            process.yaml: the product's process (YAML mirror of the BPMN), also the run plan
+    contracts/          one ODCS contract per table
+    models/ rules/      dbt models (SQL or Python) and the rules with their test cases; metrics.yaml
+    controls.yaml       controls; checks/ holds the product's checks (checks.py, cases/, dbt-tests/)
+    series.yaml         the published series; indicators.yaml, the quality indicators
+    synthetic.py        SyntheticSource classes for tests and demos; tasks.py, the product's own steps
+    data/               what the runs produce (outside git)
   references/           shared reference tables (classifications, territories…)
   queries/ recipes/     recurring queries and examples of data use
   governance/           roles and shared owners (they generate .github/CODEOWNERS)

@@ -1,6 +1,6 @@
 """Reading, validation and visualization of BPMN 2.0 processes.
 
-The .bpmn files (<unit>/2-design/process.bpmn) are generated from the process YAML files
+The .bpmn files (<unit>/process/process.bpmn) are generated from the process YAML files
 (processes.py) and open in any BPMN tool (Camunda Modeler, bpmn.io).
 Attributes in the `statera` namespace link each task to the repository and to the run:
 
@@ -482,7 +482,7 @@ Source: <code>{origin}</code></div>
 
 
 def svg_destination(p: Process) -> Path:
-    """The diagram next to the process that generated it: <product>/2-design/process.svg (and .html)."""
+    """The diagram next to the process that generated it: <product>/process/process.svg (and .html)."""
     return p.path.with_suffix(".svg")
 
 

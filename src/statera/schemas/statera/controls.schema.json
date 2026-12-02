@@ -62,7 +62,7 @@
       "check": {
        "type": "string",
        "pattern": "^[A-Z][A-Za-z0-9_]*$",
-       "description": "The Check class (statera.extend): the product's (6-analyse/checks.py) or the framework's (RevisionBetweenEditions, Outlier). The other keys are its parameters (ctx.params)."
+       "description": "The Check class (statera.extend): the product's (checks/checks.py) or the framework's (RevisionBetweenEditions, Outlier). The other keys are its parameters (ctx.params)."
       }
      },
      "allOf": [

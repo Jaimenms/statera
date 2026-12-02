@@ -1,0 +1,38 @@
+# Written by `statera headers` from the published files themselves. Do not edit by hand.
+# Each era is a run of consecutive periods whose files have exactly the same header.
+# The `to` of the last era is the last period read, not the end of the series.
+checked_on: '2026-12-02'
+files:
+- ../ftp/pub/qux/microdata/{yyyy}/QUX{yyyy}{mm}.{*}
+eras:
+- from: 2025-11
+  to: 2025-12
+  separator: ;
+  encoding: latin-1
+  line_terminator: "\r\n"
+  file: QUX202511.zip
+  inner_extension: .txt
+  sample: 202511;Q2025110001;35;São Paulo;ND;0001
+  columns:
+  - MONTH
+  - ID
+  - UF
+  - UF_NAME
+  - AMOUNT
+  - ITEMS
+- from: 2026-01
+  to: 2026-02
+  separator: ','
+  encoding: utf-8
+  line_terminator: "\n"
+  file: QUX202601.csv.gz
+  inner_extension: .csv
+  sample: 2026-01,Q2026010001,35,São Paulo,1058.68,11,2026-02-09
+  columns:
+  - period
+  - record_id
+  - uf_id
+  - uf_name
+  - value
+  - items
+  - received_at

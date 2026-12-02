@@ -1,6 +1,6 @@
 """Running the synthetic sources of the products (`statera synthetic`, `statera demo`; specification 05).
 
-Each product may stand in for its source systems with `SyntheticSource` classes in `3-build/synthetic.py`.
+Each product may stand in for its source systems with `SyntheticSource` classes in `synthetic.py`.
 They run in dependency order (the internal products a product reads come first), and a `fault` is given only
 to the sources that declare it. A repository with no such class may still declare the statera 0.5 hook
 `[demo] synthetic = "file.py:function"` in statera.toml (deprecated; accepted in 0.6).
@@ -60,7 +60,7 @@ def sources(project, product: str | None = None) -> list[tuple[object, type[Synt
         raise SyntheticError(str(error)) from error
     found = []
     for unit in units:
-        file = unit.phase(3) / "synthetic.py"
+        file = unit.folder / "synthetic.py"
         if not file.exists():
             continue
         classes = product_classes(unit)
@@ -107,14 +107,13 @@ def _legacy(project, product: str | None, fault: str | None, references: bool) -
     if not hook:
         where = f"product {product} has no" if product else "no product has"
         raise SyntheticError(
-            f"{where} synthetic sources: write SyntheticSource classes in <product>/3-build/synthetic.py "
-            "(statera.extend)"
+            f"{where} synthetic sources: write SyntheticSource classes in <product>/synthetic.py (statera.extend)"
         )
     import warnings
 
     warnings.warn(
         "[demo] synthetic in statera.toml is deprecated since statera 0.6: write SyntheticSource classes in "
-        "<product>/3-build/synthetic.py",
+        "<product>/synthetic.py",
         DeprecationWarning,
         stacklevel=3,
     )

@@ -1,0 +1,44 @@
+# ODCS v3.1 contract of the totals of the Qux series: one file with every reference month.
+apiVersion: v3.1.0
+kind: DataContract
+id: gold-qux-totals
+name: Qux — records and value of each reference month
+version: 0.1.0
+status: active
+domain: qux
+dataProduct: qux
+tags: [gold, qux, external-production]
+description:
+  purpose: Number of records and total value of each reference month, for the whole series.
+  usage: >
+    One file, rewritten at each release: `cat.table("tables.qux_totals")` reads it whole, without a period.
+  limitations: The file is replaced at each release; earlier versions are not kept. SYNTHETIC DATA.
+servers:
+  - server: ftp
+    type: custom
+    format: csv
+    location: ../ftp/pub/qux/series/qux-totals.csv
+    environment: prod
+schema:
+  - name: qux_totals
+    physicalName: tables.qux_totals
+    physicalType: table
+    logicalType: object
+    dataGranularityDescription: One row per reference month
+    properties:
+      - {name: period, logicalType: string, physicalType: VARCHAR, classification: broad, description: "Reference month, YYYY-MM."}
+      - {name: records, logicalType: integer, physicalType: INTEGER, classification: broad, description: Number of records.}
+      - {name: value, logicalType: number, physicalType: DECIMAL, classification: broad, description: Total value of the records.}
+team:
+  name: Qux Agency (the producer, observed from outside)
+  members:
+    - {username: "role:curation", role: owner}
+customProperties:
+  - {property: layer, value: gold}
+  - {property: urn, value: org.example.foo-bar.qux.gold.qux-totals}
+  - property: externalProduction
+    value: >
+      Made by the Qux Agency from its own records, with code and in an environment that are not public.
+  - property: classification
+    value: {sharing: broad, nature: aggregated, secrecy: none}
+contractCreatedTs: "2026-12-02T00:00:00Z"

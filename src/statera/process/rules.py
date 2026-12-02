@@ -1,6 +1,6 @@
 """Business rules with executable cases.
 
-Each rule lives in `<unit>/5-process/rules/<ID>-<slug>/` (in the aggregate internal product, if the
+Each rule lives in `<unit>/rules/<ID>-<slug>/` (in the aggregate internal product, if the
 rule applies to all consumers; in the dissemination product, if it defines that product's scope), with:
   - rule.md   : definition, normative source, implementation
   - cases.yaml : examples of input and expected output (schema: statera rule-cases.schema.json)
@@ -29,7 +29,7 @@ from statera.project import Project, Unit, current, read_yaml
 
 HEADER = generated.header(
     "statera rules sync",
-    "<unit>/5-process/rules/*/cases.yaml (one unit test per case of each rule)",
+    "<unit>/rules/*/cases.yaml (one unit test per case of each rule)",
 )
 
 
@@ -80,9 +80,9 @@ def _test_name(rule: Rule, case: dict) -> str:
 
 
 def python_model(project: Project, name: str) -> Path | None:
-    """The dbt Python model file with that name, if any (`<unit>/5-process/models/**/<name>.py`)."""
+    """The dbt Python model file with that name, if any (`<unit>/models/**/<name>.py`)."""
     for u in project.products():
-        if findings := sorted((u.phase(5) / "models").rglob(f"{name}.py")):
+        if findings := sorted((u.folder / "models").rglob(f"{name}.py")):
             return findings[0]
     return None
 

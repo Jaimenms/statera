@@ -53,7 +53,7 @@ def _context(ed: Edition, version: str, corrects: dict | None) -> dict:
 
 
 def step(ed: Edition) -> str:
-    """Generates the edition package in <product>/7-disseminate/data/<period>/."""
+    """Generates the edition package in <product>/data/editions/<period>/."""
     unit = ed.unit
     if registry.is_published(unit, ed.period) and not ed.force:
         raise EditionFailure(
@@ -64,11 +64,11 @@ def step(ed: Edition) -> str:
     try:
         for t in tables:
             apply_disclosure_control(t)
-        check_publication(tables, unit.read("1-specify/classification.yaml") or {})
+        check_publication(tables, unit.read("classification.yaml") or {})
     except ClassificationError as error:
         raise EditionFailure(str(error)) from error
 
-    folder = ed.data_folder(7)
+    folder = ed.data_folder("output")
     if folder.exists():
         shutil.rmtree(folder)  # package not yet recorded: it can be redone
     folder.mkdir(parents=True)
@@ -111,12 +111,12 @@ def step(ed: Edition) -> str:
 def publish(ed: Edition) -> str:
     """Records the approved edition (Data Package and evaluation) in the editions register."""
     unit = ed.unit
-    folder = ed.data_folder(7)
+    folder = ed.data_folder("output")
     datapackage = json.loads((folder / "datapackage.json").read_text(encoding="utf-8"))
     destination = registry.register(unit, datapackage)
     evaluations = registry.evaluations_folder(unit)
     evaluations.mkdir(parents=True, exist_ok=True)
-    for file in ed.data_folder(8).glob("evaluation.*"):
+    for file in ed.data_folder("evaluation").glob("evaluation.*"):
         shutil.copy2(file, evaluations / f"{ed.period}{file.suffix}")
     from statera import documentation  # local import: documentation depends on the register
 

@@ -1,13 +1,13 @@
 """Evaluation of each edition (GSBPM 8.1 Gather evaluation inputs, 8.2 Conduct evaluation).
 
-Indicators are DECLARED in `<product>/8-evaluate/indicators.yaml`; none requires product code.
+Indicators are DECLARED in `<product>/indicators.yaml`; none requires product code.
 Each one states how it is computed:
 
     calculation: {function: <name>, ...parameters}   generic function of this framework (`FUNCTIONS`)
     calculation: {sql: <query>}                      SQL in the engine, with {{ period }}, {{ cut_date }}
                                                      and {{ published('<port>') }} (the edition's published CSV)
 
-The result goes to `<product>/8-evaluate/data/<period>/evaluation.{json,md}` and, when the
+The result goes to `<product>/data/evaluation/<period>/evaluation.{json,md}` and, when the
 edition is published, to the editions register, next to the Data Package. The action plan (8.3)
 lives in indicators.yaml: it changes when the team decides on an action, not at every edition.
 """
@@ -35,7 +35,7 @@ OPEN_FORMATS = {"csv", "json", "md"}
 
 
 def indicators(unit: Unit) -> dict:
-    return unit.read("8-evaluate/indicators.yaml") or {"indicators": []}
+    return unit.read("indicators.yaml") or {"indicators": []}
 
 
 def _period_end(period: str) -> date:
@@ -49,7 +49,7 @@ def _process(unit: Unit) -> bpmn.Process | None:
 
 
 def _datapackage(ed: Edition) -> dict:
-    path = ed.data_folder(7) / "datapackage.json"
+    path = ed.data_folder("output") / "datapackage.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"resources": []}
 
 
@@ -59,7 +59,7 @@ def _datapackage(ed: Edition) -> dict:
 
 
 def dissemination_lag(ed: Edition, _: dict) -> float | None:
-    release_calendar = {e["period"]: e for e in ed.unit.read("1-specify/calendar.yaml")["editions"]}
+    release_calendar = {e["period"]: e for e in ed.unit.read("calendar.yaml")["editions"]}
     planned = release_calendar.get(ed.period, {}).get("release")
     return (date.fromisoformat(planned) - _period_end(ed.period)).days if planned else None
 
@@ -140,7 +140,8 @@ def render_sql(sql: str, period: str, cut_date: str, published: Callable[[str], 
 def _sql(ed: Edition, sql: str) -> float | None:
     def published(port: str) -> str:
         name = registry.series_config(ed.unit)["files_per_edition"]["tables"].format(port=port)
-        return f"read_csv_auto('{ed.data_folder(7) / name}')"
+        file = ed.data_folder("output") / name
+        return f"read_csv_auto('{file}')"
 
     con = duckdb.connect(str(ed.project.warehouse), read_only=True)
     try:
@@ -231,7 +232,7 @@ def _open_actions(unit: Unit) -> list[dict]:
 
 
 def evaluate(ed: Edition) -> Path:
-    """Computes the indicators, writes JSON and the report to <product>/8-evaluate/data/<period>/ and keeps
+    """Computes the indicators, writes JSON and the report to <product>/data/evaluation/<period>/ and keeps
     the alerts in the edition: a human task cannot approve it until someone acknowledges them."""
     results = compute(ed)
     alerts = [r for r in results if r["in_alert"]]
@@ -249,7 +250,7 @@ def evaluate(ed: Edition) -> Path:
         "actions": _open_actions(ed.unit),
         "synthetic": ed.project.synthetic,
     }
-    return _write(ed.data_folder(8), context)
+    return _write(ed.data_folder("evaluation"), context)
 
 
 def acknowledge(ed: Edition, note: str, by: str, task: str, simulated: bool = False) -> dict:
@@ -265,7 +266,7 @@ def acknowledge(ed: Edition, note: str, by: str, task: str, simulated: bool = Fa
         "simulated": simulated,
         "alerts": [a["id"] for a in ed.alerts],
     }
-    folder = ed.data_folder(8)
+    folder = ed.data_folder("evaluation")
     path = folder / "evaluation.json"
     if path.exists():
         context = json.loads(path.read_text(encoding="utf-8"))

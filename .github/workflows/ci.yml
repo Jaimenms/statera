@@ -53,3 +53,8 @@ jobs:
           uv run --locked statera query run uf-series --param uf=SP
           uv run --locked statera docs --page  # still written without dbt: it says the lineage was left out
           uv run --locked python -c "from statera.consume import catalog; print(catalog.open().edition('bar', '2026-01').table('by-uf').count().execute())"
+      - name: A product published by someone else is read from its files (the folder ftp/ stands in for the server)
+        run: |
+          uv run --locked statera files microdata.qux_records
+          uv run --locked statera observe --product qux
+          uv run --locked python -c "from statera.consume import catalog; cat = catalog.open(); assert cat.table('microdata.qux_records', periods=('2025-11', '2026-02')).count().execute() == 201; print(cat.table('tables.qux_totals').to_pandas()); print(cat.sheet('tables.qux_records_by_uf', period='2026-02'))"

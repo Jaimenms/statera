@@ -2,7 +2,7 @@
 
 So that a legacy `.sps` script runs inside the process without being rewritten:
 
-    # products/<p>/5-process/models/marts/<p>/<model>.py
+    # products/<p>/models/marts/<p>/<model>.py
     from pathlib import Path
     from statera.legacy import pspp
 

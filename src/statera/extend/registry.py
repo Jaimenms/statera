@@ -1,7 +1,7 @@
 """Finding the classes a process names: in the product first, then in the framework (specification 05).
 
-A product's classes live in fixed files only: `<phase>/tasks.py` (Task, Await), `6-analyse/checks.py`
-(Check) and `3-build/synthetic.py` (SyntheticSource). A class name is unique in its product; a product class
+A product's classes live in fixed files only: `tasks.py` (Task, Await), `checks/checks.py`
+(Check) and `synthetic.py` (SyntheticSource). A class name is unique in its product; a product class
 with the name of a framework class must subclass it.
 """
 
@@ -32,9 +32,8 @@ class ProductClasses:
 
 
 def product_files(unit) -> list[Path]:
-    files = sorted(unit.folder.glob("[1-8]-*/tasks.py"))
-    files += [f for f in (unit.phase(6) / "checks.py", unit.phase(3) / "synthetic.py") if f.exists()]
-    return files
+    files = (unit.folder / "tasks.py", unit.folder / "checks" / "checks.py", unit.folder / "synthetic.py")
+    return [f for f in files if f.exists()]
 
 
 _MODULES: dict[tuple[str, float], object] = {}

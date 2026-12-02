@@ -1,7 +1,7 @@
 """Roles, owners and CODEOWNERS generation.
 
 `governance/roles.yaml` lists the roles (with SIORG organizational unit and team on the git platform).
-`governance/shared-owners.yaml` and `<unit>/1-specify/owners.yaml` say
+`governance/shared-owners.yaml` and `<unit>/owners.yaml` say
 who answers for which paths. In the units' files, paths are relative to the unit folder; the
 framework prefixes them when generating `.github/CODEOWNERS`, which is the only output.
 """
@@ -39,7 +39,7 @@ def generate_codeowners(project: Project | None = None) -> str:
     mapping = roles(project)
     notice = generated.header(
         "statera codeowners",
-        "governance/shared-owners.yaml, governance/roles.yaml and <unit>/1-specify/owners.yaml",
+        "governance/shared-owners.yaml, governance/roles.yaml and <unit>/owners.yaml",
         note="Fictional teams (@org-example) in this demo." if project.synthetic else None,
     )
     lines = [*notice.rstrip("\n").split("\n"), ""]
@@ -109,7 +109,7 @@ def role_name(role: str, project: Project | None = None) -> str:
 def unit_owner(unit) -> dict:
     """The role that answers for a unit (`technical_owner` in its owners.yaml, else the curator), with its
     name and git team: who to notify when something the unit reads changes."""
-    path = unit.phase(1) / "owners.yaml"
+    path = unit.folder / "owners.yaml"
     data = read_yaml(path) if path.exists() else {}
     role = data.get("technical_owner") or data.get("curator")
     if not role:

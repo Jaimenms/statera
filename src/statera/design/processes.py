@@ -6,8 +6,8 @@ repository is a direct mirror of the specification: element types use the BPMN 2
 the standard is isolated in the `statera` block. The output is always standard BPMN 2.0 XML, with DI
 (coordinates), which opens in any tool.
 
-    <unit>/2-design/process.yaml  --statera bpmn-->         process.bpmn (generated, alongside)
-    <unit>/2-design/process.bpmn  --statera bpmn import-->  process.yaml
+    <unit>/process/process.yaml  --statera bpmn-->         process.bpmn (generated, alongside)
+    <unit>/process/process.bpmn  --statera bpmn import-->  process.yaml
     (cross-cutting processes: governance/processes/<name>.yaml)
 
 Flows leaving gateways carry `condition` (ok, failed, approved, rejected...), written to the
@@ -477,7 +477,7 @@ def outdated() -> list[Path]:
 
 def bpmn_without_source() -> list[Path]:
     project = current()
-    folders = {u.phase(2) for u in project.units} | {u.legacy_processes_folder for u in project.units}
+    folders = {u.folder / "process" for u in project.units}
     folders |= {project.governance / "processes"}
     return [
         b for folder in sorted(folders) for b in sorted(folder.glob("*.bpmn")) if not b.with_suffix(".yaml").exists()

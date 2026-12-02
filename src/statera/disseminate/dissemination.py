@@ -4,10 +4,10 @@ Everything is metadata-driven:
   - what to publish: the product's output ports (ODPS);
   - where to read from, description, limitations, schema and statistical disclosure control: ODCS contracts;
   - what may be published: approved classification (phase 6 gate);
-  - file names, license, main port: the series (7-disseminate/series.yaml);
+  - file names, license, main port: the series (series.yaml);
   - the summary text: the series' Jinja2 template, filled with the published tables.
 
-Outputs in `<product>/7-disseminate/data/<period>/`: one CSV per port, xlsx spreadsheet, summary,
+Outputs in `<product>/data/editions/<period>/`: one CSV per port, xlsx spreadsheet, summary,
 datapackage.json (Frictionless Data Package 2.0) and ckan.json (payload for a CKAN open data portal).
 """
 
@@ -234,7 +234,7 @@ def generate_summary(unit: Unit, model: str, tables: list[Table], context: dict)
         }
         for t in tables
     }
-    environment = _environment(unit.phase(7), context["edition"]["period"], unit.project.conventions["period_column"])
+    environment = _environment(unit.folder, context["edition"]["period"], unit.project.conventions["period_column"])
     return environment.get_template(model).render(
         tables={t.port: _records(t.data) for t in tables}, controls=controls, **context
     )
@@ -380,5 +380,5 @@ def to_ckan(datapackage: dict, product: dict, series_config: dict) -> dict:
 
 
 def curator(unit: Unit) -> str:
-    owners = unit.read("1-specify/owners.yaml") or {}
+    owners = unit.read("owners.yaml") or {}
     return governance.role_name(owners.get("curator", ""), unit.project)

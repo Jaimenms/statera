@@ -12,8 +12,8 @@ any class: the product files are imported (that defines the classes), and the on
   4. a gateway right after an automatic task tests a `condition` that is not among the class's `outcomes`;
   5. a declared input or output table has no contract, or an output's contract is not the product's own or
      is in a layer the product does not own (09: source -> bronze, aggregate -> silver, consumer -> gold);
-  6. a check listed by a gate has no entry in 6-analyse/controls.yaml, a control does not resolve to a Check,
-     or a product Check has no cases (6-analyse/check-cases/<Check>.yaml);
+  6. a check listed by a gate has no entry in controls.yaml, a control does not resolve to a Check,
+     or a product Check has no cases (checks/cases/<Check>.yaml);
   7. a `--fault` used in CI (.github/workflows of the repository root) is not declared by any synthetic source.
 
 `findings(project)` returns (ok, message) pairs; validation puts them in the "processes" group.
@@ -35,14 +35,14 @@ Finding = tuple[bool, str]
 
 FAULT = re.compile(r"--fault(?:=|\s+)(['\"]?)([\w.-]+)\1")
 HUMAN_TYPES = ("manual", "semi-automatic")
-KIND_FILES = {Task: "<phase>/tasks.py", Await: "<phase>/tasks.py"}
+KIND_FILES = {Task: "tasks.py", Await: "tasks.py"}
 
 
 def owned_layer(alignment: str) -> str | None:
     """The layer a product of this alignment writes (09): source -> bronze, aggregate -> silver, consumer -> gold."""
     from statera.validation import EXPECTED_LAYER
 
-    return next((layer for (a, _), layer in EXPECTED_LAYER.items() if a == alignment), None)
+    return EXPECTED_LAYER.get(alignment)
 
 
 def _contracts_by_table(project) -> dict[str, tuple[Path, dict]]:
@@ -204,13 +204,13 @@ def _tables(project, unit, cls: type, by_table: dict) -> list[Finding]:
 
 
 def _controls(unit) -> list[dict]:
-    return (unit.read("6-analyse/controls.yaml") or {}).get("controls") or []
+    return (unit.read("controls.yaml") or {}).get("controls") or []
 
 
 def _checks(project, unit, classes: dict[str, type]) -> list[Finding]:
     """Rule 6 (controls and cases): every control resolves to a Check; every product Check has cases."""
     out = []
-    rel = project.rel(unit.phase(6) / "controls.yaml")
+    rel = project.rel(unit.folder / "controls.yaml")
     for control in _controls(unit):
         try:
             registry.check_class(unit, control)
@@ -221,10 +221,10 @@ def _checks(project, unit, classes: dict[str, type]) -> list[Finding]:
                 (
                     False,
                     f"{rel}: {control.get('id')} {text} does not resolve to a Check (the product's "
-                    f"6-analyse/checks.py or the framework's)",
+                    f"checks/checks.py or the framework's)",
                 )
             )
-    folder = unit.phase(6) / "check-cases"
+    folder = unit.folder / "checks" / "cases"
     covered = set()
     for file in sorted(folder.glob("*.yaml")) if folder.is_dir() else []:
         try:
@@ -270,7 +270,7 @@ def _process(project, unit) -> tuple[list[Finding], set[type]]:
                     (
                         False,
                         f"{where} lists check {check_id}, which has no entry in "
-                        f"{project.rel(unit.phase(6) / 'controls.yaml')}",
+                        f"{project.rel(unit.folder / 'controls.yaml')}",
                     )
                 )
         named = _reference(e)

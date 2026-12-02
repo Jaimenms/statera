@@ -9,14 +9,14 @@ Each rule has a prose definition (`rule.md`) and **executable cases** (`cases.ya
 
 | Rule | Unit | dbt model | Cases |
 |---|---|---|---|
-| [BR-BAR-001 — Event reference month](../products/bar/5-process/rules/BR-BAR-001-event-month/rule.md) | bar | `bar_uf_monthly` | 1 |
-| [BR-BAR-002 — Change over the previous month](../products/bar/5-process/rules/BR-BAR-002-monthly-change/rule.md) | bar | `bar_uf_monthly_change` | 1 |
-| [BR-BAZ-001 — Mean value by UF (legacy SPSS script)](../products/baz/5-process/rules/BR-BAZ-001-legacy-mean-value/rule.md) | baz | `baz_uf_monthly` | 1 |
-| [BR-BAZ-002 — Median value by UF (legacy R script)](../products/baz/5-process/rules/BR-BAZ-002-legacy-median/rule.md) | baz | `baz_uf_monthly_median` | 1 |
+| [BR-BAR-001 — Event reference month](../products/bar/rules/BR-BAR-001-event-month/rule.md) | bar | `bar_uf_monthly` | 1 |
+| [BR-BAR-002 — Change over the previous month](../products/bar/rules/BR-BAR-002-monthly-change/rule.md) | bar | `bar_uf_monthly_change` | 1 |
+| [BR-BAZ-001 — Mean value by UF (legacy SPSS script)](../products/baz/rules/BR-BAZ-001-legacy-mean-value/rule.md) | baz | `baz_uf_monthly` | 1 |
+| [BR-BAZ-002 — Median value by UF (legacy R script)](../products/baz/rules/BR-BAZ-002-legacy-median/rule.md) | baz | `baz_uf_monthly_median` | 1 |
 
 ## BR-BAR-001 — Event reference month
 
-Implementation: `bar_uf_monthly` · [cases](../products/bar/5-process/rules/BR-BAR-001-event-month/cases.yaml)
+Implementation: `bar_uf_monthly` · [cases](../products/bar/rules/BR-BAR-001-event-month/cases.yaml)
 
 - **counts_in_event_month** — Two January records (one received in February) and one February record, in SP.
 
@@ -61,7 +61,7 @@ Implementation: `bar_uf_monthly` · [cases](../products/bar/5-process/rules/BR-B
 
 ## BR-BAR-002 — Change over the previous month
 
-Implementation: `bar_uf_monthly_change` · [cases](../products/bar/5-process/rules/BR-BAR-002-monthly-change/cases.yaml)
+Implementation: `bar_uf_monthly_change` · [cases](../products/bar/rules/BR-BAR-002-monthly-change/cases.yaml)
 
 - **change_and_empty_first_month** — SP goes from 50 to 60 records (+20%); the first reference month has no change.
 
@@ -98,7 +98,7 @@ Implementation: `bar_uf_monthly_change` · [cases](../products/bar/5-process/rul
 
 ## BR-BAZ-001 — Mean value by UF (legacy SPSS script)
 
-Implementation: `baz_uf_monthly` · [cases](../products/baz/5-process/rules/BR-BAZ-001-legacy-mean-value/cases.yaml)
+Implementation: `baz_uf_monthly` · [cases](../products/baz/rules/BR-BAZ-001-legacy-mean-value/cases.yaml)
 
 - **mean_by_uf_and_month** — Two SP records in January (10 and 30) give a mean of 20; one RJ record (5) gives 5.
 
@@ -136,7 +136,7 @@ Implementation: `baz_uf_monthly` · [cases](../products/baz/5-process/rules/BR-B
 
 ## BR-BAZ-002 — Median value by UF (legacy R script)
 
-Implementation: `baz_uf_monthly_median` · [cases](../products/baz/5-process/rules/BR-BAZ-002-legacy-median/cases.yaml)
+Implementation: `baz_uf_monthly_median` · [cases](../products/baz/rules/BR-BAZ-002-legacy-median/cases.yaml)
 
 - **median_odd_and_even** — Three SP records (10, 30, 20) give a median of 20; two RJ records (5, 8) give 6.5.
 

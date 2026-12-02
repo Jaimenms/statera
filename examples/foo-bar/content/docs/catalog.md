@@ -11,9 +11,10 @@ The catalog is organized by **theme, product, base, frequency and purpose**. The
 
 | Product | Kind | Level | Identifier | Domain | Reads the cuts of | Theme | Bases | Frequency | Purpose |
 |---|---|---|---|---|---|---|---|---|---|
-| [Bar — records and value by UF](../products/bar/1-specify/product.odps.yaml) | dissemination | 3 — controlled | `org.example.foo-bar.bar` | foo | foo | foo | foo-system | monthly | official-release |
-| [Baz — mean value and median by UF (legacy SPSS and R scripts)](../products/baz/1-specify/product.odps.yaml) | dissemination | 2 — reproducible | `org.example.foo-bar.baz` | foo | foo | foo | foo-system | monthly | official-release |
-| [Foo — Foo System records (extraction)](../products/foo/1-specify/product.odps.yaml) | internal · source | 3 — controlled | `org.example.foo-bar.foo` | foo | — |  |  | per cut |  |
+| [Bar — records and value by UF](../products/bar/product.odps.yaml) | dissemination | 3 — controlled | `org.example.foo-bar.bar` | foo | foo | foo | foo-system | monthly | official-release |
+| [Baz — mean value and median by UF (legacy SPSS and R scripts)](../products/baz/product.odps.yaml) | dissemination | 2 — reproducible | `org.example.foo-bar.baz` | foo | foo | foo | foo-system | monthly | official-release |
+| [Foo — Foo System records (extraction)](../products/foo/product.odps.yaml) | internal · source | 3 — controlled | `org.example.foo-bar.foo` | foo | — |  |  | per cut |  |
+| [Qux — records published by the Qux Agency](../products/qux/product.odps.yaml) | dissemination | 1 — catalogued | `org.example.foo-bar.qux` | qux | — | qux |  | monthly | official-release |
 
 ### Product mesh
 
@@ -22,24 +23,43 @@ flowchart LR
   p_bar(["Bar — records and value by UF<br/><small>dissemination</small>"])
   p_baz(["Baz — mean value and median by UF (legacy SPSS and R scripts)<br/><small>dissemination</small>"])
   p_foo[("Foo — Foo System records (extraction)<br/><small>internal · source</small>")]
+  p_qux(["Qux — records published by the Qux Agency<br/><small>dissemination</small>"])
   p_foo -->|cut| p_bar
   p_foo -->|cut| p_baz
   classDef internal fill:#ECEFF4,stroke:#4C566A
   classDef public fill:#FBF0C9,stroke:#9A7B0A
   class p_foo internal
-  class p_bar,p_baz public
+  class p_bar,p_baz,p_qux public
 ```
 
 ## How to access
 
 Where the public finds each dissemination product. **Distributions** are the files (in DCAT vocabulary): those of products with a series come out of the process with each edition and are recorded, with a hash, in the editions register; those of level 1 products are declared in the ODPS descriptor (`distributions`), because they are still produced outside the process.
 
-| Product | Distribution | Format | Updated | Latest edition | Origin |
-|---|---|---|---|---|---|
-| Bar — records and value by UF | [Spreadsheet (bar-2026-02.xlsx)](https://example.org/foo-bar/bar) | xlsx | monthly | [2026-02](../../publications/bar/2026-02.datapackage.json) | generated with each edition |
-| Bar — records and value by UF | [Tables (2 CSV files)](https://example.org/foo-bar/bar) | csv | monthly | [2026-02](../../publications/bar/2026-02.datapackage.json) | generated with each edition |
-| Baz — mean value and median by UF (legacy SPSS and R scripts) | [Spreadsheet (baz-YYYY-MM.xlsx)](https://example.org/foo-bar/baz) | xlsx | monthly |  | generated with each edition |
-| Baz — mean value and median by UF (legacy SPSS and R scripts) | [Tables (2 CSV files)](https://example.org/foo-bar/baz) | csv | monthly |  | generated with each edition |
+The **coverage** of a distribution produced outside the process is the declared rule (first period and frequency; an end only when the series is closed), not a list of what has been published: `statera observe` lists the channel and says where it disagrees with the rule.
+
+| Product | Distribution | Format | Channel | Coverage | Updated | Latest edition | Origin |
+|---|---|---|---|---|---|---|---|
+| Bar — records and value by UF | [Spreadsheet (bar-2026-02.xlsx)](https://example.org/foo-bar/bar) | xlsx |  |  | monthly | [2026-02](../../publications/bar/2026-02.datapackage.json) | generated with each edition |
+| Bar — records and value by UF | [Tables (2 CSV files)](https://example.org/foo-bar/bar) | csv |  |  | monthly | [2026-02](../../publications/bar/2026-02.datapackage.json) | generated with each edition |
+| Baz — mean value and median by UF (legacy SPSS and R scripts) | [Spreadsheet (baz-YYYY-MM.xlsx)](https://example.org/foo-bar/baz) | xlsx |  |  | monthly |  | generated with each edition |
+| Baz — mean value and median by UF (legacy SPSS and R scripts) | [Tables (2 CSV files)](https://example.org/foo-bar/baz) | csv |  |  | monthly |  | generated with each edition |
+| Qux — records published by the Qux Agency | [Microdata (one file per reference month)](../ftp/pub/qux/microdata/) | delimited text in a zip up to 2025-12; csv.gz from 2026-01 | ftp · open | 2025-11 to 2026-02 (closed), monthly | monthly |  | produced outside the process |
+| Qux — records published by the Qux Agency | [Tables of each release (a spreadsheet, one tab per table)](../ftp/pub/qux/tables/) | xlsx | ftp · open | 2026-01 to 2026-02 (closed), monthly | monthly |  | produced outside the process |
+| Qux — records published by the Qux Agency | [Totals of the whole series (one file)](../ftp/pub/qux/series/) | csv | ftp · open | 2025-11 to 2026-02 (closed), monthly | monthly; the same file is rewritten |  | produced outside the process |
+
+### What the catalog does not hold
+
+Every product has the same skeleton. What has no content says why: it **does not apply** to the product, or it exists at the producer and is **not accessible** to this repository (the process, the code, the layers before the published tables).
+
+| Product | What | State | Reason |
+|---|---|---|---|
+| Qux — records published by the Qux Agency | bronze | not accessible | The agency's source records, in its own systems. |
+| Qux — records published by the Qux Agency | silver | not accessible | Whatever the agency keeps between its sources and what it publishes; not described publicly. |
+| Qux — records published by the Qux Agency | build | not accessible | The agency's code, tests and production environment. |
+| Qux — records published by the Qux Agency | calendar | not accessible | The agency publishes no release calendar. |
+| Qux — records published by the Qux Agency | process | not accessible | The production process is internal to the agency. |
+| Qux — records published by the Qux Agency | controls | not accessible | The agency does not publish the checks it runs before a release. |
 
 ## Who may read the internal products
 
@@ -64,7 +84,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 | Asset | Unit | Purpose | Classification | Owner | Contract |
 |---|---|---|---|---|---|
-| `bronze.foo_records` | foo | Foo System records, one per request, stored once in the batch in which they were extracted. | restricted · personal · other | data-team | [bronze-foo-records](../products/foo/4-collect/contracts/foo_records.odcs.yaml) |
+| `bronze.foo_records` | foo | Foo System records, one per request, stored once in the batch in which they were extracted. | restricted · personal · other | data-team | [bronze-foo-records](../products/foo/contracts/foo_records.odcs.yaml) |
 
 ### Reference tables (ref)
 
@@ -76,16 +96,20 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 | Asset | Unit | Purpose | Classification | Owner | Contract |
 |---|---|---|---|---|---|
-| `gold.bar_uf_monthly` | bar | Records and value by UF and event reference month (BR-BAR-001). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly](../products/bar/5-process/contracts/bar_uf_monthly.odcs.yaml) |
-| `gold.bar_uf_monthly_change` | bar | Percentage change in records of each UF relative to the previous reference month (BR-BAR-002). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly-change](../products/bar/5-process/contracts/bar_uf_monthly_change.odcs.yaml) |
-| `gold.baz_uf_monthly` | baz | Mean value of records by UF and reference month (BR-BAZ-001), from the legacy SPSS script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly](../products/baz/5-process/contracts/baz_uf_monthly.odcs.yaml) |
-| `gold.baz_uf_monthly_median` | baz | Median value of records by UF and reference month (BR-BAZ-002), from the legacy R script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly-median](../products/baz/5-process/contracts/baz_uf_monthly_median.odcs.yaml) |
+| `gold.bar_uf_monthly` | bar | Records and value by UF and event reference month (BR-BAR-001). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly](../products/bar/contracts/bar_uf_monthly.odcs.yaml) |
+| `gold.bar_uf_monthly_change` | bar | Percentage change in records of each UF relative to the previous reference month (BR-BAR-002). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly-change](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml) |
+| `gold.baz_uf_monthly` | baz | Mean value of records by UF and reference month (BR-BAZ-001), from the legacy SPSS script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly](../products/baz/contracts/baz_uf_monthly.odcs.yaml) |
+| `gold.baz_uf_monthly_median` | baz | Median value of records by UF and reference month (BR-BAZ-002), from the legacy R script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly-median](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml) |
+| `microdata.qux_records` | qux | One row per record of the Qux Agency in the reference month, without identifying anyone. | broad · deidentified · none | curation | [gold-qux-records](../products/qux/contracts/qux_records.odcs.yaml) |
+| `tables.qux_records_by_uf` | qux | Records by UF and reference month. | broad · aggregated · none | curation | [gold-qux-records-by-uf](../products/qux/contracts/qux_records_by_uf.odcs.yaml) |
+| `tables.qux_totals` | qux | Number of records and total value of each reference month, for the whole series. | broad · aggregated · none | curation | [gold-qux-totals](../products/qux/contracts/qux_totals.odcs.yaml) |
+| `tables.qux_value_by_uf` | qux | Total value by UF and reference month. | broad · aggregated · none | curation | [gold-qux-value-by-uf](../products/qux/contracts/qux_value_by_uf.odcs.yaml) |
 
 ## Contract details
 
 ### Foo — records (bronze)
 
-`org.example.foo-bar.foo.bronze.foo-records` · `bronze-foo-records` · version 1.0.0 · [contract file](../products/foo/4-collect/contracts/foo_records.odcs.yaml)
+`org.example.foo-bar.foo.bronze.foo-records` · `bronze-foo-records` · version 1.0.0 · [contract file](../products/foo/contracts/foo_records.odcs.yaml)
 
 - **Classification:** restricted · personal · other
 - **Granularity:** One row per record, stored once, in the batch in which it was extracted
@@ -106,7 +130,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Bar — records and value by UF and reference month
 
-`org.example.foo-bar.bar.gold.bar-uf-monthly` · `gold-bar-uf-monthly` · version 1.0.0 · [contract file](../products/bar/5-process/contracts/bar_uf_monthly.odcs.yaml)
+`org.example.foo-bar.bar.gold.bar-uf-monthly` · `gold-bar-uf-monthly` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -127,7 +151,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Bar — month-over-month change in records by UF
 
-`org.example.foo-bar.bar.gold.bar-uf-monthly-change` · `gold-bar-uf-monthly-change` · version 1.0.0 · [contract file](../products/bar/5-process/contracts/bar_uf_monthly_change.odcs.yaml)
+`org.example.foo-bar.bar.gold.bar-uf-monthly-change` · `gold-bar-uf-monthly-change` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -147,7 +171,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Baz — mean value by UF and reference month
 
-`org.example.foo-bar.baz.gold.baz-uf-monthly` · `gold-baz-uf-monthly` · version 0.1.0 · [contract file](../products/baz/5-process/contracts/baz_uf_monthly.odcs.yaml)
+`org.example.foo-bar.baz.gold.baz-uf-monthly` · `gold-baz-uf-monthly` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -166,7 +190,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Baz — median value by UF and reference month
 
-`org.example.foo-bar.baz.gold.baz-uf-monthly-median` · `gold-baz-uf-monthly-median` · version 0.1.0 · [contract file](../products/baz/5-process/contracts/baz_uf_monthly_median.odcs.yaml)
+`org.example.foo-bar.baz.gold.baz-uf-monthly-median` · `gold-baz-uf-monthly-median` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -181,6 +205,74 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 **Quality rules:**
 - `rows_present`: rowCount
+
+### Qux — microdata, one row per record
+
+`org.example.foo-bar.qux.gold.qux-records` · `gold-qux-records` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records.odcs.yaml)
+
+- **Classification:** broad · deidentified · none
+- **Granularity:** One row per record in the reference month
+- **Limitations:** (1) The reference month is written 202511 up to 2025-12 and 2026-01 from then on: the column comes as published. (2) A value not disclosed is "ND" up to 2025-12 and an empty field from 2026-01; both are read as missing. (3) The date the record was received only exists from 2026-01. SYNTHETIC DATA.
+- **Read with:** `cat.table("microdata.qux_records", period="2026-02")` (fetched from the channel, the contract's columns)
+- **File format, 2025-11 to 2025-12:** text in a zip, 6 columns. The zip also carries a README.txt, which is not the table.. Read as: delimited by ";" · latin-1 · lines end in CRLF · decimal mark "," · thousands mark "." · no value: "ND" · inside a zip (the file inside: QUX_*.txt)
+- **File format, since 2026-01:** csv, 7 columns. Read as: delimited by "," · utf-8 · lines end in LF · decimal mark "." · inside a gz
+
+| Column | Type | Required | Sharing | Personal data | Description | In the published files |
+|---|---|---|---|---|---|---|
+| `period` | string |  | broad |  | Reference month, as published (202511 up to 2025-12, 2026-01 from then on). | 2025-11 to 2025-12 as "MONTH"; since 2026-01 |
+| `record_id` | string |  | broad |  | Identifier of the record, unique in the series. | 2025-11 to 2025-12 as "ID"; since 2026-01 |
+| `uf_id` | integer |  | broad |  | Code of the UF (the same as in the reference table uf). | 2025-11 to 2025-12 as "UF"; since 2026-01 |
+| `uf_name` | string |  | broad |  | Name of the UF. | 2025-11 to 2025-12 as "UF_NAME"; since 2026-01 |
+| `value` | number |  | broad |  | Value of the record; missing when the agency does not disclose it. | 2025-11 to 2025-12 as "AMOUNT"; since 2026-01 |
+| `items` | integer |  | broad |  | Number of items of the record. | 2025-11 to 2025-12 as "ITEMS"; since 2026-01 |
+| `received_at` | date |  | broad |  | Date the agency received the record. | since 2026-01 |
+
+### Qux — Records by UF and reference month (Table 1)
+
+`org.example.foo-bar.qux.gold.qux-records-by-uf` · `gold-qux-records-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records_by_uf.odcs.yaml)
+
+- **Classification:** broad · aggregated · none
+- **Granularity:** One row per period, uf
+- **Limitations:** A presentation table: in the spreadsheet it is the tab "Table 1", with one row per UF and one column per reference month since 2025-11. This contract describes the logical table (one row per combination of the dimensions), not the cells of the tab. SYNTHETIC DATA.
+- **Read with:** `cat.sheet("tables.qux_records_by_uf", period="2026-02")` (the tab as published)
+- **In the spreadsheet:** tab "Table 1", one row per UF and one column per reference month since 2025-11 (the contract is the logical table)
+
+| Column | Type | Required | Sharing | Personal data | Description |
+|---|---|---|---|---|---|
+| `period` | string | yes | broad |  | Reference month, YYYY-MM. In the spreadsheet, the header of each column. |
+| `uf` | string | yes | broad |  | UF, by its name; the spreadsheet also has a Total row. |
+| `records` | integer |  | broad |  | Number of records of the reference month. |
+
+### Qux — records and value of each reference month
+
+`org.example.foo-bar.qux.gold.qux-totals` · `gold-qux-totals` · version 0.1.0 · [contract file](../products/qux/contracts/qux_totals.odcs.yaml)
+
+- **Classification:** broad · aggregated · none
+- **Granularity:** One row per reference month
+- **Limitations:** The file is replaced at each release; earlier versions are not kept. SYNTHETIC DATA.
+- **Read with:** `cat.table("tables.qux_totals")` (fetched from the channel, the contract's columns)
+
+| Column | Type | Required | Sharing | Personal data | Description |
+|---|---|---|---|---|---|
+| `period` | string |  | broad |  | Reference month, YYYY-MM. |
+| `records` | integer |  | broad |  | Number of records. |
+| `value` | number |  | broad |  | Total value of the records. |
+
+### Qux — Total value by UF and reference month (Table 2)
+
+`org.example.foo-bar.qux.gold.qux-value-by-uf` · `gold-qux-value-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_value_by_uf.odcs.yaml)
+
+- **Classification:** broad · aggregated · none
+- **Granularity:** One row per period, uf
+- **Limitations:** A presentation table: in the spreadsheet it is the tab "Table 2", with one row per UF and one column per reference month since 2025-11. This contract describes the logical table (one row per combination of the dimensions), not the cells of the tab. SYNTHETIC DATA. Records whose value is not disclosed in the microdata count as zero here.
+- **Read with:** `cat.sheet("tables.qux_value_by_uf", period="2026-02")` (the tab as published)
+- **In the spreadsheet:** tab "Table 2", one row per UF and one column per reference month since 2025-11 (the contract is the logical table)
+
+| Column | Type | Required | Sharing | Personal data | Description |
+|---|---|---|---|---|---|
+| `period` | string | yes | broad |  | Reference month, YYYY-MM. In the spreadsheet, the header of each column. |
+| `uf` | string | yes | broad |  | UF, by its name; the spreadsheet also has a Total row. |
+| `value` | number |  | broad |  | Total value of the records of the reference month, with two decimals. |
 
 ### Federative Units
 

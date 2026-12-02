@@ -1,8 +1,8 @@
 # 06 — Controls, indicators and series
 
-## Controls (`6-analyse/controls.yaml`)
+## Controls (`controls.yaml`)
 
-The identity controls of the current edition are dbt SQL tests (`6-analyse/dbt-tests/`).
+The identity controls of the current edition are dbt SQL tests (`checks/dbt-tests/`).
 Those that compare with the previous edition or with the history are declared (`controls`, each with
 `id`, `name`, `type` and the type's parameters); the **type** belongs to the framework:
 
@@ -14,7 +14,7 @@ Those that compare with the previous edition or with the history are declared (`
 The revisions table of the first revision control goes into the summary and into the revision
 indicator.
 
-## Indicators (`8-evaluate/indicators.yaml`)
+## Indicators (`indicators.yaml`)
 
 Each indicator declares a `calculation`, with no product code:
 
@@ -57,7 +57,7 @@ indicator in alert:
   alert: {operator: "<", value: 100, blocking: true}  # the edition does not go on
 ```
 
-## Series (`7-disseminate/series.yaml`)
+## Series (`series.yaml`)
 
 They describe what **every** edition publishes: file names (`files_per_edition`, with `{port}` and
 `{period}`), `license`, destination on the open data portal (`open_data_portal`, e.g. a CKAN instance), `main_resource` (the

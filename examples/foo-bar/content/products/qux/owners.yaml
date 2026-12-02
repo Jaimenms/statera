@@ -1,0 +1,10 @@
+# Who answers for the CATALOG of this product here. The product belongs to the Qux Agency; this repository
+# only keeps its description.
+scope: product
+unit: qux
+curator: curation
+technical_owner: curation
+required_reviewers: [curation]
+data_protection_officer: dpo
+paths:
+  - {pattern: /, roles: [curation]}

@@ -3,7 +3,7 @@
 Same structure as PSPP (`statera.legacy.pspp`), so that a legacy `.R` script runs inside the
 process without being rewritten:
 
-    # products/<p>/5-process/models/marts/<p>/<model>.py
+    # products/<p>/models/marts/<p>/<model>.py
     from pathlib import Path
     from statera.legacy import r
 

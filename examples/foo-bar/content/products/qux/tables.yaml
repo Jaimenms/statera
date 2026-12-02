@@ -1,0 +1,45 @@
+# The tables of the spreadsheet of each Qux release, described by hand after opening the spreadsheet.
+# `statera sync` writes from here one contract per table, its output port and its approval.
+name: Qux
+prefix: qux
+created: "2026-12-02T00:00:00Z"
+checked: Checked against qux-tables-2026-02.xlsx
+spreadsheet:
+  url: ../ftp/pub/qux/tables/
+  file: qux-tables-YYYY-MM.xlsx, one per release
+  channel: ftp
+external_production: >
+  Made by the Qux Agency from its own records, with code and in an environment that are not public.
+classification: {sharing: broad, nature: aggregated, secrecy: none}
+legal_basis: Aggregated table published by the agency itself
+physical_schema: tables
+tags: [presentation-table, external-production]
+usage: 'Tab "{tab}" of the spreadsheet of each release. {checked}.'
+limitations: >
+  A presentation table: in the spreadsheet it is the tab "{tab}", with {shape}. This contract describes the
+  logical table (one row per combination of the dimensions), not the cells of the tab. SYNTHETIC DATA.
+grain: One row per {dimensions}
+team:
+  name: Qux Agency (the producer, observed from outside)
+  members:
+    - {username: "role:curation", role: owner}
+dimensions:
+  period: {description: "Reference month, YYYY-MM. In the spreadsheet, the header of each column."}
+  uf: {description: "UF, by its name; the spreadsheet also has a Total row."}
+measures:
+  records: {description: Number of records of the reference month., type: integer}
+  value: {description: "Total value of the records of the reference month, with two decimals.", type: number}
+tables:
+  - tab: Table 1
+    id: records-by-uf
+    title: Records by UF and reference month
+    shape: one row per UF and one column per reference month since 2025-11
+    dimensions: [period, uf]
+    measures: [records]
+  - tab: Table 2
+    id: value-by-uf
+    title: Total value by UF and reference month
+    shape: one row per UF and one column per reference month since 2025-11
+    dimensions: [period, uf]
+    measures: [value]
+    notes: Records whose value is not disclosed in the microdata count as zero here.

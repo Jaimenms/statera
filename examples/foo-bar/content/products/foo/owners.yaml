@@ -1,0 +1,9 @@
+scope: product
+unit: foo
+curator: curation
+technical_owner: data-team
+required_reviewers: [data-team]
+data_protection_officer: dpo
+paths:
+  - {pattern: /, roles: [data-team]}
+  - {pattern: /classification.yaml, roles: [dpo]}
