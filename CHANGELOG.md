@@ -9,6 +9,23 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.12.1] - 2026-12-02
+
+### Fixed
+
+- **Statera is installed by https.** Its repository is public, and the addresses in the README, in the
+  messages of the commands and in a new repository's `pyproject.toml` were `ssh://`, which asks for a
+  GitHub key even to read. A repository created by `statera init` also got a CI that failed before
+  installing anything, asking for a `STATERA_SSH_KEY` secret. The default source is now
+  `https://github.com/Jaimenms/statera.git`; the CI of a new repository has the ssh step only when
+  `--statera-source` is an ssh address (a private fork).
+
+### Upgrading
+
+Optional. In `pyproject.toml`, `[tool.uv.sources]`, replace `ssh://git@github.com/Jaimenms/statera.git` by
+`https://github.com/Jaimenms/statera.git`, and remove the `webfactory/ssh-agent` step from
+`.github/workflows/ci.yml`.
+
 ## [0.12.0] - 2026-12-02
 
 The folders of a product are named after what they hold. The GSBPM phases stay where the work is

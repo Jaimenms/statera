@@ -1072,7 +1072,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--namespace", dest="namespace", help="namespace, e.g. org.example")
     s.add_argument("--acronym", dest="acronym", help="short acronym (default: the name)")
     s.add_argument(
-        "--statera-source", dest="source", default="ssh://git@github.com/Jaimenms/statera.git",
+        "--statera-source", dest="source", default="https://github.com/Jaimenms/statera.git",
         help="git repository from which pyproject.toml installs Statera",
     )  # fmt: skip
     s.add_argument("--statera-version", dest="version", help="version (tag v<version>); default: the installed one")
@@ -1156,14 +1156,14 @@ MISSING_COPILOT = (
     "`{module}` is not installed: `statera copilot` is optional (extra `copilot`). In a data repository, declare "
     'copilot = ["statera[copilot]"] in [dependency-groups] of pyproject.toml and run `statera copilot` again '
     "(with uv alone: `uv run --group copilot statera copilot`). "
-    'Outside one: uv tool install --force "statera[copilot] @ git+ssh://git@github.com/Jaimenms/statera.git". '
+    'Outside one: uv tool install --force "statera[copilot] @ git+https://github.com/Jaimenms/statera.git". '
     "The model runs on this computer, through Ollama (https://ollama.com); nothing is sent anywhere else."
 )
 MISSING_PRODUCTION = (
     "`{module}` is not installed: this command needs the production tools (extra `produce`). In a data "
     'repository, declare produce = ["statera[produce]"] in [dependency-groups] of pyproject.toml and run the '
     "command through `statera` (or `uv sync --all-groups`). For `statera init`, install the global command with "
-    'them: uv tool install --force "statera[produce] @ git+ssh://git@github.com/Jaimenms/statera.git"'
+    'them: uv tool install --force "statera[produce] @ git+https://github.com/Jaimenms/statera.git"'
 )
 
 

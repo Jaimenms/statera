@@ -18,7 +18,7 @@ acronym:
   default: "{{ name }}"
 statera_git:
   type: str
-  default: ssh://git@github.com/Jaimenms/statera.git
+  default: https://github.com/Jaimenms/statera.git
 statera_version:
   type: str
-  default: "0.12.0"
+  default: "0.12.1"

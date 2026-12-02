@@ -98,7 +98,7 @@ def _versions(root: Path | None) -> list[Check]:
                 INFO,
                 "global statera",
                 "not installed (optional: `uv run statera ...` also works)",
-                "uv tool install git+ssh://git@github.com/Jaimenms/statera.git",
+                "uv tool install git+https://github.com/Jaimenms/statera.git",
             )
         )
     return checks
@@ -370,7 +370,7 @@ def _copilot(root: Path | None) -> list[Check]:
         how = (
             'add copilot = ["statera[copilot]"] to [dependency-groups] in pyproject.toml'
             if root
-            else 'uv tool install --force "statera[copilot] @ git+ssh://git@github.com/Jaimenms/statera.git"'
+            else 'uv tool install --force "statera[copilot] @ git+https://github.com/Jaimenms/statera.git"'
         )
         return [Check(INFO, "copilot", "not enabled (optional: questions in plain language, local model)", how)]
     try:

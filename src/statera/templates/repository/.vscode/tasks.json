@@ -3,7 +3,7 @@
   // `uv run statera …`, which uses the Statera version this repository pins, on Windows, Linux and Mac.
   // The production tasks add `--all-groups` (dbt and the legacy-code readers); doctor needs none of them.
   // The same commands work in any terminal as `statera …` once Statera is installed globally
-  // (uv tool install git+ssh://git@github.com/Jaimenms/statera.git).
+  // (uv tool install git+https://github.com/Jaimenms/statera.git).
   "version": "2.0.0",
   "options": {"cwd": "${workspaceFolder}"},
   "presentation": {"reveal": "always", "panel": "dedicated", "clear": true},

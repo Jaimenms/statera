@@ -236,7 +236,7 @@ What that buys:
 
 ## Installing
 
-Requires [uv](https://docs.astral.sh/uv/) and read access to this repository. Works the same on Windows,
+Requires [uv](https://docs.astral.sh/uv/). Works the same on Windows,
 Linux and Mac. What you install depends on what you do:
 
 | You… | Install | Gets you |
@@ -257,8 +257,8 @@ The global command (optional) is installed once per computer; the data team, who
 installs it with the production tools:
 
 ```bash
-uv tool install git+ssh://git@github.com/Jaimenms/statera.git                              # to read
-uv tool install "statera[produce] @ git+ssh://git@github.com/Jaimenms/statera.git"         # to produce
+uv tool install git+https://github.com/Jaimenms/statera.git                              # to read
+uv tool install "statera[produce] @ git+https://github.com/Jaimenms/statera.git"         # to produce
 uv tool upgrade statera                                                                     # later, rarely needed
 ```
 

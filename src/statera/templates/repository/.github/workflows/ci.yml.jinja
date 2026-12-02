@@ -1,6 +1,10 @@
 # Continuous integration of the data repository: validates and tests on every pull request.
-# Statera comes from a git repository (pyproject.toml). If it is private, create a read-only deploy
-# key on it and store the private key in the STATERA_SSH_KEY secret.
+{% if statera_git.startswith('ssh') -%}
+# Statera comes from a git repository read by ssh (pyproject.toml): create a read-only deploy key on it
+# and store the private key in the STATERA_SSH_KEY secret.
+{% else -%}
+# Statera comes from its public git repository, by https (pyproject.toml): no key and no secret.
+{% endif -%}
 name: ci
 
 on:
@@ -19,8 +23,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+{%- if statera_git.startswith('ssh') %}
       - uses: webfactory/ssh-agent@v0.9.0
         with: {ssh-private-key: "${{ '${{' }} secrets.STATERA_SSH_KEY {{ '}}' }}"}
+{%- endif %}
       - uses: astral-sh/setup-uv@v6
       - name: GNU PSPP and R (legacy code called by Python models)
         run: sudo apt-get update -q && sudo apt-get install -y -q pspp r-base-core

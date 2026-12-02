@@ -55,3 +55,18 @@ def test_init_refuses_folder_with_content(tmp_path: Path):
     (tmp_path / "x" / "something.txt").write_text("")
     assert cli.main(["init", str(tmp_path / "x"), "--no-git"]) == 1
     assert os.listdir(tmp_path / "x") == ["something.txt"]
+
+
+def test_statera_comes_by_https_and_ci_asks_for_a_key_only_for_an_ssh_source(new_repo: Path, tmp_path: Path):
+    source = tomllib.loads((new_repo / "pyproject.toml").read_text())["tool"]["uv"]["sources"]["statera"]
+    assert source["git"].startswith("https://")  # the repository is public: reading it needs no key
+    ci = (new_repo / ".github/workflows/ci.yml").read_text()
+    assert "ssh-agent" not in ci and "STATERA_SSH_KEY" not in ci
+
+    private = tmp_path / "from-a-private-fork"
+    assert cli.main([
+        "init", str(private), "--organization", "Example", "--namespace", "org.example", "--no-git",
+        "--statera-source", "ssh://git@example.org/acme/statera.git",
+    ]) == 0  # fmt: skip
+    ci = (private / ".github/workflows/ci.yml").read_text()
+    assert "webfactory/ssh-agent" in ci and "secrets.STATERA_SSH_KEY" in ci
