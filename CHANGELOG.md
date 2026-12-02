@@ -9,7 +9,7 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
-## [0.12.0] - unreleased
+## [0.12.0] - 2026-12-02
 
 The folders of a product are named after what they hold. The GSBPM phases stay where the work is
 described (the sub-process of every step and check, and a table in the specification), and no longer
