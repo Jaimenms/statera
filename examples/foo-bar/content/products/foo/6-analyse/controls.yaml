@@ -1,3 +1,0 @@
-# Product skeleton (specification 01): this file exists in every product, with content or
-# with `not_applicable: <reason>`.
-not_applicable: "load quality is covered by the quality rules in the bronze contract, checked before each cut is released"

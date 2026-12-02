@@ -78,11 +78,20 @@ def _level1(u: Unit, ctx: dict) -> list[str]:
 
 
 def _missing(u: Unit, relative: str, label: str) -> list[str]:
-    """Pending item for a skeleton file: missing, or present but declaring that it does not apply."""
+    """Pending item for a phase file: missing (with the reason, when the descriptor's `notAccessible`
+    gives one), or present but declaring that it does not apply."""
     if u.has(relative):
         return []
-    if (reason := u.not_applicable(relative)) is not None:
-        return [f"{relative} declares it does not apply ({reason}); the level requires {label}"]
+    if (found := u.absence(relative)) is not None:
+        kind, reason = found[0], " ".join(found[1].split())
+        says = "declares it does not apply" if kind == "not_applicable" else "is not accessible to this repository"
+        return [f"{relative} {says} ({reason}); the level requires {label}"]
+    from statera.project import SKELETON
+
+    declared = contracts.custom_property_of(ports.odps(u), "notAccessible", {}) or {}
+    if isinstance(declared, dict) and (reason := declared.get(SKELETON.get(relative))):
+        reason = " ".join(str(reason).split())
+        return [f"{relative} is not accessible to this repository ({reason}); the level requires {label}"]
     return [f"missing {relative} ({label})"]
 
 
@@ -113,6 +122,11 @@ def _consumer2(u: Unit, ctx: dict) -> list[str]:
             pend.append(f"output {p['name']}: not built by a dbt model in the repository")
     if not any(c.meta.get("product") == u.name for c in ctx["queries"]):
         pend.append("no recurring query catalogued for the product")
+    from statera import access
+
+    pend += [
+        f"visualization '{t}' does not declare what it reads (reads: undeclared)" for t in access.undeclared_reads(u)
+    ]
     return pend
 
 

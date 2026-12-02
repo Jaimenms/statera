@@ -6,10 +6,17 @@ The data product is the DATA (output ports with a contract). What the public ope
     * product with a series: derived from `7-disseminate/series.yaml` and from the editions register
       (spreadsheet, tables, metadata of the latest published edition), with the page and the dataset on dados.gov.br;
     * product still produced outside the process (level 1): declared in the ODPS descriptor, under
-      `customProperties.distributions`;
+      `customProperties.distributions`, each optionally with its `channel` (portal, ftp…), its `access`
+      (open, registration, agreement), where each period's files are (`files`) and the rule of its
+      temporal `coverage` (statera.coverage);
 - **visualizations**: consumers declared as dbt `exposures`, with `meta.visualization`:
     * `dashboard`: BI dashboard (Power BI, Superset, Metabase…);
-    * `chart`: static charts (PNG, SVG) published on the portal.
+    * `chart`: static charts (PNG, SVG) published on the portal;
+    * `application`: a query application the public fills in (a tabulator, a form that returns a table).
+  A product with no dbt models (level 1) declares them in the ODPS descriptor, under
+  `customProperties.visualizations`; how such a visualization reads the data may still be `undeclared`.
+- **gaps**: what exists at the producer and this repository cannot see (`customProperties.notAccessible`
+  and the skeleton files that declare `not_accessible`), with the reason.
 
 A public visualization (`sharing: broad`) reads the PUBLISHED EDITION, so it shows the same number
 as the spreadsheet. A static chart declares, for each image, the alternative text and the output
@@ -25,9 +32,21 @@ from statera import contracts, ports
 from statera.project import Project, Unit
 
 READS = ("published-edition", "cut-date", "current")
-VISUALIZATIONS = ("dashboard", "chart")
+UNDECLARED = "undeclared"  # a declared visualization (level 1) whose producer does not say what it reads
+VISUALIZATIONS = ("dashboard", "chart", "application")
 DISTRIBUTION_FIELDS = ("title", "format", "url", "updated")
 VISUALIZATION_FIELDS = ("product", "tool", "reads", "updated", "sharing")
+DECLARED_VISUALIZATION_FIELDS = ("title", "visualization", "url", "tool", "reads", "updated")
+# Where a distribution is published (dcat:accessService, in plain words) and what it takes to get it
+# (dcterms:accessRights): free, a registration with a password, or a signed agreement.
+CHANNELS = ("portal", "ftp", "file-share", "open-data-portal", "api", "on-request")
+ACCESS = ("open", "registration", "agreement")
+# What a repository that only observes a producer may declare it cannot see, besides the skeleton files
+NOT_ACCESSIBLE = ("bronze", "silver", "gold", "build")
+# who reads a published channel from outside: a library that downloads it, another organization's
+# pipeline that republishes it, an application built on it, a recurring publication that cites it
+CONSUMERS = ("library", "pipeline", "application", "publication")
+KNOWN_CONSUMER_FIELDS = ("title", "consumer", "url", "distributions")
 
 
 @dataclass
@@ -40,6 +59,10 @@ class Distribution:
     edition: str | None = None  # reference month of the latest published edition
     registry: Path | None = None  # Data Package of the latest edition, in the register
     ports: tuple[str, ...] = ()
+    id: str = ""
+    channel: str = ""
+    access: str = ""
+    coverage: str = ""  # the declared rule, in one line (statera.coverage); nothing that ages
 
 
 # ---------------------------------------------------------------------------
@@ -73,22 +96,136 @@ def distributions(unit: Unit) -> list[Distribution]:
             title = f"Open data portal (CKAN): dataset `{gov['dataset']}` ({gov['organization']})"
             output.append(Distribution(title, "CKAN", None, s["frequency"], "series", latest, path,
                                       port_names))  # fmt: skip
+    from statera import coverage
+
     for d in declared_distributions(unit):
+        cov = coverage.of(d, unit)
         output.append(Distribution(d.get("title", ""), d.get("format", ""), d.get("url"), d.get("updated", ""),
-                                  "declared", ports=tuple(d.get("ports", []))))  # fmt: skip
+                                  "declared", ports=tuple(d.get("ports", [])), id=d.get("id", ""),
+                                  channel=d.get("channel", ""), access=d.get("access", ""),
+                                  coverage=cov.text() if cov else ""))  # fmt: skip
     return output
 
 
 def distribution_problems(unit: Unit) -> list[str]:
 
+    from statera import coverage
+
     problems = []
     port_names = {p["name"] for p in ports.output_ports(unit)}
+    ids = [d.get("id") for d in declared_distributions(unit) if d.get("id")]
+    problems += [f"distribution id '{i}' is repeated" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for i, d in enumerate(declared_distributions(unit), 1):
-        label = d.get("title") or f"distribution {i}"
+        label = d.get("id") or d.get("title") or f"distribution {i}"
         problems += [f"{label}: missing '{c}'" for c in DISTRIBUTION_FIELDS if not d.get(c)]
         problems += [f"{label}: port '{p}' does not exist" for p in d.get("ports", []) if p not in port_names]
-    if not unit.internal and not unit.has("7-disseminate/series.yaml") and not declared_distributions(unit):
-        problems.append("dissemination product with no means of access: series.yaml or customProperties.distributions")
+        if d.get("channel") and d["channel"] not in CHANNELS:
+            problems.append(f"{label}: channel '{d['channel']}' should be one of {list(CHANNELS)}")
+        if d.get("access") and d["access"] not in ACCESS:
+            problems.append(f"{label}: access '{d['access']}' should be one of {list(ACCESS)}")
+        problems += [f"{label}: {p}" for p in coverage.declaration_problems(d, unit)]
+    declared = declared_distributions(unit) or contracts.custom_property_of(unit.odps, "visualizations", [])
+    if not unit.internal and not unit.has("7-disseminate/series.yaml") and not declared:
+        problems.append(
+            "dissemination product with no means of access: series.yaml, customProperties.distributions or, "
+            "for a product that is only a dashboard, customProperties.visualizations"
+        )
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Declared visualizations and gaps (products with no dbt models)
+# ---------------------------------------------------------------------------
+
+
+def declared_visualizations(unit: Unit) -> list[dict]:
+    """Dashboards, charts and query applications of a product with no dbt models, declared in the ODPS
+    descriptor (`customProperties.visualizations`): they cannot be dbt exposures, which hang on models."""
+    return contracts.custom_property_of(unit.odps, "visualizations", []) or []
+
+
+def declared_visualization_problems(unit: Unit) -> list[str]:
+    from statera import coverage
+
+    problems = []
+    port_names = {p["name"] for p in ports.output_ports(unit)}
+    for i, v in enumerate(declared_visualizations(unit), 1):
+        label = v.get("title") or f"visualization {i}"
+        problems += [f"{label}: missing '{c}'" for c in DECLARED_VISUALIZATION_FIELDS if not v.get(c)]
+        if v.get("visualization") and v["visualization"] not in VISUALIZATIONS:
+            problems.append(f"{label}: visualization '{v['visualization']}' should be one of {list(VISUALIZATIONS)}")
+        if v.get("reads") and v["reads"] not in (*READS, UNDECLARED):
+            problems.append(f"{label}: reads '{v['reads']}' should be one of {[*READS, UNDECLARED]}")
+        if v.get("access") and v["access"] not in ACCESS:
+            problems.append(f"{label}: access '{v['access']}' should be one of {list(ACCESS)}")
+        problems += [f"{label}: port '{p}' does not exist" for p in v.get("ports", []) if p not in port_names]
+        problems += [f"{label}: {p}" for p in coverage.declaration_problems(v, unit) if not p.startswith("files")]
+    return problems
+
+
+def undeclared_reads(unit: Unit) -> list[str]:
+    """Declared visualizations that do not say what they read: a number seen in them cannot be reproduced."""
+    return [v.get("title", "") for v in declared_visualizations(unit) if v.get("reads") == UNDECLARED]
+
+
+def known_consumers(unit: Unit) -> list[dict]:
+    """Who is known to read the product's published channels from outside the process (a library, another
+    organization's pipeline, an application, a publication), declared in the ODPS descriptor
+    (`customProperties.knownConsumers`). They read a distribution, not a table, so they cannot be dbt
+    exposures; and the list is never complete: what is public has readers nobody knows."""
+    return contracts.custom_property_of(unit.odps, "knownConsumers", []) or []
+
+
+def known_consumer_problems(unit: Unit) -> list[str]:
+    declared = known_consumers(unit)
+    if not isinstance(declared, list):
+        return ["knownConsumers: should be a list"]
+    problems = []
+    ids = {d.get("id") for d in declared_distributions(unit) if d.get("id")}
+    for i, c in enumerate(declared, 1):
+        label = c.get("title") or f"known consumer {i}"
+        problems += [f"{label}: missing '{f}'" for f in KNOWN_CONSUMER_FIELDS if not c.get(f)]
+        if c.get("consumer") and c["consumer"] not in CONSUMERS:
+            problems.append(f"{label}: consumer '{c['consumer']}' should be one of {list(CONSUMERS)}")
+        read = c.get("distributions") or []
+        if not isinstance(read, list):
+            problems.append(f"{label}: distributions should be a list of distribution ids")
+            continue
+        problems += [f"{label}: distribution '{d}' does not exist (ids: {sorted(ids)})" for d in read if d not in ids]
+        if c.get("reliesOn") is not None and not isinstance(c["reliesOn"], list):
+            problems.append(f"{label}: reliesOn should be a list (what of the channel the consumer depends on)")
+    return problems
+
+
+def readers(unit: Unit, distribution: str | None) -> list[str]:
+    """The known consumers that read one distribution: who to tell when its channel changes."""
+    return [c.get("title", "") for c in known_consumers(unit) if distribution in (c.get("distributions") or [])]
+
+
+def gaps(unit: Unit) -> list[tuple[str, str, str]]:
+    """(what, kind, reason) of everything the product declares as missing: the skeleton files without
+    content (`not_applicable` or `not_accessible`) and the layers and phases the repository cannot see
+    (`customProperties.notAccessible`)."""
+    from statera.project import SKELETON
+
+    found = []
+    for item, reason in (contracts.custom_property_of(unit.odps, "notAccessible", {}) or {}).items():
+        found.append((item, "not_accessible", " ".join(str(reason).split())))
+    for relative, label in SKELETON.items():
+        if (absent := unit.absence(relative)) is not None:
+            found.append((label, absent[0], " ".join(absent[1].split())))
+    return found
+
+
+def gap_problems(unit: Unit) -> list[str]:
+    from statera.project import SKELETON
+
+    declared = contracts.custom_property_of(unit.odps, "notAccessible", {}) or {}
+    if not isinstance(declared, dict):
+        return ["notAccessible: should map what cannot be seen to the reason"]
+    allowed = [*NOT_ACCESSIBLE, *SKELETON.values()]  # the layers and the build, and the phases of the product
+    problems = [f"notAccessible: '{k}' should be one of {allowed}" for k in declared if k not in allowed]
+    problems += [f"notAccessible: '{k}' has no reason" for k, v in declared.items() if len(str(v or "").strip()) < 3]
     return problems
 
 

@@ -193,7 +193,7 @@ def check_all(ids: set[str] | None = None, project: Project | None = None, cut: 
         for cid, (_, contract) in sorted(contracts.all_(project).items()):
             if ids is not None and cid not in ids:
                 continue
-            if contracts.custom_property_of(contract, "manualProduction"):
+            if contracts.outside_production(contract):
                 continue  # produced outside the process (level 1): the table is not in the engine
             results.extend(check(contract, con, cut))
     finally:

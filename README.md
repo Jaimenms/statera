@@ -177,6 +177,50 @@ yes ([more below](#asking-in-plain-language-optional)).
   <img src="assets/readme/copilot.svg" alt="Terminal animation: statera copilot is asked how many records São Paulo had in 2026; it sets aside a cataloged query that does not answer, writes a SQL query over the gold table, lists what it assumed and what it reads, explains the query when asked, and after a yes prints the result, 412." width="100%">
 </p>
 
+### Cataloging what is published outside the process
+
+Not everything starts inside the framework. A spreadsheet still built by hand, or the releases of another
+organization that the repository only observes, enter the catalog at level 1: a contract for each
+published table (with the producer's own layout linked, and the meaning of each code next to its column),
+where the public finds it (portal, FTP, shared drive, dashboards and query applications) and since when.
+
+```yaml
+- property: distributions
+  value:
+    - id: microdata
+      title: Microdata, records declared on time
+      format: txt in 7z
+      channel: ftp
+      access: open
+      url: "ftp://ftp.example.org/pub/microdata/"
+      files: "ftp://ftp.example.org/pub/microdata/{yyyy}/{yyyy}{mm}/MOV{yyyy}{mm}.7z"
+      coverage: {start: "2020-01", frequency: monthly}   # a live series has no end
+```
+
+The coverage is a rule, not a list of what was published, so it does not age with each new period.
+`statera observe` lists the channel, compares it with the rule and says where they disagree; it writes
+nothing.
+
+`statera headers --product <p> --table <t>` reads the header of one published file per period and keeps it
+in the product (`3-build/headers/`): validation then holds the contract to what the files really have, period
+by period, instead of to the layout the producer published.
+
+The tables of a dissemination spreadsheet (a header in two levels, one column per month) are described
+once in `3-build/tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
+`statera sync` writes the contract of each logical table, its output port and its approval, and
+`statera check` fails when they fall behind the description.
+
+```console
+$ statera observe
+flows / microdata
+    declared   since 2020-01, monthly
+    published  2020-01 to 2026-10: 82 periods, 82 files, 3.5 GB, latest change 2026-11-30
+    ok         what is published follows the declared rule
+```
+
+What the repository cannot see (the producer's process, code, the layers before the published tables) is
+declared as `not_accessible`, with the reason, and the catalog lists it: the gap is information too.
+
 ### And, under all of it
 
 - **Contracts for every table** (ODCS), checked against the data at every edition.
@@ -589,7 +633,7 @@ uv run statera demo
 ## Command line
 
 `statera init | doctor | check | new-product | sync | validate | conformance | run | resume | status |
-tasks | cuts | synthetic | demo | query | metric | recipes | rules | contracts | lineage | evaluate |
+tasks | cuts | observe | synthetic | demo | query | metric | recipes | rules | contracts | lineage | evaluate |
 docs [--page [--theme <folder>] [--output <file>] | --interactive] | clean | copilot`. See `statera --help`. Commands work from any folder of a data repository.
 
 `statera status` shows, for every product, where its latest edition (or cut) is in the BPMN process,
@@ -643,6 +687,9 @@ uv sync && uv run pytest -q && uv run ruff check .   # the dev group includes ev
 
 The framework tests depend on no organization. CI also runs the `foo-bar` example end to end and, where
 available, the SPSS syntax (GNU PSPP) and the R scripts.
+
+Every version has an entry in [CHANGELOG.md](CHANGELOG.md), with what a data repository has to do to
+move to it (**Upgrading**); a test fails when the current version has none.
 
 ## Specification
 

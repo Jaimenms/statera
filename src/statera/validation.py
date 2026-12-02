@@ -6,7 +6,7 @@ Groups (and the conformance level from which each one is required):
                      and those of the statera specification
   profile        (1) contracts in the statera profile: layer consistent with the folder, urn in the
                      namespace, four-dimension classification consistent with the columns
-  skeleton       (1) every product has the skeleton files (with content or `not_applicable`)
+  skeleton       (1) every product has the skeleton files (with content, `not_applicable` or `not_accessible`)
   references     (1) contracts, ports, approvals, roles, series, rules and indicators point to
                      things that exist
   layers         (2) allowed medallion dependencies in the dbt graph
@@ -20,7 +20,8 @@ Groups (and the conformance level from which each one is required):
                      implementations and roles; the extension classes' declarations (GSBPM, outcomes,
                      tables and their contracts, checks and their cases, faults used in CI), without
                      running any class
-  generated      (1-3) generated files up to date (CODEOWNERS, dbt project, unit tests, BPMN)
+  generated      (1-3) generated files up to date (CODEOWNERS, dbt project, unit tests, BPMN, and the
+                     contracts of the presentation tables)
   hygiene        (1) no data or secrets outside the data/ folders
   conformance    (target) each product reaches the level it declares (or the one requested in --level)
 
@@ -76,6 +77,7 @@ VALIDATORS = {
             "query",
             "query-test",
             "metrics",
+            "tables",
         )
     },
     "series": ("statera/publication-series.schema.json", Draft202012Validator),
@@ -103,6 +105,7 @@ def _targets(project: Project) -> list[tuple[Path, str]]:
         "1-specify/classification.yaml": "classification",
         "1-specify/owners.yaml": "owners",
         "1-specify/calendar.yaml": "calendar",
+        "3-build/tables.yaml": "tables",
         "5-process/metrics.yaml": "metrics",
         "6-analyse/controls.yaml": "controls",
         "7-disseminate/series.yaml": "series",
@@ -199,8 +202,9 @@ def check_profile(project: Project) -> list[Finding]:
         errors += [f"classification: {e.message}" for e in _validator("classification-asset").iter_errors(cls)]
         if not errors:
             errors += classification.consistency(c)
-        if not contracts.dbt_node(c) and not contracts.custom_property_of(c, "manualProduction"):
-            errors.append("no dbtSource, dbtModel or dbtSeed (or manualProduction, for level 1)")
+        if not contracts.dbt_node(c) and not contracts.outside_production(c):
+            errors.append("no dbtSource, dbtModel or dbtSeed (or manualProduction / externalProduction, for level 1)")
+        errors += contracts.period_problems(c)
         if layer == "ref":
             errors += references.problems(c)
         if layer == "bronze" and not contracts.custom_property_of(c, "extraction"):
@@ -690,25 +694,50 @@ def check_consumer(project: Project, manifest: dict) -> list[Finding]:
 
 
 def check_skeleton(project: Project) -> list[Finding]:
-    """Every product has the skeleton files, either with content or with `not_applicable: <reason>`."""
+    """A phase file exists when there is something to put in it: a product that has no process, controls,
+    series or indicators yet simply has no such file (and no such folder). A file may still say
+    `not_applicable: <reason>` or `not_accessible: <reason>`, and then the reason cannot be empty."""
     from statera.project import SKELETON
 
     findings = []
     for u in project.products():
         for rel in SKELETON:
-            reason = u.not_applicable(rel)
-            if not (u.folder / rel).exists():
-                findings.append(Finding("skeleton", False, f"{u.name}: missing {rel} (with content or not_applicable)"))
-            elif reason is not None and len(reason.strip()) < 3:
-                findings.append(Finding("skeleton", False, f"{u.name}: {rel} declares not_applicable without a reason"))
+            kind, reason = u.absence(rel) or (None, None)
+            if reason is not None and len(reason.strip()) < 3:
+                findings.append(Finding("skeleton", False, f"{u.name}: {rel} declares {kind} without a reason"))
         if u.internal and u.has("7-disseminate/series.yaml"):
             findings.append(Finding("skeleton", False, f"{u.name}: an internal product is not disseminated; "
-                                                    "series.yaml must declare not_applicable"))  # fmt: skip
+                                                    "it has no series.yaml"))  # fmt: skip
         if u.internal and u.not_applicable("1-specify/calendar.yaml") is not None:
             findings.append(Finding("skeleton", False, f"{u.name}: an internal product's calendar is generated "
                                                     "from its consumers; run `statera sync`"))  # fmt: skip
     if not findings:
-        findings.append(Finding("skeleton", True, f"{len(project.products())} products with the complete skeleton"))
+        findings.append(
+            Finding("skeleton", True, f"{len(project.products())} products: phase files only where there is content")
+        )
+    return findings
+
+
+# ---------------------------------------------------------------------------
+# Headers: the contract against the evidence read from the published files
+# ---------------------------------------------------------------------------
+
+
+def check_headers(project: Project) -> list[Finding]:
+    """Where a product keeps the headers read from its published files (`statera headers`), the contract
+    says, period by period, exactly the columns the files have."""
+    from statera import headers
+
+    findings = [Finding("headers", False, p) for p in headers.problems(project, contracts.all_(project))]
+    tables, periods = headers.evidence_count(project)
+    if not findings and tables:
+        findings.append(
+            Finding(
+                "headers",
+                True,
+                f"{tables} table(s) agree with the header of their published files, {periods} period(s)",
+            )
+        )
     return findings
 
 
@@ -727,18 +756,21 @@ def check_access(project: Project, manifest: dict) -> list[Finding]:
         problems = access.distribution_problems(u)
         if conformance._target(ports.odps(u)) == 0:  # draft: the access form is a level 1 requirement
             problems = [p for p in problems if not p.startswith("dissemination product with no means of access")]
+        problems += access.declared_visualization_problems(u) + access.gap_problems(u)
+        problems += access.known_consumer_problems(u)
         findings += [Finding("access", False, f"{u.name}: {p}") for p in problems]
     visualizations = access.visualizations(manifest)
     for e in visualizations:
         findings += [Finding("access", False, p) for p in access.visualization_problems(project, e)]
     if not any(not a.ok for a in findings):
         public_products = sum(not u.internal for u in project.products())
+        declared = sum(len(access.declared_visualizations(u)) for u in project.products() if not u.internal)
         findings.append(
             Finding(
                 "access",
                 True,
                 f"{public_products} dissemination products with an access form; "
-                f"{len(visualizations)} complete visualizations",
+                f"{len(visualizations) + declared} complete visualizations",
             )
         )
     return findings
@@ -811,6 +843,29 @@ def _generated(ok: bool, good: str, bad: str, level: int) -> Finding:
     return Finding("generated", ok, good if ok else bad, level)
 
 
+def _presentation_tables(project: Project) -> list[Finding]:
+    """The contracts, ports and approvals `statera sync` writes from `3-build/tables.yaml` (04). No
+    finding in a repository that describes no presentation spreadsheet."""
+    from statera import presentation
+
+    if not presentation.units(project):
+        return []
+    try:
+        pending = [project.rel(p) for p in presentation.outdated(project)]
+    except presentation.PresentationError as error:
+        return [_generated(False, "", str(error), 1)]
+    except (KeyError, TypeError, AttributeError) as error:  # not in the schema: reported in the "schemas" group
+        return [_generated(False, "", f"{presentation.RELATIVE_PATH} cannot be read ({error!r}): see the schemas", 1)]
+    return [
+        _generated(
+            not pending,
+            "contracts, ports and approvals of the presentation tables up to date with 3-build/tables.yaml",
+            f"out of date with 3-build/tables.yaml: {', '.join(pending)}: run `statera sync`",
+            1,
+        )
+    ]
+
+
 def check_generated(project: Project) -> list[Finding]:
     try:
         pending_bpmn = [project.rel(p) for p in processes.outdated()]
@@ -821,6 +876,7 @@ def check_generated(project: Project) -> list[Finding]:
 
     release_calendars = [project.rel(p) for p in release_calendar.outdated(project)]
     return [
+        *_presentation_tables(project),
         _generated(
             not release_calendars,
             "internal products' calendars up to date with their consumers'",
@@ -937,6 +993,7 @@ def collect_findings(generate_manifest: bool = True, level: int | None = None) -
         lambda: check_schemas(project),
         lambda: check_profile(project),
         lambda: check_skeleton(project),
+        lambda: check_headers(project),
         lambda: _ref_contracts(project, m, contracts.all_(project)),
         lambda: _ref_units(project, contracts.all_(project)),
         lambda: _ref_internal_consumption(project),

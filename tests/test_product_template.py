@@ -25,10 +25,10 @@ def test_new_product_only_asks_where_it_is_accessed(minimal_project):
     unit = current().product("monthly-rais")
     outstanding = conformance.REQUIREMENTS[1](unit, {"contracts": {}})
     assert len(outstanding) == 1 and "distributions" in outstanding[0]  # level 1 requires where the public accesses it
-    # complete skeleton: what does not exist yet declares why, instead of being missing
+    # only what level 1 asks for: no file is created to say that it has nothing yet
     for rel in SKELETON:
-        assert (destination / rel).exists(), rel
-        assert unit.not_applicable(rel).startswith("to be de"), rel
+        assert not (destination / rel).exists(), rel
+    assert sorted(p.name for p in destination.iterdir() if p.is_dir()) == ["1-specify"]
 
 
 def test_internal_product_asks_for_authorized_consumers(minimal_project):
@@ -43,5 +43,5 @@ def test_internal_product_asks_for_authorized_consumers(minimal_project):
     assert (unit.alignment, unit.internal) == ("aggregate", True)
     outstanding = conformance.INTERNAL_REQUIREMENTS[1](unit, {"contracts": {}})
     assert any("authorizedConsumers" in p for p in outstanding)  # level 1 requires who may read it
-    assert "not disseminated" in unit.not_applicable("7-disseminate/series.yaml")
+    assert not (destination / "7-disseminate").exists()  # an internal product is not disseminated
     assert not (destination / "1-specify/calendar.yaml").exists()  # generated from the consumers (sync)

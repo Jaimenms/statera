@@ -440,9 +440,10 @@ def to_svg(g: Graph, title: str = "Data lineage") -> str:
     ranks = _ranks(g)
     lines = _order_ranks(g, ranks)
     w, h, dx, dy, top = 215, 48, 240, 92, 130
-    max_per_row = max(len(nodes) for nodes in lines.values())
+    # a repository with no dbt nodes (it only catalogs what is produced elsewhere) has nothing to draw
+    max_per_row = max((len(nodes) for nodes in lines.values()), default=0)
     width = max(80 + max_per_row * dx, 1080)
-    height = top + (max(lines) + 1) * dy + 20
+    height = top + (max(lines, default=-1) + 1) * dy + 20
     pos: dict[str, tuple[float, float]] = {}
     for index, nodes in lines.items():
         start = (width - len(nodes) * dx) / 2 + (dx - w) / 2

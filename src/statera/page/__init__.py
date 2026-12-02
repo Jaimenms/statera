@@ -286,6 +286,18 @@ def _tables(project: Project, cat: catalog.Catalog) -> list[dict]:
                 "notes": [n for n in cat.notes(name) if not n.startswith("grain:")],
                 "caution": cat._caution(name, contract),
                 "model": node[1] if node else None,
+                "outside": _clean(contracts.outside_production(contract)),
+                "definitions": contracts.definitions(contract),
+                "layouts": [
+                    {
+                        "from": x.get("from"),
+                        "to": x.get("to") or "",
+                        "format": _clean(x.get("format")),
+                        "definition": x.get("definition") or "",
+                        "note": _clean(x.get("note")),
+                    }
+                    for x in contracts.layouts(contract)
+                ],  # fmt: skip
                 "columns": [{**c, "key": c["name"] in keys} for c in d.columns],
             }
         )
@@ -482,8 +494,44 @@ def _distributions(unit: Unit) -> list[dict]:
     except Exception:  # noqa: BLE001 (a series or a register that validation would refuse)
         return []
     return [
-        {"title": d.title, "format": d.format_, "url": d.url, "updated": d.updated, "edition": d.edition} for d in found
-    ]
+        {"title": d.title, "format": d.format_, "url": d.url, "updated": d.updated, "edition": d.edition,
+         "origin": d.origin, "channel": d.channel, "access": d.access, "coverage": d.coverage}
+        for d in found
+    ]  # fmt: skip
+
+
+def _visualizations(unit: Unit) -> list[dict]:
+    """The dashboards, charts and applications a product with no models declares in its descriptor."""
+    from statera import access, coverage
+
+    out = []
+    for v in access.declared_visualizations(unit):
+        cov = coverage.of(v, unit)
+        out.append({"title": _clean(v.get("title")), "kind": v.get("visualization"), "url": v.get("url"),
+                    "tool": v.get("tool"), "reads": v.get("reads"), "updated": _clean(v.get("updated")),
+                    "access": v.get("access") or "", "coverage": cov.text() if cov else "",
+                    "note": _clean(v.get("note"))})  # fmt: skip
+    return out
+
+
+def _known_consumers(unit: Unit) -> list[dict]:
+    """Who is known to read the product's published channels from outside, and what they rely on."""
+    from statera import access
+
+    titles = {d.get("id"): d.get("title", d.get("id")) for d in access.declared_distributions(unit)}
+    return [
+        {"title": _clean(c.get("title")), "kind": c.get("consumer"), "url": c.get("url"),
+         "maintainer": _clean(c.get("maintainer")), "note": _clean(c.get("note")),
+         "reads": [str(titles.get(d, d)) for d in c.get("distributions") or []],
+         "relies_on": [_clean(x) for x in c.get("reliesOn") or []]}
+        for c in access.known_consumers(unit)
+    ]  # fmt: skip
+
+
+def _gaps(unit: Unit) -> list[dict]:
+    from statera import access
+
+    return [{"what": what, "kind": kind, "reason": reason} for what, kind, reason in access.gaps(unit)]
 
 
 def _products(project: Project, graph) -> list[dict]:
@@ -532,6 +580,9 @@ def _products(project: Project, graph) -> list[dict]:
                 "calendar": _calendar(unit),
                 "series": _series(unit),
                 "distributions": _distributions(unit),
+                "visualizations": _visualizations(unit),
+                "consumers": _known_consumers(unit),
+                "gaps": _gaps(unit),
                 "lineage": drawing,
                 "file": _rel(project, unit.descriptor) if unit.descriptor else None,
             }

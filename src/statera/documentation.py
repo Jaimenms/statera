@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from statera import classification, contracts, generated, lineage
+from statera import classification, contracts, generated, lineage, presentation
 from statera.design import bpmn
 from statera.disseminate import registry
 from statera.edition import read_jsonl
@@ -148,23 +148,51 @@ def _authorship(authors: list[dict] | None) -> str:
 
 
 def _url(text: str, url: str | None) -> str:
-    return f"[{text}]({url})" if url else text
+    """A Markdown link; spaces in the address (an FTP folder, a file name) would end it early."""
+    return f"[{text}]({str(url).replace(' ', '%20')})" if url else text
+
+
+GAP_KIND = {"not_applicable": "does not apply", "not_accessible": "not accessible"}
+
+
+def _codes_text(codes: dict[str, str], limit: int = 40) -> str:
+    if not codes:
+        return ""
+    if len(codes) > limit:
+        return f"{len(codes)} codes (in the contract)"
+    return "; ".join(f"`{k}` {v}" for k, v in codes.items())
 
 
 def _section_access(project: Project, manifest: dict) -> list[str]:
     """Distributions (files) and visualizations (dashboards and charts) of each dissemination product."""
-    from statera import access
+    from statera import access, coverage
 
-    lines = []
+    lines, declared_rows, gap_rows, consumer_rows = [], [], [], []
+    label = {"dashboard": "dashboard", "chart": "static charts", "application": "query application"}
     for u in project.products():
         if u.internal:
             continue
         for d in access.distributions(u):
             edition = _link(project, d.registry, d.edition) if d.registry and d.registry.exists() else (d.edition or "")
             origin = "generated with each edition" if d.origin == "series" else "produced outside the process"
-            lines.append([u.odps["name"], _url(d.title, d.url), d.format_, d.updated, edition, origin])
+            channel = " · ".join(x for x in (d.channel, d.access) if x)
+            lines.append([u.odps["name"], _url(d.title, d.url), d.format_, channel, d.coverage, d.updated, edition,
+                          origin])  # fmt: skip
+        for v in access.declared_visualizations(u):
+            cov = coverage.of(v, u)
+            declared_rows.append([u.odps["name"], _url(v.get("title", ""), v.get("url")),
+                                  label.get(v.get("visualization"), ""), v.get("tool", ""), v.get("reads", ""),
+                                  cov.text() if cov else "", v.get("updated", ""), v.get("access", ""),
+                                  " ".join(str(v.get("note") or "").split())])  # fmt: skip
+        titles = {d.get("id"): d.get("title", d.get("id")) for d in access.declared_distributions(u)}
+        for c in access.known_consumers(u):
+            consumer_rows.append([u.odps["name"], _url(c.get("title", ""), c.get("url")), c.get("consumer", ""),
+                                  c.get("maintainer", ""),
+                                  "; ".join(str(titles.get(d, d)) for d in c.get("distributions") or []),
+                                  "; ".join(" ".join(str(x).split()) for x in c.get("reliesOn") or []),
+                                  " ".join(str(c.get("note") or "").split())])  # fmt: skip
+        gap_rows += [[u.odps["name"], what, GAP_KIND[kind], reason] for what, kind, reason in access.gaps(u)]
     visualizations = access.visualizations(manifest)
-    label = {"dashboard": "dashboard", "chart": "static charts"}
     viz_rows = []
     for e in visualizations:
         meta = e.get("meta") or {}
@@ -181,9 +209,56 @@ def _section_access(project: Project, manifest: dict) -> list[str]:
         "recorded, with a hash, in the editions register; those of level 1 products are declared in the ODPS "
         "descriptor (`distributions`), because they are still produced outside the process.",
         "",
-        _table(["Product", "Distribution", "Format", "Updated", "Latest edition", "Origin"], lines),
-        "",
     ]
+    header = ["Product", "Distribution", "Format", "Channel", "Coverage", "Updated", "Latest edition", "Origin"]
+    if any(line[3] or line[4] for line in lines):
+        parts += [
+            "The **coverage** of a distribution produced outside the process is the declared rule (first period "
+            "and frequency; an end only when the series is closed), not a list of what has been published: "
+            "`statera observe` lists the channel and says where it disagrees with the rule.",
+            "",
+        ]
+    else:  # no distribution declares where or since when: the two columns would be empty
+        header = [h for h in header if h not in ("Channel", "Coverage")]
+        lines = [[*line[:3], *line[5:]] for line in lines]
+    parts += [_table(header, lines), ""]
+    if declared_rows:
+        parts += [
+            "### Dashboards, charts and applications of products with no models",
+            "",
+            "Declared in the product's descriptor (`visualizations`), because the product has no dbt models to "
+            "hang an exposure on. *Reads* `undeclared` means the producer does not say what the visualization "
+            "reads: a number seen in it cannot be traced to an edition.",
+            "",
+            _table(
+                ["Product", "Visualization", "Kind", "Tool", "Reads", "Coverage", "Updated", "Access", "Note"],
+                declared_rows,
+            ),  # fmt: skip
+            "",
+        ]
+    if consumer_rows:
+        parts += [
+            "### Known consumers of the published channels",
+            "",
+            "Who is known to read a distribution from outside the process: a library, another organization's "
+            "pipeline, an application, a publication. Declared in the product's descriptor (`knownConsumers`). "
+            "*Relies on* is what of the channel the consumer depends on (server, folders, file names, column "
+            "names): what breaks it when the producer changes the channel. The list is never complete.",
+            "",
+            _table(["Product", "Consumer", "Kind", "Maintainer", "Reads", "Relies on", "Note"], consumer_rows),
+            "",
+        ]
+    if gap_rows:
+        parts += [
+            "### What the catalog does not hold",
+            "",
+            "Every product has the same skeleton. What has no content says why: it **does not apply** to the "
+            "product, or it exists at the producer and is **not accessible** to this repository (the process, "
+            "the code, the layers before the published tables).",
+            "",
+            _table(["Product", "What", "State", "Reason"], gap_rows),
+            "",
+        ]
     if viz_rows:
         parts += [
             "### Dashboards and charts",
@@ -269,6 +344,8 @@ def _section_references(project: Project) -> list[str]:
                 _link(project, path, c["name"]), c["version"], prop(c, "temporality", "—"),
                 prop(c, "authority", ""), prop(c, "temporalNote", ""),
             ])  # fmt: skip
+    if not lines:
+        return []
     return [
         "## Reference tables over time",
         "",
@@ -320,6 +397,21 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
         f"- **Limitations:** {' '.join(c['description'].get('limitations', '').split())}",
         "",
     ]
+    if in_spreadsheet := presentation.of(c):
+        tab, shape = in_spreadsheet.get("tab", ""), in_spreadsheet.get("shape", "")
+        parts.insert(-1, f'- **In the spreadsheet:** tab "{tab}", {shape} (the contract is the logical table)')
+    for d in contracts.definitions(c):
+        parts.insert(-1, f"- **Defined in:** {_url(d['type'] or d['url'], d['url'])}")
+    for span in contracts.layouts(c):
+        when = f"{span['from']} to {span['to']}" if span.get("to") else f"since {span['from']}"
+        text = " ".join(str(span.get("format", "")).split())
+        if span.get("definition"):
+            text += f" ({_url('layout', span['definition'])})"
+        if span.get("note"):
+            text += f". {' '.join(str(span['note']).split())}"
+        parts.insert(-1, f"- **File format, {when}:** {text}")
+    coded = any(contracts.codes(p) for p in obj["properties"])
+    dated = any(contracts.periods(p) for p in obj["properties"])
     lines = [
         [
             f"`{p['name']}`",
@@ -328,10 +420,14 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
             p.get("classification"),
             "personal" if classification.personal_column(p) else "",
             p.get("description", ""),
+            *([contracts.periods_text(p)] if dated else []),
+            *([_codes_text(contracts.codes(p))] if coded else []),
         ]
         for p in obj["properties"]
     ]
-    parts += [_table(["Column", "Type", "Required", "Sharing", "Personal data", "Description"], lines), ""]
+    header = ["Column", "Type", "Required", "Sharing", "Personal data", "Description",
+              *(["In the published files"] if dated else []), *(["Codes"] if coded else [])]  # fmt: skip
+    parts += [_table(header, lines), ""]
     quality = list(obj.get("quality", []))
     quality += [q | {"column": p["name"]} for p in obj["properties"] for q in p.get("quality", [])]
     if quality:

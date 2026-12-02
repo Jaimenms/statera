@@ -514,6 +514,8 @@ function viewMetric(m, params) {
 // ---- tables, products, rules, code ------------------------------------------------------------------
 const neighbour = n => (n.to ? link(n.to[0], n.to[1], n.to[0] === "queries" && Q[n.to[1]] ? Q[n.to[1]].title : n.label) : n.url ? `<a href="${esc(n.url)}" rel="noreferrer">${esc(n.label)}</a>` : esc(n.label)) +
   ` <span class="ident">${esc(n.kind === "query" ? "query" : n.layer === "consumer" ? "consumer" : n.layer)}</span>`;
+const codesOf = c => { const k = Object.keys(c.codes || {}); return k.length ? `<details><summary>${k.length} code${k.length === 1 ? "" : "s"}</summary>${
+  grid(k.map(code => ({code, meaning: c.codes[code]})))}</details>` : ""; };
 function viewTable(t) {
   const qs = queriesOf(t), ms = metricsOf(t), rules = rulesOfTable(t), code = codeOfTable(t), described = t.columns.some(c => c.description);
   main.innerHTML = `<div class="crumb">${link("tables", "", "Tables")} · ${esc(t.layer)}</div>
@@ -522,10 +524,15 @@ function viewTable(t) {
     <p class="lead">${esc(t.purpose)}</p>
     ${t.caution ? `<p class="note">${esc(t.caution)}</p>` : ""}
     ${t.internal ? `<p class="note">It belongs to an internal product: someone outside its team reads it only with an authorization, declared in ${productLink(t.unit)}.</p>` : ""}
-    ${facts([["A row is", tick(t.grain)], ["Use", tick(t.usage)], ["Limitations", tick(t.limitations)]])}
+    ${facts([["A row is", tick(t.grain)], ["Use", tick(t.usage)], ["Limitations", tick(t.limitations)],
+      ["Made outside the process", tick(t.outside)],
+      ["Defined in", (t.definitions || []).map(d => `<a href="${esc(d.url)}" rel="noreferrer">${esc(d.type || d.url)}</a>`).join("<br>")]])}
+    ${(t.layouts || []).length ? sec("The file over time", "the formats the published file went through; each column says in which periods it is there") +
+      `<div class="scroll"><table><tr><th>Periods</th><th>Format</th><th>Producer's layout</th></tr>${t.layouts.map(l =>
+      `<tr><td class="m">${esc(l.to ? l.from + " to " + l.to : "since " + l.from)}</td><td>${esc(l.format)}${l.note ? `<br><span class="ident">${esc(l.note)}</span>` : ""}</td><td>${l.definition ? `<a href="${esc(l.definition)}" rel="noreferrer">layout</a>` : `<span class="ident">none published</span>`}</td></tr>`).join("")}</table></div>` : ""}
     ${t.notes.length ? sec("Mind this when reading it") + `<ul class="mind">${t.notes.map(n => `<li>${tick(n)}</li>`).join("")}</ul>` : ""}
     ${sec("Columns", `${t.columns.length}${described ? "" : " · the contract does not describe them yet"}`)}<div class="scroll"><table><tr><th>Column</th><th>Type</th>${described ? "<th>What it is</th>" : ""}<th>Sharing</th></tr>
-      ${t.columns.map(c => `<tr><td class="m">${esc(c.name)}${c.key ? ` <span class="ident" title="part of the key: one row per value">key</span>` : ""}</td><td>${esc(c.type)}</td>${described ? `<td>${esc(c.description)}</td>` : ""}
+      ${t.columns.map(c => `<tr><td class="m">${esc(c.name)}${c.key ? ` <span class="ident" title="part of the key: one row per value">key</span>` : ""}</td><td>${esc(c.type)}</td>${described ? `<td>${esc(c.description)}${c.periods ? `<br><span class="ident">in the files: ${esc(c.periods)}</span>` : ""}${codesOf(c)}</td>` : ""}
         <td>${esc(c.sharing)}${c.personal ? " · personal data" : ""}</td></tr>`).join("")}</table></div>
     ${sec("Read it")}<div id="code"></div>
     ${qs.length || ms.length ? sec("Already answered from it", "prefer these to SQL of your own, when they fit") + facts([
@@ -563,6 +570,15 @@ function viewProduct(p) {
       (s.editions.length ? `<div class="scroll" style="margin-top:12px"><table><tr><th>Edition</th><th>Version</th><th>Cut-off date</th><th>Recorded</th><th>Files</th></tr>${s.editions.map(e =>
         `<tr><td class="m">${esc(e.period)}</td><td>${esc(e.version)}${e.corrects ? ` <span class="ident">corrects ${esc(e.corrects)}</span>` : ""}</td><td class="m">${esc(e.cut_date)}</td><td class="m">${esc(e.recorded)}</td>
          <td class="ident">${e.files.map(f => esc(f.name)).join(", ")}</td></tr>`).join("")}</table></div><div id="read"></div>` : `<p class="empty">No edition published yet.</p>`) : ""}
+    ${!s && p.distributions.length ? sec("Where it is published", "files produced outside the process; the coverage is the declared rule, checked by statera observe") +
+      `<div class="scroll"><table><tr><th>Distribution</th><th>Format</th><th>Channel</th><th>Access</th><th>Coverage</th><th>Updated</th></tr>${p.distributions.map(d =>
+      `<tr><td>${d.url ? `<a href="${esc(d.url)}" rel="noreferrer">${esc(d.title)}</a>` : esc(d.title)}</td><td>${esc(d.format)}</td><td>${esc(d.channel)}</td><td>${esc(d.access)}</td><td>${esc(d.coverage)}</td><td>${esc(d.updated)}</td></tr>`).join("")}</table></div>` : ""}
+    ${p.visualizations.length ? sec("Dashboards and applications", "declared in the product; reads undeclared = the producer does not say what it reads") +
+      `<div class="scroll"><table><tr><th>Visualization</th><th>Kind</th><th>Tool</th><th>Reads</th><th>Coverage</th><th>Updated</th></tr>${p.visualizations.map(v =>
+      `<tr><td><a href="${esc(v.url)}" rel="noreferrer">${esc(v.title)}</a>${v.note ? `<br><span class="ident">${esc(v.note)}</span>` : ""}</td><td>${esc(v.kind)}</td><td>${esc(v.tool)}</td><td>${esc(v.reads)}</td><td>${esc(v.coverage)}</td><td>${esc(v.updated)}</td></tr>`).join("")}</table></div>` : ""}
+    ${(p.consumers || []).length ? sec("Known consumers", "who reads the published channels from outside, and what of the channel they rely on; never a complete list") +
+      `<div class="scroll"><table><tr><th>Consumer</th><th>Kind</th><th>Maintainer</th><th>Reads</th><th>Relies on</th></tr>${p.consumers.map(c =>
+      `<tr><td>${c.url ? `<a href="${esc(c.url)}" rel="noreferrer">${esc(c.title)}</a>` : esc(c.title)}${c.note ? `<br><span class="ident">${esc(c.note)}</span>` : ""}</td><td>${esc(c.kind)}</td><td>${esc(c.maintainer)}</td><td>${c.reads.map(esc).join("<br>")}</td><td>${c.relies_on.map(esc).join("<br>")}</td></tr>`).join("")}</table></div>` : ""}
     ${cal ? sec("Calendar") + facts([["Frequency", esc(cal.frequency)], ["Cut-off date", esc(cal.cut_date_rule)], ["Release", esc(cal.release_rule)],
       ["Next", next ? `<b class="mono">${esc(next.edition)}</b> · ${esc(next.state)} as of ${esc(D.project.generated)} · cut-off ${esc(next.cut_date)}${next.release ? " · release " + esc(next.release) : ""}` : ""]]) +
       (cal.rows.length ? `<details><summary>every edition in the calendar (${cal.rows.length})</summary>${grid(cal.rows.map(r => ({edition: r.edition, "cut-off date": r.cut_date, release: r.release})))}</details>` : "") : ""}
@@ -570,6 +586,9 @@ function viewProduct(p) {
     ${facts([["Tables", links(tables, t => `${tableLink(t.name)} <span class="ident">${esc(t.purpose)}</span>`)], ["Queries", links(qs, q => link("queries", q.slug, q.title))],
       ["Metrics", links(ms, m => link("metrics", m.name, m.label))], ["Rules", links(rules, r => ruleLink(r.id))],
       ["Code", code.map(c => link("code", c.path, c.name)).join(", ")], ["Declared in", `<span class="ident">${esc(p.file)}</span>`]])}
+    ${p.gaps.length ? sec("What the catalog does not hold", "what does not apply to the product, and what exists at the producer but this repository cannot see") +
+      `<div class="scroll"><table><tr><th>What</th><th>State</th><th>Reason</th></tr>${p.gaps.map(g =>
+      `<tr><td class="m">${esc(g.what)}</td><td>${g.kind === "not_accessible" ? "not accessible" : "does not apply"}</td><td>${esc(g.reason)}</td></tr>`).join("")}</table></div>` : ""}
     ${p.process.svg ? sec("Its process", "from the cut-off date to publication; it is also what runs") + figure(p.process.svg, p.process.name || "process") : ""}
     ${p.lineage ? sec("Its lineage", "what it reads and what reads it") + figure(p.lineage, "lineage") : ""}
     ${sec("Follow it")}<div id="code"></div>`;
@@ -697,7 +716,7 @@ const KINDS = {
     title: t => t.name, text: t => t.purpose, ident: t => t.grain ? "a row is: " + t.grain : "",
     chips: t => chip("", t.layer, t.layer) + chip("", t.unit) + chip("", t.classification),
     facets: {layer: t => t.layer, product: t => t.unit, sharing: t => (t.classification || "").split(" · ")[0]},
-    words: t => [t.title, t.urn, t.usage, t.limitations, t.unit, ...t.columns.map(c => c.name + " " + c.description)].join(" "),
+    words: t => [t.title, t.urn, t.usage, t.limitations, t.unit, ...t.columns.map(c => c.name + " " + c.description + " " + (c.periods || "") + " " + Object.values(c.codes || {}).join(" "))].join(" "),
     intro: "Every table with its contract: what a row is, each column, how far it may be shared and what to mind when reading it. Start from gold; go to silver when gold does not have the detail.",
     none: "No table has a contract yet."},
   rules: {many: "Business rules", one: "rule", group: "made", list: D.rules, key: "id", view: viewRule,

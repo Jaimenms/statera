@@ -5,8 +5,8 @@ and of the five stars of open data). They are cumulative and checked **without d
 
 | Level | Requires | Gives the organization |
 |---|---|---|
-| **1 — Catalogued** | `product.odps.yaml`, `classification.yaml`, `owners.yaml`; each output port with a contract in the profile (urn, consistent classification) and approved; dissemination product: where the public accesses it (`series.yaml` or declared `distributions`). A contract may declare `manualProduction` instead of the dbt node | Joining the federated catalog; answering "what exists and who is responsible" |
-| **2 — Reproducible** | `calendar.yaml` (cut-off dates); `series.yaml`; each output built by a dbt model in the repository; at least one catalogued recurring query | Reproducing any published number |
+| **1 — Catalogued** | `product.odps.yaml`, `classification.yaml`, `owners.yaml`; each output port with a contract in the profile (urn, consistent classification) and approved; dissemination product: where the public accesses it (`series.yaml` or declared `distributions`). A contract may declare `manualProduction` or `externalProduction` instead of the dbt node; declared distributions, visualizations and `notAccessible` in the profile (04) | Joining the federated catalog; answering "what exists and who is responsible" |
+| **2 — Reproducible** | `calendar.yaml` (cut-off dates); `series.yaml`; each output built by a dbt model in the repository; at least one catalogued recurring query; no declared visualization with `reads: undeclared` | Reproducing any published number |
 | **3 — Controlled** | Business rule with cases in the product or in an internal product it depends on; controls; outputs that pass the publication gate; executable process (`2-design/process.yaml`) and generated BPMN; lineage of every output back to a bronze source | Stopping errors before publication |
 | **4 — Evaluated** | `indicators.yaml` with valid calculations and action plan; `legacyParity` `done` or `not-applicable` | Measurable continuous improvement |
 
@@ -18,3 +18,7 @@ and of the five stars of open data). They are cumulative and checked **without d
 - The catalog shows the level reached by each product (`docs/catalog.md`); the federated catalog
   should too.
 - Internal products (source-aligned and aggregate) have their own requirements at levels 1 to 4 (09).
+- A repository that only **observes** what another organization publishes stays at level 1 by design:
+  it catalogs the published tables (contracts with `externalProduction`), where they are and since when
+  (04), and declares what it cannot see (`not_accessible`, `notAccessible`). The outstanding items of
+  level 2 and above are then the list of what would have to be opened for the numbers to be reproduced.

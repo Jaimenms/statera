@@ -144,7 +144,7 @@ that apply to it.
 |---|---|---|
 | 1 | `product.odps.yaml`; `classification.yaml`; `owners.yaml`; `calendar.yaml` (dissemination products) | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
 | 2 | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html`; the `processes/` folder of 0.5 fails validation | `process` (05) |
-| 3 | tests; `synthetic.py` with the `SyntheticSource` classes (from 0.6, 05) | — |
+| 3 | tests; `synthetic.py` with the `SyntheticSource` classes (from 0.6, 05); `headers/<table>.yaml` (evidence of the published files, below); `tables.yaml`, the tables of a presentation spreadsheet (04) | `tables` |
 | 4 | `contracts/*.odcs.yaml` (bronze) | ODCS 3.1 (profile 04) |
 | 5 | `contracts/*.odcs.yaml`, `models/` (dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py`), `rules/<RN>/{rule.md,cases.yaml}`, `macros/`, `metrics.yaml` | ODCS; `rule-cases`; `metrics` |
 | 6 | `controls.yaml`, `dbt-tests/*.sql`; from 0.6, `checks.py` with the product's `Check` classes and `check-cases/<Check>.yaml` (05) | `controls` (06); check cases (05) |
@@ -193,25 +193,42 @@ declare `requires: [r]`.
 
 ## Product skeleton
 
-Every product **must** have the same files, so that whoever opens any product knows where to look
-for each thing. A file that does not apply **is not missing**: it declares `not_applicable: <reason>`,
-which distinguishes "does not apply" from "was forgotten". Conformance (08) treats a `not_applicable`
-as absence of content at the levels that require it, and shows the reason.
+Every product keeps each thing in the same place, so that whoever opens any product knows where to look.
+The place exists **when there is something to put in it**: a product with no process, controls, series or
+indicators yet simply has no such file, and no such folder. Nothing is created only to say that it is
+empty. Conformance (08) says what each level still asks for.
+
+A file may still say why it has no content, when that is worth recording next to the place itself:
+`not_applicable: <reason>` (it does not apply to this product) or `not_accessible: <reason>` (it exists at
+the producer and this repository cannot see it). Neither is required. A repository that only observes
+what **someone else produces** (a ministry's public releases described by an observatory, an auditor, a
+consultant) says the same in one place, the descriptor: `notAccessible` (04) maps the layers, the build
+and the phases (`calendar`, `process`, `controls`, `series`, `indicators`) to the reason. The catalog
+lists what was declared, each with its reason, under "what the catalog does not hold".
 
 | File | Dissemination | Internal (source-aligned or aggregate) |
 |---|---|---|
 | `1-specify/calendar.yaml` | cut-off and release dates of each edition | **generated**: the cuts requested by the consumers' calendars, including through other internal products |
 | `2-design/process.yaml` | the product's process (execution plan) | same |
-| `6-analyse/controls.yaml` | controls across editions | controls of the load or of the cut, or `not_applicable` (quality in the contracts) |
-| `7-disseminate/series.yaml` | publication series | **always** `not_applicable`: an internal product is not disseminated |
+| `6-analyse/controls.yaml` | controls across editions | controls of the load or of the cut, when the quality is not all in the contracts |
+| `7-disseminate/series.yaml` | publication series | **never**: an internal product is not disseminated |
 | `8-evaluate/indicators.yaml` | quality indicators and action plan | service indicators (delay, completeness) |
 
-The product template (`statera new-product <name> --alignment consumer|aggregate|source`) creates the
-skeleton with `not_applicable: "to be defined: …"` where there is no content yet, and the
-product starts with `conformanceLevel: 0` (draft, 08): validation accepts the skeleton, and
-`statera conformance` shows what is missing. Validation (group `skeleton`) fails when a file is
-missing, when the reason is empty, when an internal product has a series and when the calendar of an
-internal product is not the generated one.
+`3-build/headers/<table>.yaml` is the evidence `statera headers` keeps of what the published files of a
+table really have: the header of one file per period, grouped into eras (runs of consecutive periods with
+exactly the same header). Validation (group `headers`) fails where a contract says, for a period, columns
+other than the ones read (04). A repository may keep a hand-written companion next to it
+(`<table>.map.yaml`), which is not evidence and is not read by the framework.
+
+`3-build/tables.yaml` describes, once, the tables of a presentation spreadsheet (the dimensions and
+measures they share, and each table's tab and shape). The contracts of those tables, their output ports
+and their approvals are generated from it (04), so they are not written by hand.
+
+The product template (`statera new-product <name> --alignment consumer|aggregate|source`) creates only
+what level 1 asks for (`1-specify/`: descriptor, classification and owners), and the product starts with
+`conformanceLevel: 0` (draft, 08): `statera conformance` shows what is missing. Validation (group
+`skeleton`) fails when a `not_applicable` or `not_accessible` has no reason, when an internal product has
+a series and when the calendar of an internal product is not the generated one.
 
 ## Data
 
@@ -225,7 +242,9 @@ stays where `statera.toml` says.
 They are not edited by hand; CI **must** fail if they are out of date:
 `dbt_project.yml`, `dbt/generated/*.yml`, the `calendar.yaml` of internal products,
 `**/2-design/*.bpmn`, `.github/CODEOWNERS` (at the repository root,
-`[project] repository_root`). The diagram and viewer next to each process (`2-design/process.svg` and
+`[project] repository_root`) and, in a product with `3-build/tables.yaml`, the contracts of its
+presentation tables and the entries between the marker lines of its descriptor and of its
+`classification.yaml` (04). The diagram and viewer next to each process (`2-design/process.svg` and
 `.html`) and the documentation in `content/docs/` are also generated, but not checked by CI;
 `statera sync` regenerates them all except the documentation (`statera docs`).
 

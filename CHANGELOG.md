@@ -1,0 +1,360 @@
+# Changelog
+
+What changed in each version of Statera, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/) as it applies before 1.0: a minor version (0.x) may ask
+something of the data repositories that use it, and says so under **Upgrading**; a patch version does not.
+
+A data repository pins the version it uses (`pyproject.toml`) and the range it accepts
+(`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
+version in between.
+
+## [0.11.0] - unreleased
+
+Cataloging what is published outside the process: by hand, or by another organization that the
+repository only observes.
+
+### Added
+
+- **Channel, access and coverage of a declared distribution** (`customProperties.distributions`):
+  `id`, `channel` (portal, ftp, file-share, open-data-portal, api, on-request), `access` (open,
+  registration, agreement), `files` (a URL pattern for each period's files) and `coverage`. The coverage
+  is a rule (`start`, `frequency`, `end` only for a closed series, `gaps`), never a list of what was
+  published, so it does not age with each new period.
+- **`statera observe`**: lists the channel of each distribution, compares it with the declared coverage
+  and says where they disagree (a period missing, a series declared closed that keeps growing, files
+  before the declared start). It writes nothing. FTP and local folders are walked only where the pattern
+  can match; an HTTP server is asked for each expected period (HEAD, then GET when HEAD is refused); any
+  other channel is a lister of the repository (`[observation.listers]` in `statera.toml`, or the
+  `statera.listers` entry point). `--product`, `--distribution`, `--json`. It runs in the environment
+  that only reads the data, without the production tools.
+- **`files` pattern tokens**: `{yyyy}`, `{yy}`, `{mm}`, `{month}`, `{q}`, `{s}`, `{?}` and `{*}`. Month
+  names come from `[conventions] month_names` and also match without accents.
+- **Declared visualizations** (`customProperties.visualizations`): the dashboards, charts and query
+  applications of a product with no dbt models to hang an exposure on. New kind `application` (a
+  tabulator or form that returns a table); `reads: undeclared` when the producer does not say what the
+  visualization reads.
+- **`statera headers`**: reads the header of one published file per period of a table and keeps it in
+  the product as evidence (`3-build/headers/<table>.yaml`, eras of consecutive periods with the same
+  header). Validation (group `headers`) fails where the contract's columns of a period (`periods`) are not
+  exactly the header read. `--product`, `--table`, `--distribution`, `--files`, `--refresh`. Zip and gz are
+  read with the standard library; 7z needs the `7z` program. Like `statera observe`, it needs no
+  production tools.
+- **Tables of a presentation spreadsheet** (`3-build/tables.yaml`, schema `tables`, specification 04).
+  A dissemination spreadsheet holds presentation tables (a header in two levels, one column per period),
+  so a contract of a tab's columns would change at every release. The file describes them once: the
+  dimensions and measures the tables share, and each table's tab, shape, key and measures. From it,
+  `statera sync` generates
+  - one contract per **logical** table (one row per combination of the dimensions, the measures as
+    columns), in `5-process/contracts/<prefix>_<id>.odcs.yaml`; the contract of a table that left the
+    description is removed;
+  - the output ports in the descriptor and the approvals in `classification.yaml`, between two marker
+    lines the repository puts once in each file. What is outside the marks is never touched.
+
+  The file says how the spreadsheet is made (`external_production` or `manual_production`), its
+  classification and legal basis, and, optionally, the physical schema, the tags and the sentences of
+  every contract (`usage`, `limitations`, `grain`, which may use `{tab}`, `{shape}`, `{checked}`,
+  `{file}` and `{dimensions}`): the framework writes no sentence of its own in a contract. Each contract
+  carries `customProperties.presentation` (`{tab, shape, checked}`), which the catalog shows next to the
+  table. Validation (group `generated`) fails when a contract, the ports or the approvals are out of
+  date, when a marker line is missing and when a table names a dimension or measure the file does not
+  declare. The repository template maps the schema in the editor.
+- **Known consumers** (`customProperties.knownConsumers`): who is known to read a product's published
+  channels from outside the process (a library, another organization's pipeline, an application, a
+  publication), which distributions each reads and what of the channel it relies on. Shown in the
+  catalog; `statera observe` names the readers of a distribution that disagrees with its coverage.
+- **`not_accessible: <reason>`** in a skeleton file, next to `not_applicable`: the thing exists at the
+  producer and the repository cannot see it. `customProperties.notAccessible` declares the same for
+  `bronze`, `silver`, `gold` and `build`. The catalog lists both under "What the catalog does not hold".
+- **A product that is only dashboards** has no output port; `notAccessible.gold` says that the tables
+  behind the dashboards are not published. Its declared visualizations count as the means of access
+  that level 1 asks for.
+- **`externalProduction`** in a contract, next to `manualProduction`: a table produced by someone else,
+  whose process the repository does not see. Level 1 only.
+- **Codes of a column** (`codes` in the column's `customProperties`): what each code means, shown next
+  to the column in the catalog and searched in the page. The producer's own definition of a table
+  (`authoritativeDefinitions`) is linked from the catalog.
+- **A table published over decades in one contract**: `periods` on a column (the spans in which the
+  published files have it, and the name it had in each) and `layouts` on the contract (the formats the
+  file went through, each with the producer's layout when there is one). The last span has no end.
+  `contracts.columns_at(contract, period)` and `contracts.layout_at` answer what the file of a period
+  looks like; the catalog shows both.
+- Catalog (`docs/catalog.md` and the page): channel, access and coverage of each distribution; the
+  declared visualizations; what the catalog does not hold; codes and definitions of each table; where a
+  presentation table is in the spreadsheet.
+
+### Changed
+
+- **No file kept only to say it is empty.** A product no longer needs every phase file: a product with
+  no process, controls, series or indicators yet has no such file and no such folder. `not_applicable`
+  and `not_accessible` stay valid in a file, but nothing requires them, and `statera new-product` creates
+  only `1-specify/` (descriptor, classification, owners). `notAccessible` in the descriptor also takes
+  the phases (`calendar`, `process`, `controls`, `series`, `indicators`), so an observed product says
+  why in one place; conformance shows that reason when the level asks for the file.
+- `statera sync` also writes what is generated from `3-build/tables.yaml`, and the `generated` group of
+  `statera check` holds it to the description. A repository with no such file sees no difference.
+- The contract checks against the engine skip a table with `externalProduction`, as they already did
+  for `manualProduction`: the table is not in the engine.
+- Conformance level 2 does not accept a declared visualization with `reads: undeclared`.
+- `docs/catalog.md` leaves out the "Reference tables over time" section when there are none.
+
+### Fixed
+
+- `statera docs` no longer fails in a repository with no dbt nodes (the lineage drawing was empty).
+- Links to addresses with spaces (an FTP folder, a file name) in `docs/catalog.md`.
+- The reason of a skeleton file without content is shown on one line in `statera conformance`.
+- The schemas of the skeleton files (calendar, process, controls, series, indicators) accept a file that
+  only declares `not_applicable` or `not_accessible`: an editor that validates with them no longer marks
+  such a file as wrong.
+
+### Upgrading
+
+- Set `required_version = "~=0.11.0"` in `statera.toml`. Nothing else is required: every new field is
+  optional.
+- Optional: the phase files that only declare `not_applicable` or `not_accessible` may be deleted (an
+  observed product says the reason once, in the descriptor's `notAccessible`).
+- Optional, for a repository that adopts `3-build/tables.yaml`: put the two marker lines in the
+  product's descriptor (inside `outputPorts`) and `classification.yaml` (inside `assets`), run
+  `statera sync`, and map the schema in the editor (`.vscode/settings.json`, `yaml.schemas`):
+  `".venv/lib/python3.12/site-packages/statera/schemas/statera/tables.schema.json": "content/products/*/3-build/tables.yaml"`.
+
+## [0.10.1] - 2026-11-20
+
+### Added
+
+- `statera docs --page --output <file>` writes the catalog page to another file or folder (the folder an
+  intranet serves, or `docs/catalog.html` for a repository that keeps its page in git).
+- The example keeps its page in git (`examples/foo-bar/content/docs/catalog.html`); a test fails when
+  the template changes and the page was not written again.
+
+## [0.10.0] - 2026-11-20
+
+### Added
+
+- **The catalog page**: `statera docs --page` (`--open` opens it) writes one self-contained HTML file with
+  everything the repository declares (queries, metrics, recipes, products with editions and calendar,
+  tables with columns, business rules with their cases, code, lineage, the command line), one search over
+  all of it, and addresses that can be sent to someone else. Metadata and code, never data.
+- A query's parameters are filled in the page, validated by the rules of `statera query run`; the same
+  query is shown as SQL and as the call from the terminal, Python, R and PSPP.
+- **Themes** for the page: a folder with `theme.toml` and an optional `theme.css`, chosen with `--theme`
+  or `[page] theme` in `statera.toml`; `statera validate` checks the declared one.
+- `Catalog.notes()`: what to mind when reading a table, said once to the copilot and to the page.
+
+### Changed
+
+- Without dbt (an environment that only reads the data) the page is still written, and says the lineage
+  was left out and why.
+
+## [0.9.3] - 2026-11-15
+
+### Fixed
+
+- A test that depended on argparse's wording of an invalid choice, which differs between Python patch
+  versions. Versions 0.9.0 to 0.9.2 were tagged with it failing in CI; nothing else changed.
+- Editor: dbt Power User finds dbt in the development environment.
+
+## [0.9.2] - 2026-11-15
+
+### Added
+
+- README: a tour of what the framework gives, one edition of the example from the cut-off date to
+  publication, and the edition the analysis stops.
+- Example: the fault `resent-january` of the synthetic source (`statera synthetic --fault`) and the
+  correction kept apart, so the incident can be reproduced.
+- LICENSE (MIT).
+
+### Fixed
+
+- `statera resume` of an edition that is not waiting says so, instead of a traceback.
+
+## [0.9.1] - 2026-11-15
+
+### Fixed
+
+- `statera status`: the next edition the calendar expects is never before the latest edition the product
+  has.
+
+## [0.9.0] - 2026-11-15
+
+### Added
+
+- **`statera tasks`**: the human tasks of every edition still open, the role each belongs to, since when
+  it waits and the command that takes each one on. `--role`, `--product`, `--all`.
+- `statera status` shows the next edition the calendar expects, marked `due` or `late`, with the command
+  that starts it.
+
+## [0.8.1] - 2026-11-15
+
+### Added
+
+- `statera copilot`: at "Run it?", `?` explains the proposal part by part and `e` edits it; what the
+  person writes goes through the same checks as what the model proposes.
+
+## [0.8.0] - 2026-11-15
+
+### Added
+
+- **`statera copilot`**: plain-language questions answered with what to run (a cataloged query, an
+  official metric, another command, or SQL over the cataloged tables), by a model that runs on the
+  person's computer through Ollama. Every proposal is checked before a person sees it; what only reads
+  runs after a yes, and what decides for a person (`resume`, `--approve`, `--force`) is never run.
+  Optional extra and dependency group `copilot`.
+- `cli.parser()` and `cli.parse()`; `Catalog.check_access`.
+
+## [0.7.0] - 2026-11-15
+
+### Added
+
+- `statera query show <id>` prints the plain SQL a query runs; `query show|run|test <id> --help`
+  explains one query and its parameters.
+
+### Changed
+
+- Every recurring query lives in `queries/<theme>/<slug>/`, including those of a single product (the
+  `product` axis says which).
+
+### Upgrading
+
+- Move `products/<p>/queries/<slug>/` to `queries/<theme>/<slug>/` (validation says where).
+
+## [0.6.2] - 2026-11-15
+
+### Changed
+
+- `statera sync` renders each process diagram and viewer next to the process
+  (`2-design/process.svg`, `process.html`); what earlier versions generated in `docs/processes/` is removed.
+
+### Fixed
+
+- `statera.analyse.controls.run` accepts the `check:` form of the framework checks.
+
+## [0.6.1] - 2026-11-15
+
+### Changed
+
+- Flows never join on a task or event: a process models an explicit join (an exclusive gateway with one
+  outgoing flow). Generated diagrams pass the usual BPMN linters; `.bpmnlintrc` in the repository template.
+
+### Upgrading
+
+- Add a join gateway before every task or event that receives more than one flow (`statera validate`
+  lists them).
+
+## [0.6.0] - 2026-11-15
+
+### Added
+
+- **Extension classes** (`statera.extend`): `Task`, `Check`, `Await` and `SyntheticSource`, in fixed
+  files of the product, named by the process. Framework classes: `DbtBuild`, `Extract`, `Gate`, `Package`,
+  `Publish`, `MarkCut`, `Evaluate`, `PinCut`; checks `RevisionBetweenEditions` and `Outlier`.
+- Check cases (`6-analyse/check-cases/`) and static validation of the declarations.
+- `statera synthetic [--product] [--fault]`.
+
+### Changed
+
+- **One process per product**: `2-design/process.yaml`, with no `processes/` folder and no as-is/to-be
+  split.
+
+### Deprecated
+
+- `py:` implementations in a process and the `[demo] synthetic` hook: use the classes.
+
+### Upgrading
+
+- Move `2-design/processes/to-be.yaml` to `2-design/process.yaml` and take as-is processes out of the
+  products.
+
+## [0.5.0] - 2026-11-15
+
+### Added
+
+- An indicator may declare `alert: {..., blocking: true}`: the edition follows the exception path or is
+  blocked.
+- `statera status` without arguments lists every product's latest edition or cut.
+
+### Changed
+
+- Evaluation alerts must be acknowledged with a note before a human task approves the edition
+  (`statera resume --acknowledge-alerts "<note>"`); the acknowledgement is published with the edition.
+
+### Upgrading
+
+- Approving an edition with alerts now requires `--acknowledge-alerts`.
+
+## [0.4.0] - 2026-11-15
+
+### Added
+
+- **Connectors** (`[consumption.connectors]`, entry point `statera.connectors`): any source Statera does
+  not open by itself. **Readers** (`[consumption.readers]`, `statera.readers`): the same for the
+  editions' publication storage.
+- Amazon Athena, with the `statera[athena]` extra.
+
+## [0.3.1] - 2026-11-15
+
+### Fixed
+
+- A test that assumed `STATERA_REQUIRE` was unset. Same package as 0.3.0, released from a commit whose
+  CI passes.
+
+## [0.3.0] - 2026-11-15
+
+### Added
+
+- Configurable consumption engine (`[consumption] engine`, `STATERA_ENGINE`); published editions are
+  read from the series' `files_url`, with the hash checked.
+
+### Changed
+
+- **Reading the data needs no production tools**: the core installs only what reading and validating
+  need; `produce`, `legacy-r`, `legacy-spss`, `postgres` and `trino` are extras, and data repositories
+  list the production tools as dependency groups.
+- Queries resolve `ref()` without dbt.
+
+### Upgrading
+
+- Add `produce = ["statera[produce]"]` (and `legacy-r` / `legacy-spss` when the products use them) to
+  `[dependency-groups]` in the repository's `pyproject.toml`.
+
+## [0.2.0] - 2026-11-15
+
+### Added
+
+- `statera check` (what CI runs) and `statera doctor`.
+- The global `statera` hands off to the version each data repository pins (`required_version`).
+- Lineage by product, with impact analysis and the owners to notify.
+
+### Changed
+
+- **Everything in English**: modules, identifiers, messages, generated documentation, specification and
+  the example. The `statera` command line replaces the Makefile.
+
+### Upgrading
+
+- Breaking for 0.1 repositories: layout, environment variables, persisted keys and identifiers changed;
+  see the specification.
+
+## [0.1.0] - 2026-11-14
+
+- First version: a platform for repositories of statistical products.
+
+[0.11.0]: https://github.com/Jaimenms/statera/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/Jaimenms/statera/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/Jaimenms/statera/compare/v0.9.3...v0.10.0
+[0.9.3]: https://github.com/Jaimenms/statera/compare/v0.9.2...v0.9.3
+[0.9.2]: https://github.com/Jaimenms/statera/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/Jaimenms/statera/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/Jaimenms/statera/compare/v0.8.1...v0.9.0
+[0.8.1]: https://github.com/Jaimenms/statera/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/Jaimenms/statera/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/Jaimenms/statera/compare/v0.6.2...v0.7.0
+[0.6.2]: https://github.com/Jaimenms/statera/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/Jaimenms/statera/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/Jaimenms/statera/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/Jaimenms/statera/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/Jaimenms/statera/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/Jaimenms/statera/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Jaimenms/statera/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Jaimenms/statera/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Jaimenms/statera/releases/tag/v0.1.0

@@ -18,7 +18,8 @@ Production (the product's process):
 Quality and conformance:
     statera validate [--level 2]         statera conformance          statera contracts
 Generated files:
-    statera sync                         # dbt_project.yml, rule unit tests, BPMN, CODEOWNERS
+    statera sync                         # dbt_project.yml, rule unit tests, BPMN, CODEOWNERS, and the
+                                         # contracts of the tables of a presentation spreadsheet
 Consumption (needs no production tools; reads the shared engine, or --engine local):
     statera query list | run <id> --param uf=SP | test
     statera metric balance --by region --period 2026-06
@@ -230,6 +231,36 @@ def _cmd_cuts(args) -> int:
     return 0
 
 
+def _cmd_observe(args) -> int:
+    """Lists the channels of the declared distributions and compares them with the declared coverage.
+    Nothing is written: what is published right now is not a fact of the repository."""
+    import json
+
+    from statera import coverage
+
+    results = coverage.observe(_project(), args.product, args.distribution)
+    if not results:
+        print("No distribution declares `coverage` or `files` (customProperties.distributions, specification 04).")
+        return 0
+    if args.json:
+        print(json.dumps([{**vars(r), "declared": vars(r.declared) if r.declared else None} for r in results],
+                         indent=2, ensure_ascii=False, default=list))  # fmt: skip
+    else:
+        print(coverage.report(results))
+    return 1 if any(r.problems for r in results) else 0
+
+
+def _cmd_headers(args) -> int:
+    """Reads the header of one published file per period and keeps it in the product as evidence."""
+    from statera import coverage, headers
+
+    try:
+        return headers.run(_project(), args.product, args.table, args.distribution, args.files, args.refresh)
+    except (headers.HeadersError, coverage.CoverageError) as error:
+        print(f"statera headers: {error}", file=sys.stderr)
+        return 2
+
+
 def _cmd_synthetic(args) -> int:
     from statera.extend import synthetic
 
@@ -392,8 +423,14 @@ def _cmd_codeowners(args) -> int:
 
 
 def _cmd_sync(args) -> int:
-    from statera import release_calendar
+    from statera import presentation, release_calendar
 
+    try:
+        for path in presentation.sync():
+            print(f"Presentation tables: {_project().rel(path)}")
+    except presentation.PresentationError as error:
+        print(error, file=sys.stderr)
+        return 1
     for path in release_calendar.sync():
         print(f"Calendar (internal product): {path}")
     _cmd_dbt(argparse.Namespace(action="generate"))
@@ -807,6 +844,33 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("cuts", help="cuts released by the internal products")
     s.add_argument("--product", dest="product")
     s.set_defaults(func=_cmd_cuts)
+
+    s = sub.add_parser(
+        "observe",
+        help="checks the declared coverage of the distributions against what their channels publish now",
+    )
+    s.add_argument("--product", dest="product")
+    s.add_argument("--distribution", dest="distribution", help="id (or title) of one distribution")
+    s.add_argument("--json", action="store_true", help="the observation as JSON (printed, never stored)")
+    s.set_defaults(func=_cmd_observe)
+
+    s = sub.add_parser(
+        "headers",
+        help="reads the header of one published file per period and keeps it in the product "
+        "(3-build/headers/<table>.yaml); validation checks the contract against it",
+    )
+    s.add_argument("--product", dest="product")
+    s.add_argument("--table", dest="table", help="a published table (default: every table that already has evidence)")
+    s.add_argument(
+        "--distribution", action="append", help="read the `files` of this distribution (repeatable; default: "
+        "the distributions whose ports carry the table)",
+    )  # fmt: skip
+    s.add_argument(
+        "--files", action="append", metavar="PATTERN", help="read these patterns instead (repeatable), for "
+        "example one file per year of a monthly series",
+    )  # fmt: skip
+    s.add_argument("--refresh", action="store_true", help="read every period again, not only the new ones")
+    s.set_defaults(func=_cmd_headers)
 
     s = sub.add_parser(
         "synthetic", help="generates the synthetic sources (SyntheticSource classes), in dependency order"

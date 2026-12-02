@@ -15,7 +15,7 @@ Conformance levels of the specification (1 cataloged, 2 reproducible, 3 controll
 
 ## Outstanding items for the next level
 
-- **bar**, level 4: 8-evaluate/indicators.yaml declares it does not apply (to be defined: edition quality indicators and action plan); the level requires quality indicators
+- **bar**, level 4: missing 8-evaluate/indicators.yaml (quality indicators)
 - **baz**, level 3: no controls (6-analyse/controls.yaml or dbt-tests/)
-- **baz**, level 3: 2-design/process.yaml declares it does not apply (to be designed: today the SPSS script runs by hand; the executable process comes with level 3); the level requires executable process
-- **foo**, level 4: 8-evaluate/indicators.yaml declares it does not apply (to be defined: service indicators for the Foo System extraction (delay, completeness)); the level requires service indicators: delay, completeness
+- **baz**, level 3: missing 2-design/process.yaml (executable process)
+- **foo**, level 4: missing 8-evaluate/indicators.yaml (service indicators: delay, completeness)

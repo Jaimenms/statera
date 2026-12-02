@@ -2,152 +2,194 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:statera:schema:indicators:0.1",
   "title": "Quality indicators used to evaluate each edition (GSBPM 8)",
-  "type": "object",
-  "required": [
-    "indicators"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "reference": {
-      "type": "string"
-    },
-    "indicators": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
+  "if": {
+    "type": "object",
+    "anyOf": [
+      {
         "required": [
-          "id",
-          "name",
-          "dimension",
-          "description",
-          "unit",
-          "calculation"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^QI-[0-9]{2}$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "dimension": {
-            "enum": [
-              "relevance",
-              "accuracy-and-reliability",
-              "timeliness-and-punctuality",
-              "coherence-and-comparability",
-              "accessibility-and-clarity",
-              "efficiency"
-            ]
-          },
-          "description": {
-            "type": "string"
-          },
-          "unit": {
-            "type": "string"
-          },
-          "alert": {
-            "type": "object",
-            "required": [
-              "operator",
-              "value"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "operator": {
-                "enum": [
-                  ">",
-                  ">=",
-                  "<",
-                  "<="
-                ]
-              },
-              "value": {
-                "type": "number"
-              },
-              "blocking": {
-                "type": "boolean",
-                "default": false,
-                "description": "true: an alert makes the evaluation task fail, so the edition follows the exception path modeled after the task (or is blocked). false (default): the alert is shown, and approving the edition requires acknowledging it."
-              }
-            }
-          },
-          "gsbpm": {
-            "type": "string"
-          },
-          "calculation": {
-            "type": "object",
-            "oneOf": [
-              {
-                "required": [
-                  "function"
-                ],
-                "properties": {
-                  "function": {
-                    "type": "string",
-                    "pattern": "^[a-z_]+$"
-                  }
+          "not_applicable"
+        ]
+      },
+      {
+        "required": [
+          "not_accessible"
+        ]
+      }
+    ]
+  },
+  "then": {
+    "$ref": "#/$defs/absent"
+  },
+  "else": {
+    "type": "object",
+    "required": [
+      "indicators"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "reference": {
+        "type": "string"
+      },
+      "indicators": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "dimension",
+            "description",
+            "unit",
+            "calculation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^QI-[0-9]{2}$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "dimension": {
+              "enum": [
+                "relevance",
+                "accuracy-and-reliability",
+                "timeliness-and-punctuality",
+                "coherence-and-comparability",
+                "accessibility-and-clarity",
+                "efficiency"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "alert": {
+              "type": "object",
+              "required": [
+                "operator",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "operator": {
+                  "enum": [
+                    ">",
+                    ">=",
+                    "<",
+                    "<="
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                },
+                "blocking": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "true: an alert makes the evaluation task fail, so the edition follows the exception path modeled after the task (or is blocked). false (default): the alert is shown, and approving the edition requires acknowledging it."
                 }
-              },
-              {
-                "required": [
-                  "sql"
-                ],
-                "properties": {
-                  "sql": {
-                    "type": "string",
-                    "minLength": 10
+              }
+            },
+            "gsbpm": {
+              "type": "string"
+            },
+            "calculation": {
+              "type": "object",
+              "oneOf": [
+                {
+                  "required": [
+                    "function"
+                  ],
+                  "properties": {
+                    "function": {
+                      "type": "string",
+                      "pattern": "^[a-z_]+$"
+                    }
                   }
                 },
-                "additionalProperties": false
-              }
-            ],
-            "description": "function: generic framework function (with parameters); sql: query run on the engine."
+                {
+                  "required": [
+                    "sql"
+                  ],
+                  "properties": {
+                    "sql": {
+                      "type": "string",
+                      "minLength": 10
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "description": "function: generic framework function (with parameters); sql: query run on the engine."
+            }
+          }
+        }
+      },
+      "action_plan": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "action",
+            "source",
+            "owner",
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^AP-[0-9]{2}$"
+            },
+            "action": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "status": {
+              "enum": [
+                "open",
+                "in-progress",
+                "done",
+                "dropped"
+              ]
+            },
+            "deadline": {
+              "type": "string"
+            }
           }
         }
       }
-    },
-    "action_plan": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "action",
-          "source",
-          "owner",
-          "status"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^AP-[0-9]{2}$"
-          },
-          "action": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string",
-            "pattern": "^[a-z0-9-]+$"
-          },
-          "status": {
-            "enum": [
-              "open",
-              "in-progress",
-              "done",
-              "dropped"
-            ]
-          },
-          "deadline": {
-            "type": "string"
-          }
+    }
+  },
+  "$defs": {
+    "absent": {
+      "title": "A skeleton file without content",
+      "description": "The file says why it has no content: `not_applicable` (it does not apply to the product) or `not_accessible` (it exists at the producer, but this repository cannot see it). Specification 01.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "not_applicable": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Why the file does not apply to the product."
+        },
+        "not_accessible": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Why the repository cannot see what the file would hold."
         }
       }
     }

@@ -40,7 +40,7 @@ from pathlib import Path
 import ibis
 import pandas as pd
 
-from statera import classification, contracts
+from statera import classification, contracts, presentation
 from statera.consume import connection, metrics, queries
 from statera.disseminate import registry
 from statera.project import Project, current
@@ -214,6 +214,8 @@ class Catalog:
                 "sharing": p.get("classification", ""),
                 "personal": bool(classification.personal_column(p)),
                 "description": p.get("description", ""),
+                "codes": contracts.codes(p),
+                "periods": contracts.periods_text(p),
             }
             for p in c["schema"][0]["properties"]
         ]
@@ -238,6 +240,8 @@ class Catalog:
         conventions, notes = self.project.conventions, []
         if grain := c["schema"][0].get("dataGranularityDescription"):
             notes.append(f"grain: {' '.join(str(grain).split())}.")
+        if in_spreadsheet := presentation.note(c):
+            notes.append(in_spreadsheet)
         if classification.of_table(c).get("nature") == "aggregated":
             notes.append(
                 "aggregated: a row is a group, not an individual; add up its measures (sum), count(*) counts groups."

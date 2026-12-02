@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:statera:schema:tables:0.1",
+  "title": "Tables of a presentation spreadsheet (3-build/tables.yaml)",
+  "description": "Written by hand after opening the published spreadsheet. `statera sync` generates from it one ODCS contract per table, the output ports in the descriptor and the approvals in classification.yaml. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
+  "type": "object",
+  "required": [
+    "prefix",
+    "spreadsheet",
+    "classification",
+    "legal_basis",
+    "dimensions",
+    "measures",
+    "tables"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "external_production"
+      ]
+    },
+    {
+      "required": [
+        "manual_production"
+      ]
+    }
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "prefix": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$",
+      "description": "Short prefix of the identifiers: contract `gold-<prefix>-<id>`, table `<physical_schema>.<prefix>_<id>`."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the product at the start of each contract's name (default: the descriptor's name)."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Version of the contracts and of their ports (default 0.1.0)."
+    },
+    "created": {
+      "type": "string",
+      "description": "When the contracts were first written (ODCS contractCreatedTs, ISO 8601)."
+    },
+    "checked": {
+      "type": "string",
+      "description": "Against which published spreadsheet the description was checked, in the repository's words."
+    },
+    "spreadsheet": {
+      "type": "object",
+      "required": [
+        "url",
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Where the spreadsheet is published."
+        },
+        "file": {
+          "type": "string",
+          "description": "What the file is called, in the repository's words (a name, a pattern, where it sits in a folder)."
+        },
+        "format": {
+          "type": "string",
+          "description": "File format (default xlsx)."
+        },
+        "channel": {
+          "enum": [
+            "portal",
+            "ftp",
+            "file-share",
+            "open-data-portal",
+            "api",
+            "on-request"
+          ],
+          "description": "Channel it is published on, the name of the contract's server (default portal)."
+        }
+      }
+    },
+    "external_production": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How the spreadsheet is produced by someone else, whose process the repository does not see (externalProduction, 04)."
+    },
+    "manual_production": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How the spreadsheet is produced by hand today, outside the process (manualProduction, 04)."
+    },
+    "classification": {
+      "type": "object",
+      "required": [
+        "sharing",
+        "nature",
+        "secrecy"
+      ],
+      "additionalProperties": false,
+      "description": "Classification of every table of the spreadsheet (03); each column takes the sharing level.",
+      "properties": {
+        "sharing": {
+          "enum": [
+            "broad",
+            "restricted",
+            "specific"
+          ]
+        },
+        "nature": {
+          "enum": [
+            "aggregated",
+            "deidentified",
+            "personal",
+            "sensitive-personal"
+          ]
+        },
+        "secrecy": {
+          "enum": [
+            "none",
+            "statistical",
+            "tax",
+            "other"
+          ]
+        }
+      }
+    },
+    "legal_basis": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Legal basis of the classification, repeated in each approval."
+    },
+    "physical_schema": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]*$",
+      "description": "Schema of the tables' physical names (default gold)."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags of every contract, after the layer and the product."
+    },
+    "usage": {
+      "type": "string",
+      "description": "The contracts' description.usage. May use {tab}, {shape}, {checked}, {file} and {dimensions}."
+    },
+    "limitations": {
+      "type": "string",
+      "description": "Start of the contracts' description.limitations, before each table's notes. Same tokens as usage."
+    },
+    "grain": {
+      "type": "string",
+      "description": "What a row is (ODCS dataGranularityDescription). Same tokens as usage (default: {dimensions})."
+    },
+    "team": {
+      "type": "object",
+      "description": "The ODCS team of every contract."
+    },
+    "definitions": {
+      "type": "array",
+      "description": "Where the producer defines the tables (technical note, page): the ODCS authoritativeDefinitions.",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "url"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "The dimensions the tables use: columns of the key. Default type: string.",
+      "additionalProperties": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "measures": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "The measures the tables use. Default type: integer.",
+      "additionalProperties": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "tab",
+          "id",
+          "title",
+          "shape",
+          "dimensions",
+          "measures"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tab": {
+            "type": "string",
+            "description": "The tab (or tabs) of the spreadsheet the table is in."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Identifier of the table in the product: name of the output port and end of the contract id."
+          },
+          "title": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string",
+            "description": "How the table appears in the tab (one column per month, one row per region…)."
+          },
+          "dimensions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "measures": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "description": "What is true only of this table; ends the contract's description.limitations."
+          },
+          "descriptions": {
+            "type": "object",
+            "description": "Description of a column in this table only, when it differs from the shared one.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "column": {
+      "type": "object",
+      "required": [
+        "description"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "date",
+            "boolean"
+          ]
+        }
+      }
+    }
+  }
+}

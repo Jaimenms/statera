@@ -3,150 +3,192 @@
   "$id": "urn:statera:schema:publication-series:0.1",
   "title": "Catalog entry of a publication series",
   "description": "Describes the series (stable). Each edition is recorded outside the code repository, in the editions register (`edition_registry`).",
-  "type": "object",
-  "required": [
-    "series",
-    "title",
-    "product",
-    "frequency",
-    "license",
-    "files_per_edition",
-    "revision_policy",
-    "correction_policy",
-    "edition_registry",
-    "main_resource"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "series": {
-      "type": "string",
-      "pattern": "^[a-z0-9-]+$"
-    },
-    "title": {
-      "type": "string"
-    },
-    "product": {
-      "type": "string",
-      "pattern": "^[a-z0-9-]+$",
-      "description": "Folder in products/ (tables = ODPS output ports)."
-    },
-    "frequency": {
-      "enum": [
-        "monthly",
-        "quarterly",
-        "semiannual",
-        "annual",
-        "biweekly"
-      ]
-    },
-    "start": {
-      "type": "string",
-      "pattern": "^[0-9]{4}(-[0-9]{2})?$"
-    },
-    "license": {
-      "type": "object",
-      "required": [
-        "name",
-        "path"
-      ],
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        }
+  "if": {
+    "type": "object",
+    "anyOf": [
+      {
+        "required": [
+          "not_applicable"
+        ]
       },
-      "description": "In the format of Frictionless Data Package licenses."
-    },
-    "page": {
-      "type": "string",
-      "format": "uri",
-      "description": "Series page on the portal, where the public downloads the editions (dcat:landingPage)."
-    },
-    "files_url": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Publication storage of each edition's files, with {period} (and optionally {product}): a network path, file:// or https://, or any scheme with a reader ([consumption.readers] in statera.toml or the statera.readers entry points; specification 07). The library reads published editions from it when they are not in the local publication folder, checking each file against the hash in the register. E.g. https://data.example.org/bar/{period}/"
-    },
-    "open_data_portal": {
-      "type": "object",
-      "required": [
-        "organization",
-        "dataset"
-      ],
-      "properties": {
-        "organization": {
-          "type": "string"
-        },
-        "dataset": {
-          "type": "string"
-        }
+      {
+        "required": [
+          "not_accessible"
+        ]
       }
-    },
-    "files_per_edition": {
-      "type": "object",
-      "required": [
-        "tables",
-        "spreadsheet",
-        "summary"
-      ],
-      "properties": {
-        "tables": {
-          "type": "string",
-          "pattern": "\\{port\\}"
+    ]
+  },
+  "then": {
+    "$ref": "#/$defs/absent"
+  },
+  "else": {
+    "type": "object",
+    "required": [
+      "series",
+      "title",
+      "product",
+      "frequency",
+      "license",
+      "files_per_edition",
+      "revision_policy",
+      "correction_policy",
+      "edition_registry",
+      "main_resource"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "series": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "title": {
+        "type": "string"
+      },
+      "product": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$",
+        "description": "Folder in products/ (tables = ODPS output ports)."
+      },
+      "frequency": {
+        "enum": [
+          "monthly",
+          "quarterly",
+          "semiannual",
+          "annual",
+          "biweekly"
+        ]
+      },
+      "start": {
+        "type": "string",
+        "pattern": "^[0-9]{4}(-[0-9]{2})?$"
+      },
+      "license": {
+        "type": "object",
+        "required": [
+          "name",
+          "path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
         },
-        "spreadsheet": {
-          "type": "string",
-          "pattern": "\\{period\\}"
-        },
-        "summary": {
-          "type": "string"
-        },
-        "metadata": {
-          "type": "array",
-          "items": {
+        "description": "In the format of Frictionless Data Package licenses."
+      },
+      "page": {
+        "type": "string",
+        "format": "uri",
+        "description": "Series page on the portal, where the public downloads the editions (dcat:landingPage)."
+      },
+      "files_url": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Publication storage of each edition's files, with {period} (and optionally {product}): a network path, file:// or https://, or any scheme with a reader ([consumption.readers] in statera.toml or the statera.readers entry points; specification 07). The library reads published editions from it when they are not in the local publication folder, checking each file against the hash in the register. E.g. https://data.example.org/bar/{period}/"
+      },
+      "open_data_portal": {
+        "type": "object",
+        "required": [
+          "organization",
+          "dataset"
+        ],
+        "properties": {
+          "organization": {
+            "type": "string"
+          },
+          "dataset": {
             "type": "string"
           }
         }
+      },
+      "files_per_edition": {
+        "type": "object",
+        "required": [
+          "tables",
+          "spreadsheet",
+          "summary"
+        ],
+        "properties": {
+          "tables": {
+            "type": "string",
+            "pattern": "\\{port\\}"
+          },
+          "spreadsheet": {
+            "type": "string",
+            "pattern": "\\{period\\}"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "coverage": {
+        "type": "string"
+      },
+      "revision_policy": {
+        "type": "string"
+      },
+      "correction_policy": {
+        "type": "string"
+      },
+      "edition_registry": {
+        "type": "object",
+        "required": [
+          "edition",
+          "index",
+          "written_by"
+        ],
+        "properties": {
+          "edition": {
+            "type": "string",
+            "pattern": "\\{period\\}"
+          },
+          "index": {
+            "type": "string"
+          },
+          "written_by": {
+            "type": "string"
+          }
+        }
+      },
+      "main_resource": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$",
+        "description": "Output port that summarizes the edition."
       }
-    },
-    "coverage": {
-      "type": "string"
-    },
-    "revision_policy": {
-      "type": "string"
-    },
-    "correction_policy": {
-      "type": "string"
-    },
-    "edition_registry": {
+    }
+  },
+  "$defs": {
+    "absent": {
+      "title": "A skeleton file without content",
+      "description": "The file says why it has no content: `not_applicable` (it does not apply to the product) or `not_accessible` (it exists at the producer, but this repository cannot see it). Specification 01.",
       "type": "object",
-      "required": [
-        "edition",
-        "index",
-        "written_by"
-      ],
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
       "properties": {
-        "edition": {
+        "not_applicable": {
           "type": "string",
-          "pattern": "\\{period\\}"
+          "minLength": 3,
+          "description": "Why the file does not apply to the product."
         },
-        "index": {
-          "type": "string"
-        },
-        "written_by": {
-          "type": "string"
+        "not_accessible": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Why the repository cannot see what the file would hold."
         }
       }
-    },
-    "main_resource": {
-      "type": "string",
-      "pattern": "^[a-z0-9-]+$",
-      "description": "Output port that summarizes the edition."
     }
   }
 }

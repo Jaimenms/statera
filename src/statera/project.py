@@ -64,6 +64,8 @@ PRODUCT_PALETTE = (
     "#76B7B2", "#EDC948", "#FF9DA7", "#9C755F", "#3D6B8E",
 )  # fmt: skip
 REFERENCE_COLOR = "#8C8C8C"
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
+               "october", "november", "december")  # fmt: skip
 VISIBILITIES = ("internal", "public")
 
 
@@ -76,8 +78,10 @@ def read_yaml(path: Path):
 
 
 # Product skeleton (specification 01): every product has these files, either with content or with
-# `not_applicable: <reason>`. That way the structure is the same in all of them, and a file that does
-# not apply says why, instead of being missing (absence is ambiguous: does it not apply, or was it forgotten?).
+# `not_applicable: <reason>` or `not_accessible: <reason>`. That way the structure is the same in all of
+# them, and a file without content says why, instead of being missing (absence is ambiguous: does it not
+# apply, or was it forgotten?). `not_accessible` is for a repository that catalogs what someone else
+# produces: the thing exists at the producer, and this repository cannot see it.
 SKELETON = {
     "1-specify/calendar.yaml": "calendar",
     "2-design/process.yaml": "process",
@@ -87,15 +91,27 @@ SKELETON = {
 }
 
 
-def not_applicable(path: Path) -> str | None:
-    """Reason declared in a file that does not apply to the product (`not_applicable: <reason>`);
+ABSENCES = ("not_applicable", "not_accessible")
+
+
+def absence(path: Path) -> tuple[str, str] | None:
+    """(kind, reason) of a skeleton file that has no content: `not_applicable` (it does not apply to the
+    product) or `not_accessible` (it exists at the producer, but this repository cannot see it).
     None if the file does not exist or has content."""
     if not path.exists():
         return None
     data = read_yaml(path)
-    if isinstance(data, dict) and set(data) == {"not_applicable"}:
-        return str(data["not_applicable"] or "")
+    if isinstance(data, dict) and len(data) == 1 and next(iter(data)) in ABSENCES:
+        kind = next(iter(data))
+        return kind, str(data[kind] or "")
     return None
+
+
+def not_applicable(path: Path) -> str | None:
+    """Reason declared in a file that does not apply to the product (`not_applicable: <reason>`);
+    None if the file does not exist, has content or declares `not_accessible`."""
+    found = absence(path)
+    return found[1] if found and found[0] == "not_applicable" else None
 
 
 @dataclass(frozen=True)
@@ -150,24 +166,32 @@ class Unit:
 
     def read(self, relative: str):
         """Reads a YAML file of the unit (e.g. '1-specify/calendar.yaml'); None if it does not exist or
-        declares `not_applicable`."""
+        declares `not_applicable` or `not_accessible`."""
         path = self.folder / relative
         return read_yaml(path) if self.has(relative) else None
 
     def has(self, relative: str) -> bool:
-        """The file exists and has content (does not declare `not_applicable`)."""
+        """The file exists and has content (declares neither `not_applicable` nor `not_accessible`)."""
         path = self.folder / relative
-        return path.exists() and not_applicable(path) is None
+        return path.exists() and absence(path) is None
 
     def not_applicable(self, relative: str) -> str | None:
         return not_applicable(self.folder / relative)
+
+    def absence(self, relative: str) -> tuple[str, str] | None:
+        """(`not_applicable` | `not_accessible`, reason) of a skeleton file without content."""
+        return absence(self.folder / relative)
+
+    def not_accessible(self, relative: str) -> str | None:
+        found = self.absence(relative)
+        return found[1] if found and found[0] == "not_accessible" else None
 
     def contracts(self) -> list[Path]:
         return sorted(c for c in self.folder.rglob("*.odcs.yaml") if "data" not in c.parts)
 
     def processes(self) -> list[Path]:
         """The product's process (one per product), when it has content."""
-        return [self.process] if self.process.exists() and not_applicable(self.process) is None else []
+        return [self.process] if self.process.exists() and absence(self.process) is None else []
 
     @property
     def process(self) -> Path:
@@ -240,6 +264,13 @@ class Project:
             "valid_from_column": c.get("valid_from_column", "valid_from"),
             "valid_to_column": c.get("valid_to_column", "valid_to"),
         }
+
+    @property
+    def month_names(self) -> list[str]:
+        """The twelve month names as the organization writes them in file and folder names
+        ([conventions] month_names; default English). Used by the `{month}` token of a distribution's
+        `files` pattern (statera.coverage)."""
+        return [str(m) for m in self._section("conventions").get("month_names", MONTH_NAMES)]
 
     @property
     def synthetic(self) -> bool:
