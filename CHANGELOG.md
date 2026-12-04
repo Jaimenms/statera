@@ -9,6 +9,36 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.14.0] - 2026-12-04
+
+### Changed
+
+- **A product keeps each contract in a subfolder that says where the table is.** `contracts/<layer>/`
+  (`bronze`, `silver`, `gold`) holds the tables in the engine, built by a dbt node; `contracts/files/` holds
+  the tables published in files, produced by someone else or by hand (`externalProduction`,
+  `manualProduction`), such as the tables of a presentation spreadsheet. The two kinds change for different
+  reasons (the code of the pipeline; a promise to whoever downloads the file) and are checked against
+  different things (the engine, at every edition; the published files, by `statera observe` and
+  `statera headers`), and a flat folder mixed them. Validation reports a contract outside its folder and says
+  where to move it. A document (a PDF, a slide deck, a workbook as a whole) is not a table and has no
+  contract: it is a distribution of the product (01).
+- **The contracts of a presentation spreadsheet are generated in `contracts/files/`.** `statera sync` removes
+  the ones it had generated in `contracts/`.
+
+### Fixed
+
+- **The example repository accepts the version it ships with.** In 0.13.0 its `required_version` still said
+  `~=0.12.0`, so the example refused to run; a test now keeps them together.
+
+### Upgrading
+
+1. In `content/statera.toml`, `required_version = "~=0.14.0"`.
+2. Run `statera sync`: the contracts generated from `tables.yaml` move to `contracts/files/`.
+3. Move the contracts written by hand: the ones with `dbtSource`, `dbtModel` or `dbtSeed` to
+   `contracts/<layer>/`, the ones with `externalProduction` or `manualProduction` to `contracts/files/`.
+   `statera validate` lists each one with its destination.
+4. Paths in `owners.yaml` that name a contract file follow the move.
+
 ## [0.13.0] - 2026-12-04
 
 ### Changed

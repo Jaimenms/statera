@@ -671,3 +671,40 @@ def test_check_case_with_a_wrong_verdict(minimal_project):
     results = {r.case: r for r in cases.run_check_cases(minimal_project)}
     assert results["above-the-limit"].status == "failed"
     assert "verdict 'warning', expected 'ok'" in results["above-the-limit"].message
+
+
+# ---------------------------------------------------------------------------
+# Where a product keeps each contract (01): contracts/<layer>/ for the engine, contracts/files/ for files
+# ---------------------------------------------------------------------------
+
+
+def _folder_problems(project) -> list[str]:
+    from statera import validation
+
+    return [f.message for f in validation.check_profile(project) if not f.ok and "move it to contracts/" in f.message]
+
+
+def _with(table: str, layer: str, production: str) -> str:
+    return contract(table.replace(".", "-"), table, layer).replace(
+        f"  - {{property: layer, value: {layer}}}", f"  - {{property: layer, value: {layer}}}\n  - {production}"
+    )
+
+
+def test_a_table_in_the_engine_lives_in_the_folder_of_its_layer(minimal_project):
+    engine = _with("silver.base", "silver", "{property: dbtModel, value: base}")
+    write(minimal_project, {f"{SAMPLE}/contracts/silver/base.odcs.yaml": engine})
+    assert _folder_problems(minimal_project) == []
+    (minimal_project.root / SAMPLE / "contracts/silver/base.odcs.yaml").unlink()
+    write(minimal_project, {f"{SAMPLE}/contracts/gold/base.odcs.yaml": engine})
+    assert any("a table in the engine: move it to contracts/silver/base.odcs.yaml" in m
+               for m in _folder_problems(minimal_project))  # fmt: skip
+
+
+def test_a_table_published_in_files_lives_in_contracts_files(minimal_project):
+    published = _with("tables.sales", "gold", "{property: externalProduction, value: by the agency}")
+    write(minimal_project, {f"{SAMPLE}/contracts/sales.odcs.yaml": published})
+    assert any("a table published in files: move it to contracts/files/sales.odcs.yaml" in m
+               for m in _folder_problems(minimal_project))  # fmt: skip
+    (minimal_project.root / SAMPLE / "contracts/sales.odcs.yaml").unlink()
+    write(minimal_project, {f"{SAMPLE}/contracts/files/sales.odcs.yaml": published})
+    assert _folder_problems(minimal_project) == []

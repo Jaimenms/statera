@@ -38,3 +38,14 @@ def test_every_tagged_version_has_a_dated_entry():
     dated = {version for version, when in _entries() if when != "unreleased"}
     missing = sorted({tag.removeprefix("v") for tag in tags.split()} - dated, key=_key)
     assert not missing, f"CHANGELOG.md: tagged versions with no dated entry: {missing}"
+
+
+def test_the_example_repository_accepts_this_version():
+    """The example runs with the Statera it ships with: its required_version follows each minor version."""
+    import tomllib
+
+    from packaging.specifiers import SpecifierSet
+
+    toml = tomllib.loads((ROOT / "examples/foo-bar/content/statera.toml").read_text(encoding="utf-8"))
+    required = toml["project"]["required_version"]
+    assert statera.__version__ in SpecifierSet(required), f"examples/foo-bar: required_version {required}"

@@ -94,6 +94,20 @@ def dbt_node(contract: dict) -> tuple[str, str] | None:
     return None
 
 
+FILES_FOLDER = "files"
+
+
+def expected_folder(contract: dict) -> str | None:
+    """The subfolder of `contracts/` where a product keeps the contract (01): the layer, for a table in the
+    engine (a dbt node builds it); `files`, for a table published in files by someone else or by hand. None
+    when the contract says neither (the profile reports that)."""
+    if dbt_node(contract):
+        return layer(contract)
+    if outside_production(contract):
+        return FILES_FOLDER
+    return None
+
+
 def outside_production(contract: dict) -> str | None:
     """How a table that no dbt node materializes is produced: by hand (`manualProduction`) or by a
     producer whose process this repository does not see (`externalProduction`). Level 1 only (08)."""

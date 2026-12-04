@@ -30,7 +30,7 @@ def descriptor() -> dict:
 
 @pytest.fixture
 def contract() -> dict:
-    path = EXAMPLE / "products" / "qux" / "contracts" / "qux_records.odcs.yaml"
+    path = EXAMPLE / "products" / "qux" / "contracts" / "files" / "qux_records.odcs.yaml"
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 

@@ -314,7 +314,7 @@ products/bar/
 ├── controls.yaml         controls across editions
 ├── series.yaml           the publication series
 ├── summary.md.j2         template of the edition's summary
-├── contracts/            one contract per table
+├── contracts/            one contract per table: <layer>/ in the engine, files/ published in files
 ├── process/              the process, and its diagram
 ├── models/               dbt models
 ├── rules/                business rules, each with its cases

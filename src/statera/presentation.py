@@ -43,7 +43,7 @@ from statera import generated
 from statera.project import Project, Unit, current, read_yaml
 
 RELATIVE_PATH = "tables.yaml"
-CONTRACTS_FOLDER = "contracts"
+CONTRACTS_FOLDER = "contracts/files"  # a presentation table is a table published in files (01)
 DESCRIPTOR = "product.odps.yaml"
 APPROVAL = "classification.yaml"
 LAYER = "gold"  # a presentation table is a dissemination table
@@ -278,7 +278,7 @@ def leftovers(project: Project | None = None) -> list[Path]:
     return [
         path
         for unit in units(project)
-        for path in sorted((unit.folder / CONTRACTS_FOLDER).glob("*.odcs.yaml"))
+        for path in sorted((unit.folder / "contracts").rglob("*.odcs.yaml"))
         if path not in expected and is_generated(path)
     ]
 

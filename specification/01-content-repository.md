@@ -190,7 +190,7 @@ products/<name>/
 ├── summary.md.j2         template of the edition's summary
 ├── synthetic.py          SyntheticSource classes
 ├── tasks.py              the product's own Task and Await classes
-├── contracts/            one ODCS contract per table, of any layer
+├── contracts/            one ODCS contract per table: <layer>/ for the engine, files/ for published files
 ├── headers/              evidence of what the published files really have
 ├── process/              process.yaml and what is generated from it (.bpmn, .svg, .html)
 ├── models/               dbt models
@@ -207,7 +207,7 @@ A product only has what applies to it and what it already has content for (see "
 |---|---|---|
 | `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | descriptor, approved classification, owners; the calendar of a dissemination product is written by hand, that of an internal product is generated | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
 | `process/` | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html` | `process` (05) |
-| `contracts/` | `*.odcs.yaml`, one per table. The layer is declared in the contract (`layer`, 04), not by a folder: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one, which may also contract the silver tables it builds for its own gold (09) | ODCS 3.1 (profile 04) |
+| `contracts/` | `*.odcs.yaml`, one per table, in a subfolder that says where the table is: `contracts/<layer>/` (`bronze`, `silver`, `gold`) for a table in the engine, built by a dbt node; `contracts/files/` for a table published in files, produced by someone else or by hand (`externalProduction`, `manualProduction`), such as the tables of a presentation spreadsheet. The layer is declared in the contract (`layer`, 04), and the folder agrees with it: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one, which may also contract the silver tables it builds for its own gold (09). A document (a PDF, a slide deck, a workbook as a whole) is not a table and has no contract: it is a distribution of the product (04) | ODCS 3.1 (profile 04) |
 | `models/`, `macros/` | dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py` | — |
 | `rules/` | `<RN>/{rule.md,cases.yaml}` | `rule-cases` |
 | `metrics.yaml` | metrics (07) | `metrics` |

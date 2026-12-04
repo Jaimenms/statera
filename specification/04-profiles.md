@@ -182,7 +182,7 @@ The tables are `gold`: the file is for dissemination products.
 
 `statera sync` generates from the description:
 
-- one contract per table, `contracts/<prefix>_<id>.odcs.yaml`, a generated file (01); the
+- one contract per table, `contracts/files/<prefix>_<id>.odcs.yaml`, a generated file (01); the
   contract of a table that left the description is removed;
 - the output ports, in `product.odps.yaml`, and the approvals, in
   `classification.yaml`. Those two files are written by hand, so the generated entries go

@@ -111,7 +111,7 @@ def test_sync_writes_one_contract_per_table_with_the_repositorys_words(described
     assert presentation.outdated(project) == [] and presentation.sync(project) == []
 
     path, contract = contracts.all_(project)["sales-by-region"]
-    assert presentation.is_generated(path) and path.parent == described.folder / "contracts"
+    assert presentation.is_generated(path) and path.parent == described.folder / "contracts/files"
     assert not list(validation._validator("odcs").iter_errors(contract))
     assert contract["name"] == "Sales — Sales by region (Table 1)" and contract["domain"] == "commerce"
     assert contract["tags"] == ["gold", "sample", "presentation-table"]
@@ -164,7 +164,7 @@ def test_validation_fails_while_what_is_generated_is_out_of_date(described):
     (finding,) = validation._presentation_tables(project)
     assert not finding.ok and "sales_by_region.odcs.yaml" in finding.message and "statera sync" in finding.message
 
-    (described.folder / "contracts/sales_total.odcs.yaml").write_text("edited by hand\n", encoding="utf-8")
+    (described.folder / "contracts/files/sales_total.odcs.yaml").write_text("edited by hand\n", encoding="utf-8")
     assert "sales_total.odcs.yaml" in validation._presentation_tables(project)[0].message
     presentation.sync(project)
     assert validation._presentation_tables(project)[0].ok
@@ -173,10 +173,10 @@ def test_validation_fails_while_what_is_generated_is_out_of_date(described):
 def test_a_table_that_leaves_the_description_takes_its_contract_along(described):
     project = current()
     presentation.sync(project)
-    by_hand = described.folder / "contracts/microdata.odcs.yaml"
+    by_hand = described.folder / "contracts/files/microdata.odcs.yaml"
     by_hand.write_text("id: gold-microdata\n", encoding="utf-8")
     _tables(described, lambda spec: spec["tables"].pop())
-    gone = described.folder / "contracts/sales_total.odcs.yaml"
+    gone = described.folder / "contracts/files/sales_total.odcs.yaml"
     assert gone in presentation.outdated(project)
     presentation.sync(project)
     assert not gone.exists() and by_hand.exists()
@@ -230,3 +230,16 @@ def test_a_table_may_name_the_several_tabs_it_is_spread_over(described):
     _tables(described, lambda spec: spec["tables"][0].update(tab=[]))  # a table is in at least one tab
     assert list(validation._validator("tables").iter_errors(yaml.safe_load(
         (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
+
+
+def test_sync_moves_a_generated_contract_out_of_the_former_flat_folder(described):
+    """Before 0.14 the contracts of a presentation spreadsheet were written in contracts/; now in
+    contracts/files/. A sync after the upgrade writes the new ones and removes the old."""
+    project = current()
+    presentation.sync(project)
+    new = next((described.folder / "contracts/files").glob("*.odcs.yaml"))
+    old = described.folder / "contracts" / new.name
+    old.write_text(new.read_text(encoding="utf-8"), encoding="utf-8")
+    assert old in presentation.outdated(project)
+    presentation.sync(project)
+    assert not old.exists() and new.exists()

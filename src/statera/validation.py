@@ -230,6 +230,19 @@ def _either(layers: tuple[str, ...]) -> str:
     return " or ".join(f"'{layer}'" for layer in layers)
 
 
+def _folder_problems(unit, path: Path, contract: dict) -> list[str]:
+    """In a product, a contract lives in `contracts/<layer>/` (a table in the engine) or in `contracts/files/`
+    (a table published in files), and the folder agrees with what the contract says (01)."""
+    if unit is None or unit.kind != "product" or not path.is_relative_to(unit.folder / "contracts"):
+        return []
+    expected = contracts.expected_folder(contract)
+    parts = path.relative_to(unit.folder / "contracts").parts
+    if expected is None or (len(parts) == 2 and parts[0] == expected):
+        return []
+    kind = "a table in the engine" if expected != contracts.FILES_FOLDER else "a table published in files"
+    return [f"{kind}: move it to contracts/{expected}/{path.name}"]
+
+
 def check_profile(project: Project) -> list[Finding]:
     findings = []
     for cid, (path, c) in sorted(contracts.all_(project).items()):
@@ -251,6 +264,7 @@ def check_profile(project: Project) -> list[Finding]:
             errors += classification.consistency(c)
         if not contracts.dbt_node(c) and not contracts.outside_production(c):
             errors.append("no dbtSource, dbtModel or dbtSeed (or manualProduction / externalProduction, for level 1)")
+        errors += _folder_problems(unit, path, c)
         errors += contracts.period_problems(c)
         errors += contracts.category_problems(c)
         if layer == "ref":
