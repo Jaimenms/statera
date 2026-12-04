@@ -41,8 +41,8 @@ Cut-off date **2026-03-10**, OpenLineage run `c2dc2c0e-7254-400e-8e19-184cf112c9
 
 | Published file | Contract | SHA-256 |
 |---|---|---|
-| by-uf.csv | gold-bar-uf-monthly | `551b0f6cf9151077…` |
-| change-by-uf.csv | gold-bar-uf-monthly-change | `c4baa2d96f9d2e23…` |
+| by-uf.csv | bar-uf-monthly | `551b0f6cf9151077…` |
+| change-by-uf.csv | bar-uf-monthly-change | `c4baa2d96f9d2e23…` |
 | bar-2026-02.xlsx |  | `4f98bf91540805b4…` |
 | summary.md |  | `5a334ad88afae1ec…` |
 
@@ -54,4 +54,4 @@ From the process run log, to compare with the duration modeled in BPMN.
 |---|---|---|---|
 | Task_Controls | 1 | 0.1 | 0.1 |
 | Task_Package | 2 | 0.1 | 0.1 |
-| Task_Transform | 2 | 2.2 | 2.4 |
+| Task_Transform | 2 | 2.2 | 2.3 |

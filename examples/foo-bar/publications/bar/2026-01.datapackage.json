@@ -76,7 +76,7 @@
         ]
       },
       "x-statera": {
-        "contract": "gold-bar-uf-monthly",
+        "contract": "bar-uf-monthly",
         "urn": "org.example.foo-bar.bar.gold.bar-uf-monthly",
         "contractVersion": "1.0.0",
         "classification": "broad · aggregated · none",
@@ -125,7 +125,7 @@
         ]
       },
       "x-statera": {
-        "contract": "gold-bar-uf-monthly-change",
+        "contract": "bar-uf-monthly-change",
         "urn": "org.example.foo-bar.bar.gold.bar-uf-monthly-change",
         "contractVersion": "1.0.0",
         "classification": "broad · aggregated · none",

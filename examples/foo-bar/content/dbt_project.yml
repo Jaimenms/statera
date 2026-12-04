@@ -98,7 +98,7 @@ models:
             node_color: '#4E79A7'
           +meta:
             product: bar
-            contract: gold-bar-uf-monthly
+            contract: bar-uf-monthly
             urn: org.example.foo-bar.bar.gold.bar-uf-monthly
             classification: broad · aggregated · none
         bar_uf_monthly_change:
@@ -110,7 +110,7 @@ models:
             node_color: '#4E79A7'
           +meta:
             product: bar
-            contract: gold-bar-uf-monthly-change
+            contract: bar-uf-monthly-change
             urn: org.example.foo-bar.bar.gold.bar-uf-monthly-change
             classification: broad · aggregated · none
       baz:
@@ -123,7 +123,7 @@ models:
             node_color: '#F28E2B'
           +meta:
             product: baz
-            contract: gold-baz-uf-monthly
+            contract: baz-uf-monthly
             urn: org.example.foo-bar.baz.gold.baz-uf-monthly
             classification: broad · aggregated · none
         baz_uf_monthly_median:
@@ -135,7 +135,7 @@ models:
             node_color: '#F28E2B'
           +meta:
             product: baz
-            contract: gold-baz-uf-monthly-median
+            contract: baz-uf-monthly-median
             urn: org.example.foo-bar.baz.gold.baz-uf-monthly-median
             classification: broad · aggregated · none
 exposures:

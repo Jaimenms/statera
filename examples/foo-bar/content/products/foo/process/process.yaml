@@ -33,7 +33,7 @@ elements:
   - {id: End_Cut, type: endEvent, name: Cut available, lane: Lane_Data}
 
 data:
-  - {id: Store_Bronze, type: dataStoreReference, name: Bronze (immutable batches), asset: bronze-foo-records}
+  - {id: Store_Bronze, type: dataStoreReference, name: Bronze (immutable batches), asset: foo-records}
 
 flows:
   - {id: Flow_1, from: Start_Cut, to: Join_Task_Extract}

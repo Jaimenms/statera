@@ -3,5 +3,5 @@ unit: baz
 reviewed_on: "2026-11-14"
 approved_by: dpo
 assets:
-  - {contract: gold-baz-uf-monthly, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
-  - {contract: gold-baz-uf-monthly-median, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
+  - {contract: baz-uf-monthly, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
+  - {contract: baz-uf-monthly-median, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}

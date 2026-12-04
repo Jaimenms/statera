@@ -3,7 +3,7 @@
 # The headers really found, period by period, are in headers/qux_records.yaml (`statera headers`).
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-qux-records
+id: qux-records
 name: Qux — microdata, one row per record
 version: 0.1.0
 status: active

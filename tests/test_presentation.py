@@ -110,7 +110,7 @@ def test_sync_writes_one_contract_per_table_with_the_repositorys_words(described
     }  # fmt: skip
     assert presentation.outdated(project) == [] and presentation.sync(project) == []
 
-    path, contract = contracts.all_(project)["gold-sales-by-region"]
+    path, contract = contracts.all_(project)["sales-by-region"]
     assert presentation.is_generated(path) and path.parent == described.folder / "contracts"
     assert not list(validation._validator("odcs").iter_errors(contract))
     assert contract["name"] == "Sales — Sales by region (Table 1)" and contract["domain"] == "commerce"
@@ -144,11 +144,11 @@ def test_ports_and_approvals_go_between_the_marks_and_the_rest_stays(described):
     assert "# by hand, above the marks" in descriptor
     ports = yaml.safe_load(descriptor)["outputPorts"]
     assert [(p["name"], p["contractId"]) for p in ports] == [
-        ("by-region", "gold-sales-by-region"), ("total", "gold-sales-total"),
+        ("by-region", "sales-by-region"), ("total", "sales-total"),
     ]  # fmt: skip
     assert ports[0]["customProperties"] == [{"property": "spreadsheetTab", "value": "Table 1"}]
     approval = yaml.safe_load((described.folder / presentation.APPROVAL).read_text(encoding="utf-8"))
-    assert [a["contract"] for a in approval["assets"]] == ["gold-sales-by-region", "gold-sales-total"]  # `gone` left
+    assert [a["contract"] for a in approval["assets"]] == ["sales-by-region", "sales-total"]  # `gone` left
     assert not list(validation._validator("classification").iter_errors(approval))
     wrong = [f for f in validation._ref_units(project, contracts.all_(project)) if not f.ok]
     assert [f.message for f in wrong if "sales" in f.message or "sample" in f.message] == []
@@ -221,7 +221,7 @@ def test_a_table_may_name_the_several_tabs_it_is_spread_over(described):
     assert not list(validation._validator("tables").iter_errors(yaml.safe_load(
         (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
     presentation.sync(project)
-    _, contract = contracts.all_(project)["gold-sales-by-region"]
+    _, contract = contracts.all_(project)["sales-by-region"]
     assert not list(validation._validator("odcs").iter_errors(contract))
     assert contract["name"] == "Sales — Sales by region (Region {yyyy}, Total {yyyy})"
     assert contract["description"]["usage"].startswith('Tab "Region {yyyy}, Total {yyyy}" of the spreadsheet')

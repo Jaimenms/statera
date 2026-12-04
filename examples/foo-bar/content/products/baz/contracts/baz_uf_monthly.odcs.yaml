@@ -1,7 +1,7 @@
 # ODCS v3.1 contract — baz gold, computed by the legacy SPSS script (via PSPP). SYNTHETIC DATA.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-baz-uf-monthly
+id: baz-uf-monthly
 name: Baz — mean value by UF and reference month
 version: 0.1.0
 status: active

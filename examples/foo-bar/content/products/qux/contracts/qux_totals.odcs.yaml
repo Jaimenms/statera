@@ -1,7 +1,7 @@
 # ODCS v3.1 contract of the totals of the Qux series: one file with every reference month.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-qux-totals
+id: qux-totals
 name: Qux — records and value of each reference month
 version: 0.1.0
 status: active

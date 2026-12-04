@@ -28,7 +28,7 @@ customProperties:
   - {property: conformanceLevel, value: 2}
   - {property: legacyParity, value: in-progress}
 inputPorts:
-  - {name: records, version: 1.0.0, contractId: bronze-foo-records}
+  - {name: records, version: 1.0.0, contractId: foo-records}
   - {name: ufs, version: 1.0.0, contractId: ref-uf}
 outputPorts:
   - name: mean-value-by-uf
@@ -37,9 +37,9 @@ outputPorts:
     customProperties:
       - {property: spreadsheetTab, value: "UF"}
     version: 0.1.0
-    contractId: gold-baz-uf-monthly
+    contractId: baz-uf-monthly
     inputContracts:
-      - {id: bronze-foo-records, version: 1.0.0}
+      - {id: foo-records, version: 1.0.0}
       - {id: ref-uf, version: 1.0.0}
   - name: median-by-uf
     description: Median value by UF and reference month (legacy R script, via Rscript)
@@ -47,8 +47,8 @@ outputPorts:
     customProperties:
       - {property: spreadsheetTab, value: "Median"}
     version: 0.1.0
-    contractId: gold-baz-uf-monthly-median
+    contractId: baz-uf-monthly-median
     inputContracts:
-      - {id: bronze-foo-records, version: 1.0.0}
+      - {id: foo-records, version: 1.0.0}
       - {id: ref-uf, version: 1.0.0}
 productCreatedTs: "2026-11-14T00:00:00Z"

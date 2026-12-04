@@ -24,7 +24,7 @@ customProperties:
   - {property: conformanceLevel, value: 3}
   - {property: legacyParity, value: not-applicable}
 inputPorts:
-  - {name: records, version: 1.0.0, contractId: bronze-foo-records}
+  - {name: records, version: 1.0.0, contractId: foo-records}
   - {name: ufs, version: 1.0.0, contractId: ref-uf}
 outputPorts:
   - name: by-uf
@@ -33,9 +33,9 @@ outputPorts:
     customProperties:
       - {property: spreadsheetTab, value: "UF"}
     version: 1.0.0
-    contractId: gold-bar-uf-monthly
+    contractId: bar-uf-monthly
     inputContracts:
-      - {id: bronze-foo-records, version: 1.0.0}
+      - {id: foo-records, version: 1.0.0}
       - {id: ref-uf, version: 1.0.0}
   - name: change-by-uf
     description: Month-over-month change in records by UF (Python model)
@@ -43,7 +43,7 @@ outputPorts:
     customProperties:
       - {property: spreadsheetTab, value: "Change"}
     version: 1.0.0
-    contractId: gold-bar-uf-monthly-change
+    contractId: bar-uf-monthly-change
     inputContracts:
-      - {id: bronze-foo-records, version: 1.0.0}
+      - {id: foo-records, version: 1.0.0}
 productCreatedTs: "2026-11-14T00:00:00Z"

@@ -90,7 +90,7 @@ Source: <code>products/foo/process/process.bpmn</code></div>
     <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_Investigate" targetRef="Join_Task_Extract" />
     <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_MarkCut" targetRef="End_Cut" />
     <bpmn:sequenceFlow id="Flow_Join_Task_Extract" sourceRef="Join_Task_Extract" targetRef="Task_Extract" />
-    <bpmn:dataStoreReference id="Store_Bronze" name="Bronze (immutable batches)" statera:asset="bronze-foo-records" />
+    <bpmn:dataStoreReference id="Store_Bronze" name="Bronze (immutable batches)" statera:asset="foo-records" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_Process_Foo">
     <bpmndi:BPMNPlane id="Plane_Process_Foo" bpmnElement="Collab_Process_Foo">

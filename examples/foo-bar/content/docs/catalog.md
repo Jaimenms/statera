@@ -84,7 +84,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 | Asset | Unit | Purpose | Classification | Owner | Contract |
 |---|---|---|---|---|---|
-| `bronze.foo_records` | foo | Foo System records, one per request, stored once in the batch in which they were extracted. | restricted · personal · other | data-team | [bronze-foo-records](../products/foo/contracts/foo_records.odcs.yaml) |
+| `bronze.foo_records` | foo | Foo System records, one per request, stored once in the batch in which they were extracted. | restricted · personal · other | data-team | [foo-records](../products/foo/contracts/foo_records.odcs.yaml) |
 
 ### Reference tables (ref)
 
@@ -96,41 +96,20 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 | Asset | Unit | Purpose | Classification | Owner | Contract |
 |---|---|---|---|---|---|
-| `gold.bar_uf_monthly` | bar | Records and value by UF and event reference month (BR-BAR-001). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly](../products/bar/contracts/bar_uf_monthly.odcs.yaml) |
-| `gold.bar_uf_monthly_change` | bar | Percentage change in records of each UF relative to the previous reference month (BR-BAR-002). | broad · aggregated · none | bar-team | [gold-bar-uf-monthly-change](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml) |
-| `gold.baz_uf_monthly` | baz | Mean value of records by UF and reference month (BR-BAZ-001), from the legacy SPSS script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly](../products/baz/contracts/baz_uf_monthly.odcs.yaml) |
-| `gold.baz_uf_monthly_median` | baz | Median value of records by UF and reference month (BR-BAZ-002), from the legacy R script. | broad · aggregated · none | bar-team | [gold-baz-uf-monthly-median](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml) |
-| `microdata.qux_records` | qux | One row per record of the Qux Agency in the reference month, without identifying anyone. | broad · deidentified · none | curation | [gold-qux-records](../products/qux/contracts/qux_records.odcs.yaml) |
-| `tables.qux_records_by_uf` | qux | Records by UF and reference month. | broad · aggregated · none | curation | [gold-qux-records-by-uf](../products/qux/contracts/qux_records_by_uf.odcs.yaml) |
-| `tables.qux_totals` | qux | Number of records and total value of each reference month, for the whole series. | broad · aggregated · none | curation | [gold-qux-totals](../products/qux/contracts/qux_totals.odcs.yaml) |
-| `tables.qux_value_by_uf` | qux | Total value by UF and reference month. | broad · aggregated · none | curation | [gold-qux-value-by-uf](../products/qux/contracts/qux_value_by_uf.odcs.yaml) |
+| `gold.bar_uf_monthly` | bar | Records and value by UF and event reference month (BR-BAR-001). | broad · aggregated · none | bar-team | [bar-uf-monthly](../products/bar/contracts/bar_uf_monthly.odcs.yaml) |
+| `gold.bar_uf_monthly_change` | bar | Percentage change in records of each UF relative to the previous reference month (BR-BAR-002). | broad · aggregated · none | bar-team | [bar-uf-monthly-change](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml) |
+| `gold.baz_uf_monthly` | baz | Mean value of records by UF and reference month (BR-BAZ-001), from the legacy SPSS script. | broad · aggregated · none | bar-team | [baz-uf-monthly](../products/baz/contracts/baz_uf_monthly.odcs.yaml) |
+| `gold.baz_uf_monthly_median` | baz | Median value of records by UF and reference month (BR-BAZ-002), from the legacy R script. | broad · aggregated · none | bar-team | [baz-uf-monthly-median](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml) |
+| `microdata.qux_records` | qux | One row per record of the Qux Agency in the reference month, without identifying anyone. | broad · deidentified · none | curation | [qux-records](../products/qux/contracts/qux_records.odcs.yaml) |
+| `tables.qux_records_by_uf` | qux | Records by UF and reference month. | broad · aggregated · none | curation | [qux-records-by-uf](../products/qux/contracts/qux_records_by_uf.odcs.yaml) |
+| `tables.qux_totals` | qux | Number of records and total value of each reference month, for the whole series. | broad · aggregated · none | curation | [qux-totals](../products/qux/contracts/qux_totals.odcs.yaml) |
+| `tables.qux_value_by_uf` | qux | Total value by UF and reference month. | broad · aggregated · none | curation | [qux-value-by-uf](../products/qux/contracts/qux_value_by_uf.odcs.yaml) |
 
 ## Contract details
 
-### Foo — records (bronze)
-
-`org.example.foo-bar.foo.bronze.foo-records` · `bronze-foo-records` · version 1.0.0 · [contract file](../products/foo/contracts/foo_records.odcs.yaml)
-
-- **Classification:** restricted · personal · other
-- **Granularity:** One row per record, stored once, in the batch in which it was extracted
-- **Limitations:** Some records may be received after the cut; they go into the next cut.
-
-| Column | Type | Required | Sharing | Personal data | Description |
-|---|---|---|---|---|---|
-| `record_id` | string | yes | restricted |  |  |
-| `person_id` | string | yes | specific | personal |  |
-| `uf_id` | integer | yes | restricted |  |  |
-| `event_date` | date | yes | restricted |  |  |
-| `received_at` | timestamp | yes | restricted |  |  |
-| `value` | number | yes | restricted |  |  |
-| `batch` | integer | yes | restricted |  | Incremental extraction batch. |
-
-**Quality rules:**
-- `rows_present`: rowCount
-
 ### Bar — records and value by UF and reference month
 
-`org.example.foo-bar.bar.gold.bar-uf-monthly` · `gold-bar-uf-monthly` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly.odcs.yaml)
+`org.example.foo-bar.bar.gold.bar-uf-monthly` · `bar-uf-monthly` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -151,7 +130,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Bar — month-over-month change in records by UF
 
-`org.example.foo-bar.bar.gold.bar-uf-monthly-change` · `gold-bar-uf-monthly-change` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml)
+`org.example.foo-bar.bar.gold.bar-uf-monthly-change` · `bar-uf-monthly-change` · version 1.0.0 · [contract file](../products/bar/contracts/bar_uf_monthly_change.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -171,7 +150,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Baz — mean value by UF and reference month
 
-`org.example.foo-bar.baz.gold.baz-uf-monthly` · `gold-baz-uf-monthly` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly.odcs.yaml)
+`org.example.foo-bar.baz.gold.baz-uf-monthly` · `baz-uf-monthly` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -190,7 +169,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Baz — median value by UF and reference month
 
-`org.example.foo-bar.baz.gold.baz-uf-monthly-median` · `gold-baz-uf-monthly-median` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml)
+`org.example.foo-bar.baz.gold.baz-uf-monthly-median` · `baz-uf-monthly-median` · version 0.1.0 · [contract file](../products/baz/contracts/baz_uf_monthly_median.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month and UF with records
@@ -206,9 +185,30 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 **Quality rules:**
 - `rows_present`: rowCount
 
+### Foo — records (bronze)
+
+`org.example.foo-bar.foo.bronze.foo-records` · `foo-records` · version 1.0.0 · [contract file](../products/foo/contracts/foo_records.odcs.yaml)
+
+- **Classification:** restricted · personal · other
+- **Granularity:** One row per record, stored once, in the batch in which it was extracted
+- **Limitations:** Some records may be received after the cut; they go into the next cut.
+
+| Column | Type | Required | Sharing | Personal data | Description |
+|---|---|---|---|---|---|
+| `record_id` | string | yes | restricted |  |  |
+| `person_id` | string | yes | specific | personal |  |
+| `uf_id` | integer | yes | restricted |  |  |
+| `event_date` | date | yes | restricted |  |  |
+| `received_at` | timestamp | yes | restricted |  |  |
+| `value` | number | yes | restricted |  |  |
+| `batch` | integer | yes | restricted |  | Incremental extraction batch. |
+
+**Quality rules:**
+- `rows_present`: rowCount
+
 ### Qux — microdata, one row per record
 
-`org.example.foo-bar.qux.gold.qux-records` · `gold-qux-records` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records.odcs.yaml)
+`org.example.foo-bar.qux.gold.qux-records` · `qux-records` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records.odcs.yaml)
 
 - **Classification:** broad · deidentified · none
 - **Granularity:** One row per record in the reference month
@@ -229,7 +229,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Qux — Records by UF and reference month (Table 1)
 
-`org.example.foo-bar.qux.gold.qux-records-by-uf` · `gold-qux-records-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records_by_uf.odcs.yaml)
+`org.example.foo-bar.qux.gold.qux-records-by-uf` · `qux-records-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_records_by_uf.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per period, uf
@@ -245,7 +245,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Qux — records and value of each reference month
 
-`org.example.foo-bar.qux.gold.qux-totals` · `gold-qux-totals` · version 0.1.0 · [contract file](../products/qux/contracts/qux_totals.odcs.yaml)
+`org.example.foo-bar.qux.gold.qux-totals` · `qux-totals` · version 0.1.0 · [contract file](../products/qux/contracts/qux_totals.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per reference month
@@ -260,7 +260,7 @@ Each reference table declares its temporality: **stable**; **validity** (each ro
 
 ### Qux — Total value by UF and reference month (Table 2)
 
-`org.example.foo-bar.qux.gold.qux-value-by-uf` · `gold-qux-value-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_value_by_uf.odcs.yaml)
+`org.example.foo-bar.qux.gold.qux-value-by-uf` · `qux-value-by-uf` · version 0.1.0 · [contract file](../products/qux/contracts/qux_value_by_uf.odcs.yaml)
 
 - **Classification:** broad · aggregated · none
 - **Granularity:** One row per period, uf

@@ -1,7 +1,7 @@
 # ODCS v3.1 contract — bronze of the foo source product. SYNTHETIC DATA.
 apiVersion: v3.1.0
 kind: DataContract
-id: bronze-foo-records
+id: foo-records
 name: Foo — records (bronze)
 version: 1.0.0
 status: active

@@ -166,7 +166,7 @@ A product **may** describe the tables of such a spreadsheet once, in `tables.yam
 
 | Field | Value |
 |---|---|
-| `prefix` | Short prefix of the identifiers: contract `gold-<prefix>-<id>`, table `<physical_schema>.<prefix>_<id>` |
+| `prefix` | Short prefix of the identifiers: contract `<prefix>-<id>`, table `<physical_schema>.<prefix>_<id>` |
 | `spreadsheet` | `url` and `file` (what the file is called, in the repository's words); optionally `format` (default `xlsx`) and `channel` (one of the channels of a distribution, default `portal`) |
 | `external_production` or `manual_production` | Exactly one: how the spreadsheet is made, as in the contract property of the same name |
 | `classification`, `legal_basis` | The three dimensions (03) of every table of the spreadsheet, and the basis repeated in each approval. Each column takes the sharing level |

@@ -3,7 +3,7 @@
 # To change it: edit the sources and run `statera sync`. CI fails if this file is out of date.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-qux-value-by-uf
+id: qux-value-by-uf
 name: Qux — Total value by UF and reference month (Table 2)
 version: 0.1.0
 status: active

@@ -9,6 +9,25 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.13.0] - 2026-12-04
+
+### Changed
+
+- **A contract's `id` is the table's name with hyphens, without the layer.** The contracts that `statera sync`
+  generates from `tables.yaml` were `gold-<prefix>-<id>`; they are now `<prefix>-<id>`, the physical table's
+  name with hyphens. The layer is declared in the contract (`layer`) and carried by the identifier
+  (`<namespace>.<unit>.<layer>.<table>`, 02), so repeating it in the short `id` added nothing, and a product
+  that keeps silver and gold contracts (0.12.3) read better without it. Specification 02 recommends the same
+  for the contracts written by hand, and the example repository follows it (`foo-records`, `bar-uf-monthly`).
+
+### Upgrading
+
+Run `statera sync`: the contracts of the presentation tables, their output ports and the approvals in
+`classification.yaml` (between the generated markers) are rewritten with the new ids. Then replace the old
+ids where they are written by hand: other ports (`inputPorts`), process data stores (`asset`), dbt `meta`
+(`contract:`) and the product's own code. Renaming the contracts written by hand is recommended, not
+required: validation does not check the form of the `id`.
+
 ## [0.12.3] - 2026-12-04
 
 ### Changed

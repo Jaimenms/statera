@@ -7,7 +7,7 @@ sources:
     meta: {layer: bronze, product: foo, gsbpm: "4.3"}
     tables:
       - name: foo_records
-        meta: {contract: bronze-foo-records}
+        meta: {contract: foo-records}
         columns:
           - name: record_id
             data_tests: [not_null]

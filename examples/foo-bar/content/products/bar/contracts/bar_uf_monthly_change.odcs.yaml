@@ -1,7 +1,7 @@
 # ODCS v3.1 contract — bar gold computed by a Python model (pandas). SYNTHETIC DATA.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-bar-uf-monthly-change
+id: bar-uf-monthly-change
 name: Bar — month-over-month change in records by UF
 version: 1.0.0
 status: active

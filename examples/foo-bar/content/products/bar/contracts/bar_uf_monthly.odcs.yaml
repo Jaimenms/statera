@@ -1,7 +1,7 @@
 # ODCS v3.1 contract — bar dissemination gold. SYNTHETIC DATA.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-bar-uf-monthly
+id: bar-uf-monthly
 name: Bar — records and value by UF and reference month
 version: 1.0.0
 status: active

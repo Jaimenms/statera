@@ -3,5 +3,5 @@ unit: bar
 reviewed_on: "2026-11-14"
 approved_by: dpo
 assets:
-  - {contract: gold-bar-uf-monthly, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
-  - {contract: gold-bar-uf-monthly-change, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
+  - {contract: bar-uf-monthly, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}
+  - {contract: bar-uf-monthly-change, sharing: broad, nature: aggregated, secrecy: none, legal_basis: "LAI: aggregated statistical information"}

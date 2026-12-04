@@ -116,7 +116,8 @@ def physical_name(spec: dict, table: dict) -> str:
 
 
 def contract_id(spec: dict, table: dict) -> str:
-    return f"{LAYER}-{spec['prefix']}-{table['id']}"
+    """The table's name with hyphens: the layer is not part of the id (it is in the contract and in the urn)."""
+    return f"{spec['prefix']}-{table['id']}"
 
 
 def _column(name: str, definition: dict, own: str | None, default_type: str, sharing: str, key: dict) -> dict:

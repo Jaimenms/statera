@@ -3,4 +3,4 @@ unit: foo
 reviewed_on: "2026-11-14"
 approved_by: dpo
 assets:
-  - {contract: bronze-foo-records, sharing: restricted, nature: personal, secrecy: other, legal_basis: "Administrative record (illustrative)"}
+  - {contract: foo-records, sharing: restricted, nature: personal, secrecy: other, legal_basis: "Administrative record (illustrative)"}

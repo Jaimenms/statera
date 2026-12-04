@@ -1,7 +1,7 @@
 # ODCS v3.1 contract — baz gold, computed by the legacy R script. SYNTHETIC DATA.
 apiVersion: v3.1.0
 kind: DataContract
-id: gold-baz-uf-monthly-median
+id: baz-uf-monthly-median
 name: Baz — median value by UF and reference month
 version: 0.1.0
 status: active
