@@ -9,6 +9,49 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.12.3] - 2026-12-04
+
+### Changed
+
+- **A dissemination product may contract the silver tables it builds for its own gold.** Until now every
+  contract of a consumer-aligned product had to be `gold`, so the intermediate tables of a statistic (its
+  adjusted base, for instance) were dbt models without a contract: no schema checked, no classification, no
+  quality rules. Now a consumer-aligned product owns `silver` and `gold` contracts, and its tasks may write
+  both layers. Its silver stays internal to it (09): a silver contract cannot be an output port of the
+  product, and no other product may read it through its input ports (what several products read is an
+  aggregate product).
+
+### Added
+
+- **A contract's layer must be the layer of the dbt model it describes** (`dbtModel`): a `silver` contract
+  for a staging or intermediate model, a `gold` one for a mart. Validation reports the mismatch.
+- **The output ports of a product are in the layer it releases**: bronze (source-aligned), silver
+  (aggregate), gold (consumer-aligned).
+- **The bronze reaches the engine under the contract's `physicalName`, as a view or as a table.** The
+  batches were always exposed as views in a schema named `bronze`, whatever the contract said; a repository
+  whose layers live in other schemas (`lake_bronze`, one database per layer) had to publish them again in its
+  own tasks. Now the extraction, the cut wait (`PinCut`) and any task that calls
+  `extraction.publish_bronze_to_warehouse` use the contract's schema and table, and
+  `customProperties.extraction.materialization: table` loads the batches into a table, batch by batch (what a
+  production engine keeps), instead of a view over the files. A batch rewritten before its cut is released is
+  replaced (`reload`); on a new engine every batch is loaded again. The lineage of the extraction names the
+  same table.
+- **Reference tables are recreated at every build** (`+full_refresh` on the seeds): a column type changed in a
+  reference contract reaches the engine without a `dbt seed --full-refresh` by hand, which the gate would
+  otherwise refuse.
+
+### Fixed
+
+- **A contract that does not fix a type's precision accepts any.** `physicalType: DECIMAL` now matches
+  `DECIMAL(15,2)` in the engine; `DECIMAL(9,2)` still has to be exactly that.
+
+### Upgrading
+
+Nothing to do: the defaults keep the old behavior (a view; the schema `bronze`, which is what a contract
+named `bronze.<table>` says). A repository that wants its consumer products' silver under contract writes the
+contracts (`layer: silver`, `dbtModel: <intermediate model>`) and approves their classification. Run
+`statera sync`: `dbt_project.yml` gains `+full_refresh` on the seeds.
+
 ## [0.12.2] - 2026-12-02
 
 ### Added

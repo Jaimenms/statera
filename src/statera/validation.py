@@ -210,15 +210,24 @@ def check_schemas(project: Project) -> list[Finding]:
 # ---------------------------------------------------------------------------
 
 EXPECTED_LAYER = {"source": "bronze", "aggregate": "silver", "consumer": "gold"}
+"""The layer each alignment releases (09): the layer of its output ports."""
+
+OWNED_LAYERS = {"source": ("bronze",), "aggregate": ("silver",), "consumer": ("silver", "gold")}
+"""The layers each alignment keeps under contract and writes (09). A dissemination product also contracts the
+silver tables it builds for its own gold; they are never output ports, and no other product reads them."""
 
 
-def _expected_layer(project: Project, path: Path) -> str | None:
+def _owned_layers(project: Project, path: Path) -> tuple[str, ...] | None:
     unit = project.unit_of(path)
     if unit is None:
         return None
     if unit.kind == "reference":
-        return "ref"
-    return EXPECTED_LAYER.get(unit.alignment)
+        return ("ref",)
+    return OWNED_LAYERS.get(unit.alignment)
+
+
+def _either(layers: tuple[str, ...]) -> str:
+    return " or ".join(f"'{layer}'" for layer in layers)
 
 
 def check_profile(project: Project) -> list[Finding]:
@@ -227,10 +236,10 @@ def check_profile(project: Project) -> list[Finding]:
         rel, errors = project.rel(path), []
         # The SHAPE of the profile (a layer that is one of the four, a classification with its dimensions) is
         # in the profile's schema and reported by the group `schemas`; here, what needs the repository.
-        layer, expected_layer = contracts.layer(c), _expected_layer(project, path)
+        layer, owned = contracts.layer(c), _owned_layers(project, path)
         shaped = layer in contracts.LAYERS
-        if shaped and expected_layer and layer != expected_layer:
-            errors.append(f"layer '{layer}' out of place: the contracts of this product are '{expected_layer}'")
+        if shaped and owned and layer not in owned:
+            errors.append(f"layer '{layer}' out of place: the contracts of this product are {_either(owned)}")
         unit = project.unit_of(path)
         if unit and layer in contracts.LAYERS:
             urn, expected = contracts.custom_property_of(c, "urn"), contracts.expected_urn(unit, c)
@@ -275,6 +284,18 @@ def _ref_contracts(project: Project, manifest: dict, all_: dict) -> list[Finding
         if (kind == "source" and name not in sources) or (kind in ("model", "seed") and name not in models):
             findings.append(
                 Finding("references", False, f"{project.rel(path)}: dbt{kind.title()} '{name}' does not exist")
+            )
+    for path, c in all_.values():  # a contract describes a model of its own layer (silver: staging, intermediate)
+        kind, name = contracts.dbt_node(c) or (None, None)
+        model_layer = ((models.get(name) or {}).get("config") or {}).get("meta", {}).get("layer")
+        layer = contracts.layer(c)
+        if kind == "model" and model_layer and layer in contracts.LAYERS and model_layer != layer:
+            findings.append(
+                Finding(
+                    "references",
+                    False,
+                    f"{project.rel(path)}: layer '{layer}', but dbt model '{name}' is in the '{model_layer}' layer",
+                )
             )
     contracted = {(contracts.dbt_node(c) or (None, None))[1] for _, c in all_.values()}
     for name, n in models.items():
@@ -325,6 +346,7 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
                 for p in ports_
                 if p not in all_
             ]
+            released = EXPECTED_LAYER.get(u.alignment)
             for p in odps.get("outputPorts", []):
                 owner = project.unit_of(all_[p["contractId"]][0]) if p["contractId"] in all_ else None
                 if owner and owner.name != u.name:
@@ -333,6 +355,29 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
                             "references",
                             False,
                             f"{u.name}: output '{p['name']}' is a contract of another unit ({owner.name})",
+                        )
+                    )
+                layer = contracts.layer(all_[p["contractId"]][1]) if p["contractId"] in all_ else None
+                if released and layer in contracts.LAYERS and layer != released:
+                    findings.append(
+                        Finding(
+                            "references",
+                            False,
+                            f"{u.name}: output '{p['name']}' is a {layer} table; the outputs of a {u.alignment} "
+                            f"product are {released} (09)",
+                        )
+                    )
+            for p in odps.get("inputPorts", []):
+                owner = project.unit_of(all_[p["contractId"]][0]) if p["contractId"] in all_ else None
+                layer = contracts.layer(all_[p["contractId"]][1]) if p["contractId"] in all_ else None
+                if owner and owner.name != u.name and owner.alignment == "consumer" and layer == "silver":
+                    findings.append(
+                        Finding(
+                            "references",
+                            False,
+                            f"{u.name}: input '{p['name']}' reads the silver of the dissemination product "
+                            f"{owner.name}, which is internal to it: read its gold, or move the table to an "
+                            f"aggregate product (09)",
                         )
                     )
         if urn != u.urn:

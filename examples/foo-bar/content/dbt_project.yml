@@ -38,6 +38,7 @@ vars:
 seeds:
   statera_foo_bar:
     +schema: ref
+    +full_refresh: true
     +tags:
     - reference
     +docs:

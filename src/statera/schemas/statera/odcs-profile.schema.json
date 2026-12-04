@@ -214,6 +214,13 @@
                         "sourceSystem": {
                           "type": "string",
                           "minLength": 1
+                        },
+                        "materialization": {
+                          "enum": [
+                            "view",
+                            "table"
+                          ],
+                          "description": "How the batches are exposed in the engine, under the contract's physicalName: a view over the batch files (default) or a table loaded batch by batch."
                         }
                       }
                     }

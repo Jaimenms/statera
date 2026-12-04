@@ -134,7 +134,10 @@ def _check_property(con, cid: str, table: str, prop: dict, actual_columns: dict)
     if logical and not actual_type.startswith(COMPATIBLE_TYPES.get(logical, (actual_type,))):
         results.append(Result(cid, f"{col}.type", False, f"logical {logical} incompatible with {actual_type}"))
     physical_type = (prop.get("physicalType") or "").upper().replace(" ", "")
-    if physical_type and physical_type != actual_type.replace(" ", ""):
+    actual = actual_type.replace(" ", "")
+    # a contract that does not fix the precision (DECIMAL, VARCHAR) accepts any (DECIMAL(15,2), VARCHAR(60))
+    open_precision = "(" not in physical_type and actual.startswith(f"{physical_type}(")
+    if physical_type and physical_type != actual and not open_precision:
         results.append(Result(cid, f"{col}.physical_type", False, f"expected {physical_type}, found {actual_type}"))
     if prop.get("required"):
         nulls = con.execute(f"SELECT count(*) FROM {table} WHERE {col} IS NULL").fetchone()[0]

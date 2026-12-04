@@ -65,7 +65,7 @@ def step(ed: Edition) -> str:
         ed.failures.append(f"{ed.product}: no bronze contract with customProperties.extraction")
         return "failed"
     ed.ctx["inputs"] = [openlineage.dataset(f.origin, f"system://{f.system}") for f in sources]
-    ed.ctx["outputs"] = [openlineage.dataset(f"bronze.{f.table}") for f in sources]
+    ed.ctx["outputs"] = [openlineage.dataset(f.physical_name or f"bronze.{f.table}") for f in sources]
     for m in extraction.extract_increment(date.fromisoformat(ed.cut_date), sources):
         if m["batch"] is None:
             ed.log(f"  bronze {m['source']}: cut within the watermark ({m['watermark']}); no new batch")

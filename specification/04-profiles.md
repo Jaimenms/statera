@@ -57,7 +57,7 @@ Beyond the official schema, every contract **must** have in `customProperties`:
 
 | Property | Value |
 |---|---|
-| `layer` | `bronze` (source-aligned product) · `silver` (aggregate product) · `gold` (consumer-aligned product) · `ref` (reference table). CI checks it against the product's alignment (09) |
+| `layer` | `bronze` (source-aligned product) · `silver` (aggregate product, or a table a consumer-aligned product builds for its own gold) · `gold` (consumer-aligned product) · `ref` (reference table). CI checks it against the product's alignment and against the layer of the dbt model it describes (09) |
 | `urn` | Identifier in the namespace (02), equal to the computed one |
 | `classification` | Four-dimension object (03); schema `classification-asset` |
 | `dbtSource` / `dbtModel` / `dbtSeed` | dbt node that materializes the table |

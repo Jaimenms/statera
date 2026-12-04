@@ -207,7 +207,7 @@ A product only has what applies to it and what it already has content for (see "
 |---|---|---|
 | `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | descriptor, approved classification, owners; the calendar of a dissemination product is written by hand, that of an internal product is generated | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
 | `process/` | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html` | `process` (05) |
-| `contracts/` | `*.odcs.yaml`, one per table. The layer is declared in the contract (`layer`, 04), not by a folder: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one | ODCS 3.1 (profile 04) |
+| `contracts/` | `*.odcs.yaml`, one per table. The layer is declared in the contract (`layer`, 04), not by a folder: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one, which may also contract the silver tables it builds for its own gold (09) | ODCS 3.1 (profile 04) |
 | `models/`, `macros/` | dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py` | — |
 | `rules/` | `<RN>/{rule.md,cases.yaml}` | `rule-cases` |
 | `metrics.yaml` | metrics (07) | `metrics` |

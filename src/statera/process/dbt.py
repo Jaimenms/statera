@@ -137,8 +137,15 @@ def product_tags(unit) -> list[str]:
 
 
 def _seed_configs(project: Project) -> dict:
-    """Reference tables: schema `ref`, tag `reference` (+ `reference:<name>`) and the gray of references."""
-    tree = {"+schema": "ref", "+tags": ["reference"], "+docs": {"node_color": REFERENCE_COLOR}}
+    """Reference tables: schema `ref`, tag `reference` (+ `reference:<name>`) and the gray of references. They
+    are small and recreated at every build (`full_refresh`): a changed column type in a reference contract
+    reaches the engine without anyone remembering `dbt seed --full-refresh`."""
+    tree = {
+        "+schema": "ref",
+        "+full_refresh": True,
+        "+tags": ["reference"],
+        "+docs": {"node_color": REFERENCE_COLOR},
+    }
     for ref in project.references():
         for path in ref.contracts():
             for obj in read_yaml(path).get("schema", []):

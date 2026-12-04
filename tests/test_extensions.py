@@ -469,11 +469,97 @@ def test_rule_output_of_another_product(minimal_project):
 
 def test_rule_output_in_a_layer_the_product_does_not_own(minimal_project):
     clean_project(minimal_project)
-    write(minimal_project, {f"{SAMPLE}/contracts/copy.odcs.yaml": contract("x", "gold.records_copy", "silver")})
+    write(minimal_project, {f"{SAMPLE}/contracts/copy.odcs.yaml": contract("x", "gold.records_copy", "bronze")})
     assert any(
-        "Copy writes gold.records_copy (layer silver): a consumer product writes the gold layer" in m
+        "Copy writes gold.records_copy (layer bronze): a consumer product writes the silver or gold layer" in m
         for m in failures(minimal_project)
     )
+
+
+def test_rule_a_consumer_product_writes_its_own_silver(minimal_project):
+    """A dissemination product contracts the silver tables it builds for its own gold (09)."""
+    clean_project(minimal_project)
+    write(minimal_project, {f"{SAMPLE}/contracts/copy.odcs.yaml": contract("x", "gold.records_copy", "silver")})
+    assert not [m for m in failures(minimal_project) if "layer" in m]
+
+
+# ---------------------------------------------------------------------------
+# Layers a product contracts (09): a consumer may contract its own silver, never as a port nor read by others
+# ---------------------------------------------------------------------------
+
+
+def _layer_problems(project) -> list[str]:
+    from statera import validation
+
+    return [f.message for f in validation.check_profile(project) if not f.ok and "layer" in f.message]
+
+
+def test_a_consumer_product_may_contract_silver_but_not_bronze(minimal_project):
+    write(minimal_project, {f"{SAMPLE}/contracts/base.odcs.yaml": contract("silver-base", "silver.base", "silver")})
+    assert _layer_problems(minimal_project) == []
+    write(minimal_project, {f"{SAMPLE}/contracts/base.odcs.yaml": contract("silver-base", "silver.base", "bronze")})
+    assert any("the contracts of this product are 'silver' or 'gold'" in m for m in _layer_problems(minimal_project))
+
+
+def _port_problems(project) -> list[str]:
+    from statera import contracts, validation
+
+    return [f.message for f in validation._ref_units(project, contracts.all_(project)) if not f.ok]
+
+
+def test_the_silver_of_a_consumer_product_is_not_an_output_port(minimal_project):
+    write(
+        minimal_project,
+        {
+            f"{SAMPLE}/contracts/base.odcs.yaml": contract("silver-base", "silver.base", "silver"),
+            f"{SAMPLE}/product.odps.yaml": """
+                apiVersion: v1.0.0
+                kind: DataProduct
+                id: sample
+                name: Sample product
+                status: active
+                customProperties:
+                  - {property: urn, value: org.example.sample}
+                outputPorts:
+                  - {name: base, version: 1.0.0, contractId: silver-base}
+            """,
+        },
+    )
+    assert any("output 'base' is a silver table; the outputs of a consumer product are gold" in m
+               for m in _port_problems(minimal_project))  # fmt: skip
+
+
+def test_another_product_does_not_read_the_silver_of_a_consumer_product(minimal_project):
+    write(minimal_project, {f"{SAMPLE}/contracts/base.odcs.yaml": contract("silver-base", "silver.base", "silver")})
+    descriptor = minimal_project.root / "products/consumer/product.odps.yaml"
+    descriptor.write_text(
+        descriptor.read_text() + "inputPorts:\n  - {name: base, version: 1.0.0, contractId: silver-base}\n"
+    )
+    assert any("input 'base' reads the silver of the dissemination product sample" in m
+               for m in _port_problems(minimal_project))  # fmt: skip
+
+
+def test_the_layer_of_a_contract_is_the_layer_of_its_dbt_model(minimal_project):
+    from statera import contracts, validation
+
+    text = contract("silver-base", "silver.base", "silver").replace(
+        "  - {property: layer, value: silver}",
+        "  - {property: layer, value: silver}\n  - {property: dbtModel, value: base}",
+    )
+    write(minimal_project, {f"{SAMPLE}/contracts/base.odcs.yaml": text})
+    manifest = {
+        "sources": {},
+        "nodes": {"model.p.base": {"resource_type": "model", "name": "base", "config": {"meta": {"layer": "gold"}}}},
+    }
+    messages = [
+        f.message for f in validation._ref_contracts(minimal_project, manifest, contracts.all_(minimal_project))
+    ]
+    assert any("layer 'silver', but dbt model 'base' is in the 'gold' layer" in m for m in messages)
+    manifest["nodes"]["model.p.base"]["config"]["meta"]["layer"] = "silver"
+    messages = [
+        f.message for f in validation._ref_contracts(minimal_project, manifest, contracts.all_(minimal_project))
+    ]
+    assert not any("dbt model 'base' is in the" in m for m in messages)
 
 
 def test_rule_gate_lists_a_check_without_control(minimal_project):

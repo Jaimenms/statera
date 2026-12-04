@@ -23,6 +23,13 @@ Every product declares in `product.odps.yaml` (`customProperties`), in Data Mesh
 A consumer-aligned product **cannot** be internal. An internal product **is not disseminated**: it
 has no series, calendar or publication gate; it has authorized consumers and cuts.
 
+The output layer is the layer of the product's **output ports**. A consumer-aligned product **may** also keep
+under contract the silver tables it builds for its own gold (its intermediate models: the adjusted base of a
+statistic, for example), so that they have a schema, a classification and quality rules like any other
+table. Those silver contracts **must not** be output ports, and no other product **may** read them through
+its input ports: what several products read is an aggregate product. Validation fails otherwise, and when a
+contract's layer differs from the layer of the dbt model it describes.
+
 ODPS **input ports** (`inputPorts`, per contract) link the products: a product depends on the
 internal products that own the contracts it reads. What applies to all consumers (deduplication
 across systems, exclusions, deadlines, classifications) **should** live in the aggregate; the scope
@@ -68,6 +75,7 @@ rows, SHA-256, time). Each record is stored once. The bronze contract declares:
 | Property | Value |
 |---|---|
 | `extraction` | `{source, receivedAtColumn, sourceSystem}`: where to extract from and which column dates the receipt |
+| `extraction.materialization` | How the batches reach the engine, under the contract's `physicalName`: `view` (default), a view over the batch files; or `table`, a table loaded batch by batch, which is what a production engine keeps. A batch rewritten before its cut is released is replaced in the table; on a new engine, every batch is loaded |
 | `batch` column | Batch number, written by the framework |
 | `slaProperties` `retention` | How long batches are kept |
 

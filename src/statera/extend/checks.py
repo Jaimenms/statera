@@ -39,11 +39,12 @@ CONTROL_TYPES = {"revision-between-editions": "RevisionBetweenEditions", "outlie
 KIND_FILES = {Task: "tasks.py", Await: "tasks.py"}
 
 
-def owned_layer(alignment: str) -> str | None:
-    """The layer a product of this alignment writes (09): source -> bronze, aggregate -> silver, consumer -> gold."""
-    from statera.validation import EXPECTED_LAYER
+def owned_layers(alignment: str) -> tuple[str, ...]:
+    """The layers a product of this alignment writes (09): source -> bronze, aggregate -> silver, consumer ->
+    silver (the tables it builds for itself) and gold."""
+    from statera.validation import OWNED_LAYERS
 
-    return EXPECTED_LAYER.get(alignment)
+    return OWNED_LAYERS.get(alignment, ())
 
 
 def _contracts_by_table(project) -> dict[str, tuple[Path, dict]]:
@@ -159,7 +160,7 @@ def _tables(project, unit, cls: type, by_table: dict) -> list[Finding]:
                     f"(no ODCS contract with that physicalName)",
                 )
             )
-    expected = owned_layer(unit.alignment)
+    expected = owned_layers(unit.alignment)
     for table in outputs:
         if table not in by_table:
             continue
@@ -174,12 +175,12 @@ def _tables(project, unit, cls: type, by_table: dict) -> list[Finding]:
                     f"{owner_name} ({project.rel(path)}): a product writes only its own tables",
                 )
             )
-        elif expected and contracts.layer(contract) != expected:
+        elif expected and contracts.layer(contract) not in expected:
             out.append(
                 (
                     False,
                     f"{unit.name}: {cls.__name__} writes {table} (layer {contracts.layer(contract)}): "
-                    f"a {unit.alignment} product writes the {expected} layer (specification 09)",
+                    f"a {unit.alignment} product writes the {' or '.join(expected)} layer (specification 09)",
                 )
             )
     return out

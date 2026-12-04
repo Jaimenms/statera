@@ -30,16 +30,20 @@ from statera import contracts
 from statera.edition import now
 from statera.project import Project, Unit, current
 
+MATERIALIZATIONS = ("view", "table")
+
 
 @dataclass(frozen=True)
 class Source:
     contract_id: str
-    table: str  # table name in the bronze schema
+    table: str  # table name, without the schema (the key of the batches in a cut manifest)
     origin: str
     received_at_column: str
     system: str
     description: str
     product: Unit
+    physical_name: str = ""  # schema.table in the engine, as the contract's physicalName says
+    materialization: str = "view"  # view over the batch files, or a table loaded batch by batch
 
     @property
     def source_file(self) -> Path:
@@ -67,15 +71,18 @@ def sources(project: Project | None = None, unit: Unit | None = None) -> list[So
         owner = project.unit_of(path)
         if contracts.layer(contract) != "bronze" or not extraction or (unit and owner != unit):
             continue
+        physical = contracts.physical_table(contract)
         output.append(
             Source(
                 contract_id=contract["id"],
-                table=contracts.physical_table(contract).split(".")[-1],
+                table=physical.split(".")[-1],
                 origin=extraction["source"],
                 received_at_column=extraction["receivedAtColumn"],
                 system=extraction["sourceSystem"],
                 description=contract["name"],
                 product=owner,
+                physical_name=physical if "." in physical else f"bronze.{physical}",
+                materialization=extraction.get("materialization", "view"),
             )
         )
     return sorted(output, key=lambda f: f.table)
@@ -165,18 +172,57 @@ def source_manifest(cut_date: date, sources_: list[Source]) -> dict:
     return output
 
 
-def publish_bronze_to_warehouse(sources_: list[Source], project: Project | None = None) -> None:
-    """Exposes all bronze batches as views in the engine's `bronze` schema (without copying the data)."""
+def _batch_reader(file: Path | str) -> str:
+    """Reads batch files. The folders are named batch=NNNNNN: without hive_partitioning = false, DuckDB would
+    replace the integer `batch` column with the text of the folder name."""
+    return f"read_parquet('{file}', union_by_name = true, hive_partitioning = false)"
+
+
+def _load_table(con, name: str, files: dict[int, Path], reload: set[int]) -> None:
+    """Leaves the table `name` with exactly the batches in `files` ({batch: parquet}): each batch is loaded
+    once, the batches in `reload` (rewritten by a task before the cut was released) are replaced, the ones
+    that no longer exist are deleted. On a new engine, loads every batch."""
+    schema, table = name.split(".")
+    kind = con.execute(
+        "select table_type from information_schema.tables where table_schema = ? and table_name = ?",
+        [schema, table],
+    ).fetchone()
+    if kind and kind[0] != "BASE TABLE":
+        con.execute(f"drop view {name}")
+        kind = None
+    if not files:
+        return
+    if kind is None:
+        con.execute(f"create table {name} as select * from {_batch_reader(next(iter(files.values())))} limit 0")
+    present = {b for (b,) in con.execute(f"select distinct batch from {name}").fetchall()}
+    delete = (present - files.keys()) | (set(reload) & present)
+    load = (files.keys() - present) | (delete & files.keys())
+    con.execute("begin transaction")
+    for batch in sorted(delete):
+        con.execute(f"delete from {name} where batch = {batch}")
+    for batch in sorted(load):
+        con.execute(f"insert into {name} by name select * from {_batch_reader(files[batch])}")
+    con.execute("commit")
+
+
+def publish_bronze_to_warehouse(
+    sources_: list[Source], project: Project | None = None, reload: dict[str, set[int]] | None = None
+) -> None:
+    """Exposes the bronze batches in the engine, under the contract's physicalName: a view over the batch
+    files (`extraction.materialization: view`, the default) or a table loaded batch by batch (`table`), which
+    is what a production engine keeps. `reload` names, per table, the batches a task rewrote."""
     project = project or current()
     project.warehouse.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(project.warehouse))
     try:
-        con.execute("CREATE SCHEMA IF NOT EXISTS bronze")
         for source in sources_:
-            pattern = source.bronze_folder / "batch=*" / "part-0.parquet"
-            con.execute(
-                f"CREATE OR REPLACE VIEW bronze.{source.table} AS "
-                f"SELECT * FROM read_parquet('{pattern}', union_by_name = true, hive_partitioning = false)"
-            )
+            name = source.physical_name or f"bronze.{source.table}"
+            con.execute(f"CREATE SCHEMA IF NOT EXISTS {name.split('.')[0]}")
+            if source.materialization == "table":
+                files = {m["batch"]: source.batch_file(m["batch"]) for m in source.batches()}
+                _load_table(con, name, files, (reload or {}).get(source.table, set()))
+            else:
+                pattern = source.bronze_folder / "batch=*" / "part-0.parquet"
+                con.execute(f"CREATE OR REPLACE VIEW {name} AS SELECT * FROM {_batch_reader(pattern)}")
     finally:
         con.close()
