@@ -9,7 +9,7 @@ An organization (or statistical program) has **one data repository**, created by
 ├── content/          the content: statera.toml, products/, references/, queries/, recipes/, governance/,
 │                     engine/, dbt/ and docs/ (generated documentation). What is not Python
 ├── src/<package>/    the code: the repository's Python package, one subpackage per product ("The code
-│                     package"); and tests/, the tests of that code
+│                     package"), with tests/, the tests of the repository and of that code
 ├── publications/     register of published editions (written by the process, never by hand)
 ├── docs/             studies, technical notes and decisions that are not code (free text)
 ├── pyproject.toml    the Python environment: Statera as a dependency, at the pinned tag; the production
@@ -20,6 +20,8 @@ An organization (or statistical program) has **one data repository**, created by
 ├── .statera/         the schemas the editor reads, copied from the installed Statera (outside git)
 └── .github/          CODEOWNERS (generated) and CI workflows
 ```
+
+The tests are code: they are in `src/tests/`, so that outside `src/` there is no Python of the process.
 
 `statera init` creates **every** folder above, and those of `content/`, from the start: one that has
 nothing yet has a `README.md` that says what goes in it (never an empty `.gitkeep`), so whoever opens the
@@ -67,6 +69,16 @@ The folder **may** be anywhere (`src/` beside `content/`, or inside it); the rep
 those modules in a product's folder: validation (group `processes`) says where each one goes. Two kinds of
 Python remain in `content/`, because they are models or queries, not process code: the dbt Python models
 (`models/*.py`) and the recipes (07).
+
+### The generated documentation
+
+`statera docs` writes ONE view for people and one for machines, in `content/docs/` (or the folder
+`[docs] folder` names, relative to `statera.toml`: a repository whose content is at its root keeps `docs/`
+for what people write): the catalog page, `catalog.html` (07), which holds the catalog, the lineage, each
+product's process and what it lacks for its next conformance level; and `catalog.jsonld`, the catalog in
+DCAT (04). They are kept in git, for whoever will not run anything. The Markdown files of 0.18 and earlier
+(`catalog.md`, `lineage.md`, `conformance.md` and the others), which said the same again, are written only
+with `[docs] markdown = true`, and the page then goes to `target/`.
 
 ### What the engine needs before the first run
 
@@ -409,8 +421,8 @@ They are not edited by hand; CI **must** fail if they are out of date:
 `dbt_project.yml`, `dbt/generated/*.yml`, the `calendar.yaml` of internal products,
 `**/process/*.bpmn`, `.github/CODEOWNERS` (at the repository root,
 `[project] repository_root`). The diagram and viewer next to each process (`process/process.svg` and
-`.html`) and the documentation in `content/docs/` (the Markdown pages and the catalog in DCAT,
-`catalog.jsonld`, 04) are also generated, but not checked by CI;
+`.html`) and the documentation in `content/docs/` (the catalog page, `catalog.html`, 07, and the catalog
+in DCAT, `catalog.jsonld`, 04) are also generated, but not checked by CI;
 `statera sync` regenerates them all except the documentation (`statera docs`).
 
 Each generated file **must** start with the framework notice (`statera.generated`), as a comment in the

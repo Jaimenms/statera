@@ -293,9 +293,10 @@ of the rows of an aggregated table.
 
 The human tasks of a process stay human: the copilot can say how to approve an edition, never approve it.
 
-## The catalog page (`statera docs --page`)
+## The catalog page (`statera docs`)
 
-`statera docs --page` writes `target/catalog.html`: the whole catalog as ONE page, to browse and to search.
+`statera docs` writes `docs/catalog.html` (01, "The generated documentation"): the whole catalog as ONE page,
+to browse and to search, with the DCAT catalog beside it; `statera docs --page` writes the page alone.
 It is the one door for someone who analyzes the data (`--open` also opens it in the browser).
 
 - **What it shows**, in three questions. *What you can ask*: the recurring queries, the metrics and the

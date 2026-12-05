@@ -6,9 +6,10 @@ read the data.
 
 Back to the [README](../README.md).
 
-The page is written to `content/target/catalog.html`, outside git, and `--output <file>` writes it anywhere
-else: to the folder an intranet serves, or to `docs/`, for a repository that keeps its page in git. The
-example does, so there is one to see without installing anything:
+The page is the generated documentation: `statera docs` writes it to `content/docs/catalog.html`, in git, with
+the DCAT catalog beside it (`[docs] folder` in `statera.toml` names another folder), and `--output <file>`
+writes it anywhere else, such as the folder an intranet serves. The example has one to see without
+installing anything:
 [`examples/foo-bar/content/docs/catalog.html`](../examples/foo-bar/content/docs/catalog.html) (download it and
 open it in a browser).
 

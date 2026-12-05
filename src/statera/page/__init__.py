@@ -1,7 +1,7 @@
 """The catalog as one page: everything the repository declares, to browse and to search, in a single file.
 
-    statera docs --page          # writes target/catalog.html
-    statera docs --page --open   # and opens it in the browser
+    statera docs                 # writes docs/catalog.html (and the DCAT catalog beside it)
+    statera docs --page --open   # only the page, and opens it in the browser
     statera docs --page --theme governance/themes/intranet   # with an institution's look (statera.page.theme)
 
 It is the one door for someone who analyzes the data: what there is (products, tables and their contracts,
@@ -13,8 +13,9 @@ The page is a VIEW of the repository, not a second source: `build` gathers the d
 commands already use (`queries.load`, the catalog's contracts, `rules.load`, the editions register, the
 lineage graph) and `write` puts it, as JSON, inside `page.html`. One file, opened from disk: no server, no
 network, nothing fetched from outside. It holds metadata and code only, never data (the cases shown under a
-rule or a query are synthetic by definition). It lives in target/ (outside git): the Markdown in docs/
-remains what a pull request reviews.
+rule or a query are synthetic by definition). It IS the generated documentation: it is kept in the docs
+folder (`docs/`, or the one `[docs] folder` names), in git, for whoever will not run anything. A repository
+that still wants the Markdown of 0.18 (`[docs] markdown = true`) gets the page in target/ instead.
 
 A query's parameters are filled in the browser by the rules of `queries.validate_parameters` (the same
 types, the same defaults), and a query cannot be copied while a value is missing or invalid. That is only
@@ -738,10 +739,10 @@ def render(data: dict, look: Theme | None = None) -> str:
 
 
 def path(project: Project | None = None) -> Path:
-    """target/catalog.html: outside git, like dbt's own artifacts (it is rebuilt, never reviewed). Where the page
-    IS the documentation (`[docs] markdown = false`), it is kept with it: `catalog.html` in the docs folder."""
+    """`catalog.html` in the docs folder: the page is the generated documentation. With `[docs] markdown = true`
+    (the Markdown of 0.18 and earlier), target/catalog.html, outside git."""
     project = project or current()
-    if not project._section("docs").get("markdown", True):
+    if not project._section("docs").get("markdown", False):
         return project.docs / "catalog.html"
     return project.dbt_project / "target" / "catalog.html"
 

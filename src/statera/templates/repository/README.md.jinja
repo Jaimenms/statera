@@ -50,7 +50,8 @@ cat.edition("<product>", "2026-06")          # exactly what was published, hash 
 The data comes from the shared engine in `content/statera.toml` (`[consumption] engine`); if it needs
 credentials, the data team gives you a URL to put in the `STATERA_ENGINE` environment variable (never in
 git). The catalog page (`statera docs --open`) has every table, query, metric and rule, with a form for
-each query's parameters; the same catalog, as Markdown, is in [content/docs/](content/docs/README.md).
+each query's parameters; it is kept in the repository, in `content/docs/catalog.html`, with the same catalog
+in DCAT for machines (`catalog.jsonld`).
 
 ## Getting started (data team)
 
@@ -88,7 +89,7 @@ type, and the commands below are available as tasks (Terminal › Run Task…; C
 | check everything before the pull request | `statera check` (`--all` also runs the slow tests) |
 | produce an edition | `statera run --product my-statistic --period 2026-06 --with-dependencies` |
 | complete a human task (approval) and continue | `statera resume --product my-statistic --period 2026-06` |
-| documentation, and the catalog as one page to browse and search | `statera docs` · `statera docs --page` (`--open`; `--theme <folder>` for your institution's look; `--output <file>` to write it where your intranet serves it) |
+| the documentation: the catalog as one page to browse and search, and in DCAT | `statera docs` (`--open`; `--theme <folder>` for your institution's look; `--output <file>` to write it where your intranet serves it) |
 | the dbt project as a browsable page | `statera docs --interactive` |
 
 All commands: `statera --help`.
@@ -113,7 +114,7 @@ content/
   engine/               what an administrator does in the engine before the first run (databases, roles, grants)
 src/{{ name | replace('-', '_') }}/         the code: one subpackage per product, with its tasks.py (the product's own steps),
                         checks.py and synthetic.py. No Python of the process is in content/
-tests/                  the tests of the repository and of its code
+src/tests/              the tests of the repository and of its code
 ```
 
 Files marked as generated (`GENERATED FILE` notice at the top) are not edited by hand: `statera sync`

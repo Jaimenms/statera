@@ -33,7 +33,7 @@ def test_init_creates_the_layout(new_repo: Path):
         assert (new_repo / rel).is_file(), rel
     # every folder of the layout is there from the start, each with a file that says what goes in it
     for folder in ("content/products", "content/references", "content/queries", "content/recipes",
-                   "content/governance", "content/engine", "content/dbt", "src/example_stats", "tests",
+                   "content/governance", "content/engine", "content/dbt", "src/example_stats", "src/tests",
                    "publications", "docs"):  # fmt: skip
         assert (new_repo / folder).is_dir() and any((new_repo / folder).iterdir()), folder
     assert (new_repo / "content/engine/README.md").is_file() and not list(new_repo.rglob(".gitkeep"))

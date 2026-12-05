@@ -15,7 +15,7 @@ and of the five stars of open data). They are cumulative and checked **without d
   with it; validation accepts the skeleton and `statera conformance` shows what is missing for level 1.
 - `statera validate --level N` checks only what level N requires, for all products.
 - `statera conformance` shows the level reached and what is pending for the next one.
-- The catalog shows the level reached by each product (`docs/catalog.md`); the federated catalog
+- The catalog shows the level reached by each product (the catalog page, `docs/catalog.html`, with what it lacks for the next one); the federated catalog
   should too.
 - Internal products (source-aligned and aggregate) have their own requirements at levels 1 to 4 (09).
 - A repository that only **observes** what another organization publishes stays at level 1 by design:

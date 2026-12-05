@@ -9,16 +9,37 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
-## [Unreleased]
+## [0.19.0] - 2026-12-05
 
-Experiments, on the branch `experiment/html-docs`:
+The generated documentation says each thing once.
 
-- `[docs] markdown = false`: `statera docs` writes one view for people (the catalog page, `catalog.html`) and
-  one for machines (`catalog.jsonld`), and none of the Markdown that says the same again. The page shows
-  what each product lacks for its next conformance level.
-- `[docs] folder`: where the generated documentation goes (default `docs`), for a repository whose content
-  is at its root and keeps `docs/` for what people write.
-- `statera init`: a folder with nothing yet has a `README.md` that says what goes in it; no `.gitkeep`.
+### Changed
+
+- **`statera docs` writes one page for people and one file for machines**: the catalog page
+  (`docs/catalog.html`) and the DCAT catalog (`docs/catalog.jsonld`). The Markdown files that said the same
+  again (`catalog.md`, `lineage.md` with its `.mmd` and `.svg`, `processes.md`, `conformance.md`, `rules.md`,
+  `series.md`, `queries.md`, `metrics.md`, `recipes.md`, `README.md`) are no longer written (01, 07). The
+  page is kept in git, in the docs folder, not in `target/`; `statera docs --page` writes the page alone.
+- **The page shows what each product lacks for its next conformance level**, which only `conformance.md`
+  said.
+- **`statera init` gives a folder with nothing yet a `README.md`** that says what goes in it (`content/engine/`
+  now has one), and no `.gitkeep`; the tests it creates are in `src/tests/`, so that outside `src/` there is
+  no Python of the process.
+
+### Added
+
+- `[docs] folder` in `statera.toml`: where the generated documentation goes (default `docs`). A repository
+  whose content is at its root, beside `src/`, keeps `docs/` for what people write and names another
+  folder (`catalog`).
+- `[docs] markdown = true`: the Markdown files of 0.18 and earlier, for a platform that only renders
+  Markdown; the page then goes to `target/`, as before.
+
+### Upgrading
+
+Run `statera docs` and remove from the docs folder the Markdown, Mermaid and SVG files it no longer writes
+(or set `[docs] markdown = true` to keep them). A link to `docs/catalog.md`, `docs/lineage.md` or
+`docs/conformance.md` becomes a link to `docs/catalog.html`. A command that wrote the page into git
+(`statera docs --page --output docs/catalog.html`) is now just `statera docs`.
 
 ## [0.18.0] - 2026-12-05
 

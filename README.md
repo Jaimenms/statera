@@ -90,7 +90,7 @@ with the layer and the classification of every table. `statera lineage --impact`
 comes before a change: which products are downstream, and which team to tell.
 
 <p align="center">
-  <img src="examples/foo-bar/content/docs/lineage.svg" alt="Data lineage by layer of the example: the source system Foo System, the bronze table, the silver models, the reference table of UFs, the gold tables of the products bar and baz, and their consumers (the monthly release and two cataloged queries); each table shows its classification and whether it has an ODCS contract." width="86%">
+  <img src="assets/readme/lineage.svg" alt="Data lineage by layer of the example: the source system Foo System, the bronze table, the silver models, the reference table of UFs, the gold tables of the products bar and baz, and their consumers (the monthly release and two cataloged queries); each table shows its classification and whether it has an ODCS contract." width="86%">
 </p>
 <p align="center">
   <img src="assets/readme/impact.svg" alt="Terminal: statera lineage --impact foo lists the two products affected by a change in foo (bar and baz), their tables by layer, their consumers, and the team to notify." width="72%">
@@ -98,10 +98,10 @@ comes before a change: which products are downstream, and which team to tell.
 
 ### Documentation generated from the repository
 
-`statera docs` writes the documentation from the metadata the repository already has: catalog, lineage,
-processes, rules, series, queries, metrics, recipes and the conformance level of each product
-([the example's](examples/foo-bar/content/docs/README.md)). It is Markdown, so a pull request shows what a
-change does to it. For those who work on the models, `statera docs --interactive` adds dbt's own browsable
+`statera docs` writes the documentation from the metadata the repository already has, as ONE page for people
+(`docs/catalog.html`, below: catalog, lineage, processes, rules, series, queries, metrics, recipes and what
+each product lacks for its next conformance level) and one file for machines. Nothing says the same twice:
+what a pull request reviews is the change to the sources. For those who work on the models, `statera docs --interactive` adds dbt's own browsable
 page, where every table shows its layer, product, contract, URN, classification and owner next to its
 columns and code.
 
@@ -115,7 +115,7 @@ every published edition, in the vocabulary an open data portal harvests.
 
 ### One page for those who use the data
 
-`statera docs --page` puts the whole catalog in **one page**, the one door for an analyst: what there is
+`statera docs` puts the whole catalog in **one page**, the one door for an analyst: what there is
 (products, tables and their contracts, published editions), what can be asked of it (recurring queries,
 metrics, recipes) and how each number is made (business rules with their worked cases, the code in SQL,
 Python, R and SPSS, the lineage, each product's process). It is a single file that opens from disk: no

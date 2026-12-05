@@ -1008,7 +1008,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--product", dest="product", default=product)
     s.set_defaults(func=_cmd_evaluate)
 
-    s = sub.add_parser("docs", help="regenerates docs/ and the editions register page")
+    s = sub.add_parser(
+        "docs", help="writes the generated documentation: the catalog page and the DCAT catalog, in docs/"
+    )
     s.add_argument(
         "--interactive",
         dest="interactive",
@@ -1020,7 +1022,7 @@ def parser() -> argparse.ArgumentParser:
         dest="page",
         action="store_true",
         help="writes the whole catalog as one page to browse and search (products, tables, queries with a form "
-        "for their parameters, metrics, rules, code, lineage) in target/catalog.html",
+        "for their parameters, metrics, rules, code, lineage): docs/catalog.html, and nothing else",
     )
     s.add_argument(
         "--open", dest="open", action="store_true", help="writes the catalog page and opens it in the browser"
@@ -1029,8 +1031,8 @@ def parser() -> argparse.ArgumentParser:
         "--output",
         dest="output",
         metavar="FILE",
-        help="writes the catalog page to this file instead of target/catalog.html: a folder the intranet serves, "
-        "or docs/catalog.html to keep the page in git (a path with no extension is a folder: catalog.html in it)",
+        help="writes the catalog page to this file instead of docs/catalog.html, for example a folder the intranet "
+        "serves (a path with no extension is a folder: catalog.html in it)",
     )
     s.add_argument(
         "--theme",

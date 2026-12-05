@@ -251,7 +251,7 @@ def test_markdown_of_a_rule():
 
 def test_the_page_is_one_file_that_fetches_nothing(repository):
     output, data = page.write(repository, parser=cli.parser(), graph=None)
-    assert output == repository.root / "target" / "catalog.html"
+    assert output == repository.root / "docs" / "catalog.html"  # the page is the documentation: kept with it
     text = output.read_text(encoding="utf-8")
     assert text.startswith("<!doctype html>\n<!--\n  " + generated.MARKER)
 
@@ -311,7 +311,7 @@ def test_without_the_production_tools_the_page_says_the_lineage_is_missing(repos
     assert (
         out.err.strip() == "[statera] the lineage was left out of the page: dbt is not installed in this environment."
     )
-    assert out.out.strip().endswith("target/catalog.html") and not opened
+    assert out.out.strip().endswith("docs/catalog.html") and not opened
     assert '"missing": "dbt is not installed in this environment."' in page.path(repository).read_text(encoding="utf-8")
 
     assert cli.main(["docs", "--open"]) == 0  # --open writes the page too
@@ -326,7 +326,7 @@ def test_the_page_is_written_where_it_is_asked_to_be(repository, tmp_path, monke
     assert cli.main(["docs", "--output", "site/index.html"]) == 0  # --output writes the page too
     assert capsys.readouterr().out.strip() == f"catalog page (open in the browser): {tmp_path / 'site/index.html'}"
     assert (tmp_path / "site/index.html").read_text(encoding="utf-8").startswith("<!doctype html>")
-    assert not page.path(repository).exists()  # written there instead of target/, not as well
+    assert not page.path(repository).exists()  # written there instead of docs/, not as well
 
     kept, _ = page.write(repository, graph=None, output=repository.docs)  # a folder: catalog.html in it
     assert kept == repository.docs / "catalog.html" and kept.is_file()
