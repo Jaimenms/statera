@@ -1154,7 +1154,7 @@ def generate(parser=None) -> list[Path]:
     if not project._section("docs").get("markdown", True):
         from statera import page
 
-        written, _ = page.write(project, parser=parser, output=project.docs / "catalog.html")
+        written, _ = page.write(project, parser=parser)
         records = [generate_registry(u) for u, _ in registry.series(project)]
         return [written, dcat.write(project, manifest), *filter(None, records)]
     files = [

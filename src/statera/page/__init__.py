@@ -738,8 +738,12 @@ def render(data: dict, look: Theme | None = None) -> str:
 
 
 def path(project: Project | None = None) -> Path:
-    """target/catalog.html: outside git, like dbt's own artifacts (it is rebuilt, never reviewed)."""
-    return (project or current()).dbt_project / "target" / "catalog.html"
+    """target/catalog.html: outside git, like dbt's own artifacts (it is rebuilt, never reviewed). Where the page
+    IS the documentation (`[docs] markdown = false`), it is kept with it: `catalog.html` in the docs folder."""
+    project = project or current()
+    if not project._section("docs").get("markdown", True):
+        return project.docs / "catalog.html"
+    return project.dbt_project / "target" / "catalog.html"
 
 
 def write(
