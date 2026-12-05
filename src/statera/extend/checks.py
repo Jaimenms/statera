@@ -11,6 +11,8 @@ any class: the product files are imported (that defines the classes), and the on
   4. a gateway right after an automatic task tests a `condition` that is not among the class's `outcomes`;
   5. a declared input or output table has no contract, or an output's contract is not the product's own or
      is in a layer the product does not own (09: source -> bronze, aggregate -> silver, consumer -> gold);
+     or a dissemination task (GSBPM 7) of a consumer product declares reading a table that is neither gold
+     nor a reference table;
   6. a check listed by a gate has no entry in controls.yaml, a control does not resolve to a Check,
      or a product Check has no cases (checks/cases/<Check>.yaml);
   7. a `--fault` used in CI (.github/workflows of the repository root) is not declared by any synthetic source.
@@ -37,6 +39,7 @@ HUMAN_TYPES = ("manual", "semi-automatic")
 # What a control named its check by up to statera 0.11; kept only to say what to write instead.
 CONTROL_TYPES = {"revision-between-editions": "RevisionBetweenEditions", "outlier": "Outlier"}
 KIND_FILES = {Task: "tasks.py", Await: "tasks.py"}
+DISSEMINATION_READS = ("gold", "ref")  # what a dissemination task (GSBPM 7) of a consumer product may read
 
 
 def owned_layers(alignment: str) -> tuple[str, ...]:
@@ -181,6 +184,25 @@ def _tables(project, unit, cls: type, by_table: dict) -> list[Finding]:
                     False,
                     f"{unit.name}: {cls.__name__} writes {table} (layer {contracts.layer(contract)}): "
                     f"a {unit.alignment} product writes the {' or '.join(expected)} layer (specification 09)",
+                )
+            )
+    return out + _disseminates_from_gold(unit, cls, inputs, by_table)
+
+
+def _disseminates_from_gold(unit, cls: type, inputs: list[str], by_table: dict) -> list[Finding]:
+    """Rule 5 (dissemination): a task of GSBPM phase 7 in a dissemination product reads only gold and reference
+    tables, so what it publishes is what the gold says, as with the dbt exposures (specification 09)."""
+    if unit.alignment != "consumer" or not any(c.startswith("7.") for c in gsbpm_codes(cls.gsbpm)):
+        return []
+    out = []
+    for table in inputs:
+        layer = contracts.layer(by_table[table][1]) if table in by_table else None
+        if layer is not None and layer not in DISSEMINATION_READS:
+            out.append(
+                (
+                    False,
+                    f"{unit.name}: {cls.__name__} disseminates (GSBPM 7) and reads {table} (layer {layer}): "
+                    f"a dissemination task reads only the gold and reference tables (specification 09)",
                 )
             )
     return out

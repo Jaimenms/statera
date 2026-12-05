@@ -352,8 +352,12 @@ and the lineage links each visualization to its address.
 `x-statera` extension in the package: `product`, `urn`, `period`, `cutDate`, `codeVersion`,
 `run` (OpenLineage run), `cuts` (cut and run of each internal product read), `extractions`
 (source, system, cut-off date, batch, rows, hash), `references` (version, temporality, hash; 09), `series`,
-`corrects` and `synthetic`. In each resource: `contract`, `urn`, `contractVersion`, `classification`,
-`suppressedCells`. Query outputs carry the query, the version, the parameters and the SQL hash.
+`corrects` and `synthetic`. In each resource of a table: `contract`, `urn`, `contractVersion`, `classification`,
+`suppressedCells`. A file the product's own dissemination tasks produced for the edition (`TaskContext.file`,
+05) — a workbook, a slide deck, a report, a compressed microdata file — is a resource too, with `bytes`,
+`hash` and, in `x-statera`, the `task` that wrote it and the tables it declares reading (`inputs`): it has no
+contract, and its lineage is that of the task. Query outputs carry the query, the version, the parameters and
+the SQL hash.
 
 ## OpenLineage 2-0-2
 

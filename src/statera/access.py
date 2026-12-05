@@ -85,13 +85,12 @@ def distributions(unit: Unit) -> list[Distribution]:
         latest = editions[-1]["x-statera"]["period"] if editions else None
         path = registry.edition_path(unit, latest) if latest else None
         port_names = tuple(p["name"] for p in ports.output_ports(unit))
-        spreadsheet = edition_files["spreadsheet"].format(period=latest or "YYYY-MM")
-        output += [
-            Distribution(f"Spreadsheet ({spreadsheet})", "xlsx", page, s["frequency"], "series", latest, path,
-                         port_names),
-            Distribution(f"Tables ({len(port_names)} CSV files)", "csv", page, s["frequency"], "series",
-                         latest, path, port_names),
-        ]  # fmt: skip
+        if edition_files.get("spreadsheet"):
+            spreadsheet = edition_files["spreadsheet"].format(period=latest or "YYYY-MM")
+            output.append(Distribution(f"Spreadsheet ({spreadsheet})", "xlsx", page, s["frequency"], "series",
+                                       latest, path, port_names))  # fmt: skip
+        output.append(Distribution(f"Tables ({len(port_names)} CSV files)", "csv", page, s["frequency"], "series",
+                                   latest, path, port_names))  # fmt: skip
         if gov := s.get("open_data_portal"):
             title = f"Open data portal (CKAN): dataset `{gov['dataset']}` ({gov['organization']})"
             output.append(Distribution(title, "CKAN", None, s["frequency"], "series", latest, path,

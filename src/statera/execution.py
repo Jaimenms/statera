@@ -56,22 +56,59 @@ def _bind(ed: Edition, reference: str, kind: type) -> type:
 
 def _execute(ed: Edition, e: dict, cls: type) -> TaskResult:
     """Runs a task: its class, with its context. A raised exception, or an outcome the class does not declare,
-    is the outcome `failed` with the message."""
+    is the outcome `failed` with the message. The files the task produced are recorded unless it failed."""
     from statera.extend.base import TaskContext
 
     try:
         inputs, outputs = cls.tables(ed.unit)
-        result = cls().run(TaskContext(ed, e, inputs, outputs))
+        ctx = TaskContext(ed, e, inputs, outputs)
+        result = cls().run(ctx)
         if not isinstance(result, TaskResult):
             result = TaskResult.of(str(result))
         if result.outcome not in cls.outcomes:
             declared = f"{cls.__name__}.outcomes {sorted(cls.outcomes)}"
             return TaskResult.failed(f"outcome '{result.outcome}' is not among {declared}")
+        if result.outcome != "failed":
+            _record_files(ed, e["id"], ctx, inputs)
         return result
     except InvalidProcess:
         raise
     except Exception as error:  # noqa: BLE001 - spec 05: an exception is the outcome `failed`
         return TaskResult.failed(f"{type(error).__name__}: {error}")
+
+
+def _sha256(path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _record_files(ed: Edition, task: str, ctx, inputs: list[str]) -> None:
+    """The files the task handed out with `ctx.file` and wrote: in the edition's state (replacing those of an
+    earlier run of the same task) and as the outputs of its OpenLineage run."""
+    produced = [
+        {
+            "task": task,
+            "path": f["path"].relative_to(ctx.folder).as_posix(),
+            "folder": ed.project.rel(ctx.folder),
+            "title": f["title"],
+            "description": f["description"],
+            "bytes": f["path"].stat().st_size,
+            "sha256": _sha256(f["path"]),
+            "phase": ctx.phase,
+            "inputs": list(inputs),
+        }
+        for f in ctx.files
+        if f["path"].is_file()
+    ]
+    ed.files = [f for f in ed.files if f["task"] != task] + produced
+    if produced:
+        names = [f"{ed.product}/{ed.period}/{p['path']}" for p in produced]
+        ed.ctx["outputs"] = [*ed.ctx.get("outputs", []), *(openlineage.dataset(n, "file://edition") for n in names)]
 
 
 def _datasets(proc: dict, element: dict, key: str) -> list[dict]:

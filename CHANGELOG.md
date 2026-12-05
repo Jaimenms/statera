@@ -9,6 +9,44 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.15.0] - 2026-12-04
+
+### Added
+
+- **A product's code may span several modules.** The product's folder is now a Python package: `tasks.py`,
+  `synthetic.py` and `checks/checks.py` are modules of it and import the product's other modules with relative
+  imports (`from .channels import workbook`; `from .tasks import Source` in `synthetic.py`, which before had
+  to repeat what `tasks.py` already knew). A class defined in one of those modules and imported into an
+  extension file is the product's. The package is imported again when any of its modules changes.
+- **A task records the files it writes for the edition.** `TaskContext.file(name, title, description)` gives
+  where to write (`folder / name`); when the task ends without failing, the executor records each file that
+  exists — path, size, SHA-256, the task and the tables it declares reading — in the edition's state
+  (`files`) and as outputs of the task's OpenLineage run. The `Package` step keeps the files that the
+  product's dissemination tasks wrote in the package folder (it used to empty the folder) and lists each one
+  in the Data Package, with its task and inputs in `x-statera`. A workbook, a slide deck or a report made by
+  the product's own code is thus part of the edition, with its lineage, and has no contract (01).
+- **`TaskContext.read(table, columns=None, where=None)`** reads only some columns, or the rows that satisfy a
+  condition, of a declared table.
+- **Media types** of the Data Package for `docx`, `pptx`, `csv`, `txt`, `json`, `pdf`, `zip`, `7z` and
+  `parquet`.
+
+### Changed
+
+- **A dissemination task reads only the gold and reference tables.** Validation fails when a task of GSBPM
+  phase 7 in a consumer-aligned product declares reading a table of another layer (09). What a product
+  publishes in files then comes from its gold, as with the dbt exposures, and the gold and the files that come
+  from it stay in one product.
+- **`files_per_edition.spreadsheet` and `files_per_edition.summary` are optional.** A product whose own tasks
+  write its workbook and report leaves them out, and the `Package` step does not generate them.
+
+### Upgrading
+
+1. In `content/statera.toml`, `required_version = "~=0.15.0"`.
+2. A test that imported a product's module with `__import__(cls.__module__)` gets the parent package now; use
+   `sys.modules[cls.__module__]`.
+3. A file in an edition's package folder that no task recorded with `TaskContext.file` is removed by the
+   `Package` step, as before; write such files with `ctx.file(...)` to keep them.
+
 ## [0.14.0] - 2026-12-04
 
 ### Changed

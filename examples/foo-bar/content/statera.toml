@@ -7,7 +7,7 @@ name = "statera-foo-bar"
 organization = "Foo Bar (minimal example)"
 acronym = "foo-bar"
 namespace = "org.example.foo-bar"
-required_version = "~=0.14.0"        # Statera versions this repository accepts
+required_version = "~=0.15.0"        # Statera versions this repository accepts
 repository_root = ".."             # repository root (where .github/, publications/, docs/ live)
 synthetic = true
 

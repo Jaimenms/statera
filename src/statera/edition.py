@@ -45,6 +45,7 @@ class Edition:
     acknowledgement: dict | None = None  # who took note of the alerts, when, and why the edition goes on
     publication: dict = field(default_factory=dict)  # folder, version, correction, suppressions
     cuts: dict = field(default_factory=dict)  # manifests of the pinned cuts of the input internal products
+    files: list[dict] = field(default_factory=list)  # files the tasks produced (TaskContext.file), with lineage
     history: list[dict] = field(default_factory=list)  # completed tasks, with status
     ctx: dict = field(default_factory=dict, repr=False)  # OpenLineage context of the current task
 

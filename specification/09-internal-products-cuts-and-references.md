@@ -30,6 +30,12 @@ table. Those silver contracts **must not** be output ports, and no other product
 its input ports: what several products read is an aggregate product. Validation fails otherwise, and when a
 contract's layer differs from the layer of the dbt model it describes.
 
+What a dissemination product publishes comes from its gold: a dbt exposure reads only marts (02), and a
+task of GSBPM phase 7 in a consumer-aligned product (a workbook, a slide deck, a report, the microdata
+files) **must** declare as inputs only gold and reference tables. Validation fails otherwise. Splitting the
+gold and the files that come from it into two products is not needed for that, and would make two public
+products of one statistic.
+
 ODPS **input ports** (`inputPorts`, per contract) link the products: a product depends on the
 internal products that own the contracts it reads. What applies to all consumers (deduplication
 across systems, exclusions, deadlines, classifications) **should** live in the aggregate; the scope

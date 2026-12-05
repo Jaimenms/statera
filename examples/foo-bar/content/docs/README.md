@@ -5,7 +5,7 @@
 > To change it: edit the sources and run `statera docs`.  
 > **Example with SYNTHETIC DATA.**
 
-Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · Statera ~=0.14.0.
+Organization: Foo Bar (minimal example) · namespace `org.example.foo-bar` · Statera ~=0.15.0.
 
 | Page | Contents |
 |---|---|

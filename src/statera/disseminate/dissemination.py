@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -53,8 +54,25 @@ FRICTIONLESS_TYPE = {
 }
 MEDIATYPES = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "md": "text/markdown",
+    "csv": "text/csv",
+    "txt": "text/plain",
+    "json": "application/json",
+    "pdf": "application/pdf",
+    "zip": "application/zip",
+    "7z": "application/x-7z-compressed",
+    "parquet": "application/vnd.apache.parquet",
 }
+
+
+def resource_name(path: str) -> str:
+    """A Data Package resource name from a file's path: lower case, ASCII, `-` for anything else."""
+    import unicodedata
+
+    ascii_ = unicodedata.normalize("NFKD", Path(path).with_suffix("").as_posix()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9._/]+", "-", ascii_.lower()).strip("-")
 
 
 # ---------------------------------------------------------------------------
@@ -276,8 +294,16 @@ def _schema_frictionless(t: Table) -> dict:
 
 
 def generate_datapackage(
-    folder: Path, tables: list[Table], extras: list[Path], context: dict, series_config: dict
+    folder: Path,
+    tables: list[Table],
+    extras: list[Path],
+    context: dict,
+    series_config: dict,
+    documents: list[dict] | None = None,
 ) -> dict:
+    """The edition's Data Package: a resource per output port (CSV), per generated workbook and summary
+    (`extras`) and per file the product's own tasks produced (`documents`, Edition.files), the last with the
+    task and the tables it read (lineage)."""
     product, ed = context["product"], context["edition"]
     resources = []
     for t in tables:
@@ -314,6 +340,21 @@ def generate_datapackage(
                 "mediatype": MEDIATYPES[format_],
                 "bytes": file.stat().st_size,
                 "hash": f"sha256:{_sha256(file)}",
+            }
+        )
+    for d in documents or []:
+        format_ = Path(d["path"]).suffix.lstrip(".").lower()
+        resources.append(
+            {
+                "name": resource_name(d["path"]),
+                "title": d["title"],
+                **({"description": d["description"]} if d.get("description") else {}),
+                "path": d["path"],
+                "format": format_,
+                "mediatype": MEDIATYPES.get(format_, "application/octet-stream"),
+                "bytes": d["bytes"],
+                "hash": f"sha256:{d['sha256']}",
+                "x-statera": {"task": d["task"], "inputs": d["inputs"]},
             }
         )
     synthetic = " (SYNTHETIC DATA)" if context["synthetic"] else ""

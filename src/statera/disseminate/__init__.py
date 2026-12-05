@@ -53,8 +53,20 @@ def _context(ed: Edition, version: str, corrects: dict | None) -> dict:
     }
 
 
+def _clear(folder, keep: set) -> None:
+    """Empties the package folder, except the files the product's tasks produced for this edition."""
+    if folder.exists():
+        for path in sorted(folder.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+            if path.is_file() and path not in keep:
+                path.unlink()
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
+    folder.mkdir(parents=True, exist_ok=True)
+
+
 def step(ed: Edition) -> str:
-    """Generates the edition package in <product>/data/editions/<period>/."""
+    """Generates the edition package in <product>/data/editions/<period>/, with the files the product's own
+    dissemination tasks wrote there before it (TaskContext.file)."""
     unit = ed.unit
     if registry.is_published(unit, ed.period) and not ed.force:
         raise EditionFailure(
@@ -70,21 +82,23 @@ def step(ed: Edition) -> str:
         raise EditionFailure(str(error)) from error
 
     folder = ed.data_folder("output")
-    if folder.exists():
-        shutil.rmtree(folder)  # package not yet recorded: it can be redone
-    folder.mkdir(parents=True)
+    documents = [f for f in ed.files if f["folder"] == ed.project.rel(folder)]
+    _clear(folder, keep={folder / d["path"] for d in documents})  # package not yet recorded: it can be redone
     version, corrects = registry.version_and_correction(unit, ed.period)
     context = _context(ed, version, corrects)
     series_config = registry.series_config(unit)
     files = series_config["files_per_edition"]
     for t in tables:
         t.data.to_csv(folder / files["tables"].format(port=t.port), index=False, lineterminator="\n")
-    xlsx = folder / files["spreadsheet"].format(period=ed.period)
-    dissemination.generate_xlsx(xlsx, [t for t in tables if t.in_spreadsheet], context)  # microdata only in CSV
-    summary_md = folder / files["summary"]
-    summary_md.write_text(dissemination.generate_summary(unit, "summary.md.j2", tables, context), encoding="utf-8")
+    extras = []
+    if files.get("spreadsheet"):  # a product whose own tasks write its workbook and report may go without these
+        extras.append(folder / files["spreadsheet"].format(period=ed.period))
+        dissemination.generate_xlsx(extras[-1], [t for t in tables if t.in_spreadsheet], context)  # no microdata
+    if files.get("summary"):
+        extras.append(folder / files["summary"])
+        extras[-1].write_text(dissemination.generate_summary(unit, "summary.md.j2", tables, context), encoding="utf-8")
 
-    datapackage = dissemination.generate_datapackage(folder, tables, [xlsx, summary_md], context, series_config)
+    datapackage = dissemination.generate_datapackage(folder, tables, extras, context, series_config, documents)
     (folder / "datapackage.json").write_text(
         json.dumps(datapackage, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
     )

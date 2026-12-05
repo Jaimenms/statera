@@ -96,6 +96,13 @@ running anything**, and the executor gives the class a context instead of the wh
 | `Await` | `intermediateCatchEvent` | `ready(ctx) -> bool` | `tasks.py` |
 | `SyntheticSource` | none: it feeds tests and demos | `generate(ctx, fault) -> dict[str, int]` | `synthetic.py` |
 
+The product's folder is a Python **package**: the extension files are modules of it, and they import the
+product's other modules with relative imports (`from .channels import workbook` in `tasks.py`,
+`from .tasks import Source` in `synthetic.py`). Code too large for one file (the renderers of a workbook, a
+slide deck and a report, say) lives in those modules; a class defined there and imported into an extension
+file is the product's. Validation and the executor import the package again when one of its modules
+changes.
+
 The four classes, their contexts and results are the **public extension API**, exported by
 `statera.extend`. It follows semantic versioning: a name is removed or a signature changes
 only after one minor version in which the old form still works and raises a deprecation warning.
@@ -122,10 +129,17 @@ class Deduplicate(Task):
 ```
 
 - `TaskContext` is read-only about the run (`product`, `period`, `cut_date`, `run_id`, `params` from the
-  task's `statera.params` in the process) and gives `read(table)`, `write(table, df)`, `folder` (the
-  task's folder for the edition, in the product's `data/`, 01) and `log(message)`. `read` and `write` **must** refuse tables the class
+  task's `statera.params` in the process) and gives `read(table, columns=None, where=None)`,
+  `write(table, df)`, `folder` (the task's folder for the edition, in the product's `data/`, 01),
+  `file(name, title, description)` and `log(message)`. `read` and `write` **must** refuse tables the class
   did not declare: OpenLineage inputs and outputs come from the declarations, so lineage is right by
   construction.
+- `file(name)` gives the path where the task writes a file of the edition (`folder / name`). When the task
+  ends without failing, the executor records each file handed out that exists — task, path, size, SHA-256
+  and the tables the task declares reading — in the edition's state (`files`) and as outputs of the task's
+  OpenLineage run. The files of a dissemination task (phase 7) are in the edition's package, and the
+  `Package` step keeps them and lists them in the Data Package (04), so a product's own tasks that write a
+  workbook, a slide deck or a report run before it. A document is not a table: it has no contract.
 - `TaskResult` carries the `outcome` (one of `outcomes`), a message and metrics recorded in
   `runs.jsonl`. An outcome outside `outcomes` fails the task. A raised exception is outcome `failed`
   with the message.

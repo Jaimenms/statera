@@ -17,5 +17,5 @@ they are named after what they hold, specification 01):
     execution.py  runs the product's process, task by task
 """
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 SPECIFICATION = "0.1"

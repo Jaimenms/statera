@@ -190,6 +190,7 @@ products/<name>/
 ├── summary.md.j2         template of the edition's summary
 ├── synthetic.py          SyntheticSource classes
 ├── tasks.py              the product's own Task and Await classes
+├── <module>.py, <pkg>/   the product's other code, imported by the extension files (05)
 ├── contracts/            one ODCS contract per table: <layer>/ for the engine, files/ for published files
 ├── headers/              evidence of what the published files really have
 ├── process/              process.yaml and what is generated from it (.bpmn, .svg, .html)
@@ -216,6 +217,7 @@ A product only has what applies to it and what it already has content for (see "
 | `indicators.yaml` | quality or service indicators | `indicators` (06) |
 | `tables.yaml`, `headers/` | the tables of a presentation spreadsheet (04); `headers/<table>.yaml`, evidence of the published files (below) | `tables` |
 | `synthetic.py`, `tasks.py` | `SyntheticSource` classes (05); the product's own `Task` and `Await` classes, the steps its process names that the framework does not provide (05) | — |
+| other `.py` modules and packages | the product's code that does not fit in one file (the renderers of its documents, for example); the product's folder is a package, and the extension files import them with relative imports (05) | — |
 
 ### The GSBPM phases
 

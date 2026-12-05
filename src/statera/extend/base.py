@@ -98,21 +98,36 @@ class TaskContext:
         codes = sorted(gsbpm_codes(ext.get("gsbpm")))
         self.phase: int = phase or (int(codes[0].split(".")[0]) if codes else 5)
         self.folder: Path = edition.data_folder(PHASE_DATA.get(self.phase, "work"))
+        self.files: list[dict] = []  # what `file` handed out; the executor records those that exist after `run`
 
     def _connect(self, read_only: bool):
         import duckdb
 
         return duckdb.connect(str(self._edition.project.warehouse), read_only=read_only)
 
-    def read(self, table: str) -> pd.DataFrame:
-        """A declared input (or output) table, from the engine, as a DataFrame."""
+    def read(self, table: str, columns: list[str] | None = None, where: str | None = None) -> pd.DataFrame:
+        """A declared input (or output) table, from the engine, as a DataFrame: all of it, or the `columns` and
+        the rows that satisfy `where` (an SQL condition on the table's columns)."""
         if table not in self._inputs | self._outputs:
             raise UndeclaredTable(f"{table} is not among the task's declared inputs: add it to `inputs`")
+        selected = ", ".join(columns) if columns else "*"
+        condition = f" where {where}" if where else ""
         con = self._connect(read_only=True)
         try:
-            return con.execute(f"select * from {table}").df()
+            return con.execute(f"select {selected} from {table}{condition}").df()
         finally:
             con.close()
+
+    def file(self, name: str, title: str = "", description: str = "") -> Path:
+        """Where to write a file the task produces for the edition: `folder / name` (folders are created). When
+        the task ends, the executor records each file handed out that exists — size, SHA-256, the task and the
+        tables it declares reading — in the edition's state and in its lineage; the dissemination tasks' files
+        (phase 7) go into the edition's package (04). A document (a workbook, a slide deck, a report) is a file
+        of the edition, not a table: it has no contract."""
+        path = self.folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.files.append({"path": path, "title": title or path.name, "description": description})
+        return path
 
     def write(self, table: str, df: pd.DataFrame) -> None:
         """Replaces a declared output table in the engine (idempotent for the same run)."""

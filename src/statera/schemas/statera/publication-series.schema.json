@@ -108,10 +108,9 @@
       },
       "files_per_edition": {
         "type": "object",
+        "description": "Names of the files the Package step writes. `spreadsheet` and `summary` may be left out by a product whose own dissemination tasks write its workbook and report (TaskContext.file).",
         "required": [
-          "tables",
-          "spreadsheet",
-          "summary"
+          "tables"
         ],
         "properties": {
           "tables": {

@@ -65,7 +65,8 @@ indicator in alert:
 ## Series (`series.yaml`)
 
 They describe what **every** edition publishes: file names (`files_per_edition`, with `{port}` and
-`{period}`), `license`, destination on the open data portal (`open_data_portal`, e.g. a CKAN instance), `main_resource` (the
+`{period}`: `tables`, one CSV per output port; `spreadsheet` and `summary`, the workbook and the report the
+framework generates, which a product whose own tasks write its workbook and report leaves out), `license`, destination on the open data portal (`open_data_portal`, e.g. a CKAN instance), `main_resource` (the
 port that summarizes the edition: its hash goes into the index), revision and correction policies
 (`revision_policy`, `correction_policy`) and the path in the editions register (`edition_registry`).
 The summary is a Jinja2 template (`summary.md.j2`) that receives the published tables

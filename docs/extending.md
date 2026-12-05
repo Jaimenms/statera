@@ -21,7 +21,23 @@ class NoRecordsLost(Check):  # products/bar/checks/checks.py, with cases in chec
 
 `Task` and `Await` classes go in `tasks.py`, `Check` classes in `checks/checks.py` (listed in
 `controls.yaml` and run by a `Gate`) and `SyntheticSource` classes in `synthetic.py`
-(`statera synthetic`). Validation checks what the classes declare (GSBPM sub-process, tables, outcomes)
+(`statera synthetic`). The product's folder is a package: the rest of its code goes in other modules,
+imported with relative imports (`from .channels import workbook`), and a class defined there and imported
+into `tasks.py` is the product's.
+
+A task that writes a document of the edition asks the context where to write it, so the edition records it
+with its lineage and the `Package` step lists it in the Data Package:
+
+```python
+class WriteWorkbook(Task):  # products/bar/tasks.py, or a module it imports
+    gsbpm = "7.2"
+    inputs = ["gold.bar_by_region", "ref.region"]  # a dissemination task reads only gold and reference tables
+
+    def run(self, ctx: TaskContext) -> TaskResult:
+        data = ctx.read("gold.bar_by_region", where=f"period <= '{ctx.period}'")
+        workbook.write(ctx.file(f"bar-{ctx.period}.xlsx", title="Tables"), data)
+        return TaskResult.ok()
+``` Validation checks what the classes declare (GSBPM sub-process, tables, outcomes)
 against the process and the contracts without running them.
 
 ## What the framework does

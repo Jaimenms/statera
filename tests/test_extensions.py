@@ -1,13 +1,15 @@
 """Extension classes (specification 05): the executor runs Task, Await and Gate classes; validation checks their
 declarations without running them; the check cases run like the rule cases."""
 
+import json
+import sys
 import textwrap
 
 import duckdb
 import pytest
 
 from statera import execution, validation
-from statera.edition import read_jsonl
+from statera.edition import Edition, read_jsonl
 from statera.extend import cases
 from statera.extend import checks as extension_checks
 
@@ -305,7 +307,7 @@ def test_product_class_overrides_a_framework_class(warehouse):
     assert ed.status == "done"
     cls = registry.resolve(warehouse.product("sample"), "Gate", registry.Task)
     assert cls.__module__ != "statera.extend.framework"
-    assert __import__(cls.__module__).CALLS == ["2026-01"]
+    assert sys.modules[cls.__module__].CALLS == ["2026-01"]
 
 
 def test_a_function_or_dbt_build_as_implementation_does_not_run(minimal_project):
@@ -708,3 +710,159 @@ def test_a_table_published_in_files_lives_in_contracts_files(minimal_project):
     (minimal_project.root / SAMPLE / "contracts/sales.odcs.yaml").unlink()
     write(minimal_project, {f"{SAMPLE}/contracts/files/sales.odcs.yaml": published})
     assert _folder_problems(minimal_project) == []
+
+
+# ---------------------------------------------------------------------------
+# The product's package (05): extension files import the product's other modules
+# ---------------------------------------------------------------------------
+
+HELPERS = """
+FACTOR = 3
+
+
+def triple(df):
+    df["value"] = df["value"] * FACTOR
+    return df
+"""
+
+STEPS = """
+from statera.extend import Task, TaskResult
+
+
+class Report(Task):
+    \"\"\"Writes a document of the edition from the gold.\"\"\"
+
+    gsbpm = "7.2"
+    inputs = ["gold.records"]
+
+    def run(self, ctx):
+        df = ctx.read("gold.records", columns=["id"], where="value > 10")
+        ctx.file("report/records.csv", title="Records").write_text(df.to_csv(index=False))
+        ctx.file("never-written.txt")  # handed out, not written: not recorded
+        return TaskResult.ok(rows=len(df))
+"""
+
+PACKAGED_TASKS = """
+from statera.extend import Task, TaskResult
+
+from .lib.helpers import triple
+from .lib.steps import Report  # a class of another module of the product counts as the product's
+
+
+class Copy(Task):
+    gsbpm = "5.3"
+    inputs = ["gold.records"]
+    outputs = ["gold.records_copy"]
+
+    def run(self, ctx):
+        ctx.write("gold.records_copy", triple(ctx.read("gold.records")))
+        return TaskResult.ok()
+"""
+
+SYNTHETIC_FROM_TASKS = """
+from statera.extend import SyntheticSource
+
+from .lib.helpers import FACTOR
+from .tasks import Copy
+
+
+class Records(SyntheticSource):
+    \"\"\"Imports from tasks.py, as a module of the same package.\"\"\"
+
+    def generate(self, ctx, fault=None):
+        return {"records": FACTOR}
+"""
+
+
+def packaged(project, *steps: str, flows: list[str]):
+    write(
+        project,
+        {
+            f"{SAMPLE}/tasks.py": PACKAGED_TASKS,
+            f"{SAMPLE}/lib/helpers.py": HELPERS,
+            f"{SAMPLE}/lib/steps.py": STEPS,
+            f"{SAMPLE}/synthetic.py": SYNTHETIC_FROM_TASKS,
+            f"{SAMPLE}/process/process.yaml": process(*steps, flows=flows),
+        },
+    )
+    return execution.run("sample", "2026-01")
+
+
+def test_extension_files_import_the_products_other_modules(warehouse):
+    from statera.extend import registry
+
+    ed = packaged(warehouse, task("T_Copy", "Copy"), flows=["{from: Start, to: T_Copy}", "{from: T_Copy, to: End}"])
+    assert ed.status == "done", ed.failures
+    con = duckdb.connect(str(warehouse.warehouse), read_only=True)
+    assert con.execute("select value from gold.records_copy order by id").fetchall() == [(30,), (60,)]
+    con.close()
+    found = registry.product_classes(warehouse.product("sample"))
+    assert found.problems == []
+    assert {"Copy", "Report", "Records"} <= set(found.classes)
+    assert found.classes["Copy"].__module__.startswith(registry.package_name(warehouse.product("sample")))
+
+
+def test_a_task_records_the_files_it_produced_with_their_lineage(warehouse):
+    ed = packaged(
+        warehouse,
+        task("T_Report", "Report", gsbpm="7.2"),
+        flows=["{from: Start, to: T_Report}", "{from: T_Report, to: End}"],
+    )
+    assert ed.status == "done", ed.failures
+    [produced] = ed.files
+    folder = warehouse.root / produced["folder"]
+    assert produced["path"] == "report/records.csv"
+    assert (folder / produced["path"]).read_text() == "id\n2\n"  # the read took the columns and the condition
+    assert produced["task"] == "T_Report" and produced["inputs"] == ["gold.records"] and produced["phase"] == 7
+    assert len(produced["sha256"]) == 64 and produced["bytes"] == 5
+    assert folder == warehouse.product("sample").output_data / "2026-01"  # phase 7: the edition's package
+    events = read_jsonl(warehouse.product("sample").runs_folder / "events.jsonl")
+    done = next(ev for ev in events if ev["job"]["name"] == "sample.T_Report" and ev["eventType"] == "COMPLETE")
+    assert [d["name"] for d in done["outputs"]] == ["sample/2026-01/report/records.csv"]
+    saved = json.loads(Edition.state_file(warehouse.product("sample"), "2026-01").read_text())
+    assert [f["path"] for f in saved["files"]] == ["report/records.csv"]  # survives a resume
+
+
+def test_the_package_keeps_the_tasks_files_and_lists_them(tmp_path):
+    from statera import disseminate
+    from statera.disseminate import dissemination
+
+    folder = tmp_path / "2026-01"
+    (folder / "deck").mkdir(parents=True)
+    (folder / "deck" / "Apresentação de Outubro.pptx").write_bytes(b"pptx")
+    (folder / "old.csv").write_text("left over from a previous package")
+    disseminate._clear(folder, keep={folder / "deck" / "Apresentação de Outubro.pptx"})
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")) == [
+        "deck",
+        "deck/Apresentação de Outubro.pptx",
+    ]
+    document = {"task": "T_Deck", "path": "deck/Apresentação de Outubro.pptx", "title": "Deck", "description": "",
+                "bytes": 4, "sha256": "ab" * 32, "inputs": ["gold.records"]}  # fmt: skip
+    context = {"product": {"id": "sample", "name": "Sample", "description": {"purpose": "x"}},
+               "edition": {"period": "2026-01", "period_long": "January 2026", "version": "1.0.0",
+                           "generated_at": "", "cut_date": "", "code_version": "", "corrects": None},
+               "synthetic": False, "curator": "team"}  # fmt: skip
+    series = {"files_per_edition": {"tables": "{port}.csv"}, "license": {"name": "CC-BY-4.0"}, "series": "s"}
+    [resource] = dissemination.generate_datapackage(folder, [], [], context, series, [document])["resources"]
+    assert resource["name"] == "deck/apresentacao-de-outubro"
+    assert resource["mediatype"] == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    assert resource["x-statera"] == {"task": "T_Deck", "inputs": ["gold.records"]}
+
+
+def test_rule_a_dissemination_task_reads_only_gold_and_reference_tables(minimal_project):
+    clean_project(minimal_project)
+    write(
+        minimal_project,
+        {
+            f"{SAMPLE}/lib/steps.py": STEPS.replace('inputs = ["gold.records"]', 'inputs = ["silver.base"]'),
+            f"{SAMPLE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n",
+            f"{SAMPLE}/contracts/silver/base.odcs.yaml": contract("base", "silver.base", "silver"),
+        },
+    )
+    assert any(
+        "Report disseminates (GSBPM 7) and reads silver.base (layer silver): a dissemination task reads only "
+        "the gold and reference tables" in m
+        for m in failures(minimal_project)
+    )
+    edit(minimal_project, f"{SAMPLE}/lib/steps.py", 'inputs = ["silver.base"]', 'inputs = ["gold.records"]')
+    assert not [m for m in failures(minimal_project) if "disseminates" in m]

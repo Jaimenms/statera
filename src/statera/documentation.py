@@ -784,8 +784,7 @@ def generate_series(project: Project) -> Path:
                         ", ".join(
                             [
                                 *tables,
-                                edition_files["spreadsheet"],
-                                edition_files["summary"],
+                                *(edition_files[k] for k in ("spreadsheet", "summary") if edition_files.get(k)),
                                 *edition_files.get("metadata", []),
                             ]
                         ),
