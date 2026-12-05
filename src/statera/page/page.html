@@ -594,6 +594,8 @@ function viewProduct(p) {
     ${cal ? sec("Calendar") + facts([["Frequency", esc(cal.frequency)], ["Cut-off date", esc(cal.cut_date_rule)], ["Release", esc(cal.release_rule)],
       ["Next", next ? `<b class="mono">${esc(next.edition)}</b> · ${esc(next.state)} as of ${esc(D.project.generated)} · cut-off ${esc(next.cut_date)}${next.release ? " · release " + esc(next.release) : ""}` : ""]]) +
       (cal.rows.length ? `<details><summary>every edition in the calendar (${cal.rows.length})</summary>${grid(cal.rows.map(r => ({edition: r.edition, "cut-off date": r.cut_date, release: r.release})))}</details>` : "") : ""}
+    ${(p.outstanding || []).length ? sec("To reach the next level", `conformance: target ${p.conformance ?? "1"}, achieved ${p.achieved}`) +
+      `<ul>${p.outstanding.map(o => `<li><span class="mono">level ${esc(String(o.level))}</span> ${esc(o.text)}</li>`).join("")}</ul>` : ""}
     ${sec("What it holds")}
     ${facts([["Tables", links(tables, t => `${tableLink(t.name)} <span class="ident">${esc(t.purpose)}</span>`)], ["Queries", links(qs, q => link("queries", q.slug, q.title))],
       ["Metrics", links(ms, m => link("metrics", m.name, m.label))], ["Rules", links(rules, r => ruleLink(r.id))],

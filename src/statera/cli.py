@@ -556,7 +556,7 @@ def _cmd_docs(args) -> int:
     if getattr(args, "interactive", False):
         print(f"interactive catalog (open in the browser): {documentation.generate_interactive()}")
         return 0
-    for path in documentation.generate():
+    for path in documentation.generate(parser=parser()):
         print(f"generated: {_project().rel(path)}")
     return 0
 
@@ -773,7 +773,7 @@ def _cmd_demo(args) -> int:
         ed = execution.run(edition["product"], edition["period"], approve=True, with_dependencies=True)
         if ed.status != "done":
             return _edition_result(ed) or 1
-    for path in documentation.generate():
+    for path in documentation.generate(parser=parser()):
         print(f"generated: {p.rel(path)}")
     return 0
 

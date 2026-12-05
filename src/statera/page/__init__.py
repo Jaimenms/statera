@@ -540,10 +540,15 @@ def _gaps(unit: Unit) -> list[dict]:
 
 
 def _products(project: Project, graph) -> list[dict]:
-    from statera import lineage
+    from statera import conformance, lineage
 
+    try:  # what each product lacks for its next level; like the lineage, it needs dbt to be worked out
+        levels = {r.unit.name: r for r in conformance.evaluate(project)} if graph is not None else {}
+    except Exception:  # noqa: BLE001 - the page is still worth writing without it
+        levels = {}
     out = []
     for unit in project.products():
+        level = levels.get(unit.name)
         odps = unit.odps
         process = unit.read("process/process.yaml") if unit.process.name == "process.yaml" else None
         drawing = None
@@ -563,6 +568,8 @@ def _products(project: Project, graph) -> list[dict]:
                 "owner": governance.unit_owner(unit)["name"],  # who answers for it here (owners.yaml)
                 "team": (odps.get("team") or {}).get("name"),  # who produces it, when the descriptor says
                 "conformance": unit.custom_property("conformanceLevel"),
+                "achieved": level.achieved if level else None,
+                "outstanding": [{"level": n, "text": _clean(m)} for n, m in (level.outstanding if level else [])],
                 "tags": odps.get("tags") or [],
                 "description": {k: _clean(v) for k, v in (odps.get("description") or {}).items() if v},
                 "outputs": [

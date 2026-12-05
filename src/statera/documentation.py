@@ -1144,9 +1144,19 @@ def generate_interactive(project: Project | None = None) -> Path:
     return project.dbt_project / "target" / "static_index.html"
 
 
-def generate() -> list[Path]:
+def generate(parser=None) -> list[Path]:
+    """What `statera docs` writes. With `[docs] markdown = false` in statera.toml, ONE view for people and one
+    for machines: the catalog page (`catalog.html`, which holds the catalog, the lineage, each product's
+    process and what it lacks for the next conformance level) and the DCAT catalog (`catalog.jsonld`), and no
+    Markdown that says the same again. `parser`: the command line's, for the page's list of commands."""
     project = current()
     manifest = dbt.manifest(generate=True, project=project)
+    if not project._section("docs").get("markdown", True):
+        from statera import page
+
+        written, _ = page.write(project, parser=parser, output=project.docs / "catalog.html")
+        records = [generate_registry(u) for u, _ in registry.series(project)]
+        return [written, dcat.write(project, manifest), *filter(None, records)]
     files = [
         generate_catalog(project),
         *generate_lineage(project),

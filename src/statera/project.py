@@ -408,7 +408,9 @@ class Project:
 
     @property
     def docs(self) -> Path:
-        return self.root / "docs"
+        """Where the generated documentation goes: `docs/`, or the folder `[docs] folder` names (a repository
+        whose content is at its root keeps `docs/` for what people write)."""
+        return self.root / str(self._section("docs").get("folder", "docs"))
 
     @property
     def recipes(self) -> Path:
