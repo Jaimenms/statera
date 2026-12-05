@@ -889,6 +889,19 @@ def check_access(project: Project, manifest: dict) -> list[Finding]:
 # ---------------------------------------------------------------------------
 
 
+def check_delivery(project: Project) -> list[Finding]:
+    """The deliveries of the products and the targets of statera.toml (statera.disseminate.delivery)."""
+    from statera.disseminate import delivery
+
+    findings = [Finding("delivery", False, p) for p in delivery.target_problems(project)]
+    for u in project.products():
+        findings += [Finding("delivery", False, p) for p in delivery.problems(u)]
+    declared = sum(len(delivery.declared(u)) for u in project.products())
+    if declared and not findings:
+        findings.append(Finding("delivery", True, f"{declared} deliveries to {len(delivery.targets(project))} targets"))
+    return findings
+
+
 def check_processes(project: Project, manifest: dict) -> list[Finding]:
     models = set(_nodes(manifest)[0])
     roles = set(governance.roles(project))
@@ -1107,6 +1120,7 @@ def collect_findings(generate_manifest: bool = True, level: int | None = None) -
         lambda: check_query_location(project),
         lambda: check_classification(project, m),
         lambda: check_access(project, m),
+        lambda: check_delivery(project),
         lambda: check_processes(project, m),
         lambda: check_generated(project),
         lambda: check_hygiene(project),

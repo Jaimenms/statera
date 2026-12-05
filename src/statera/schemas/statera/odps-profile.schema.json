@@ -506,6 +506,69 @@
                 "if": {
                   "properties": {
                     "property": {
+                      "const": "deliveries"
+                    }
+                  },
+                  "required": [
+                    "property"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "files",
+                          "target",
+                          "release"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]*$",
+                            "description": "Short identifier, unique in the product."
+                          },
+                          "files": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The edition's files it takes: a glob over their paths or names, with the period tokens ({yyyy}, {mm}...)."
+                          },
+                          "target": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "A target of the environment: [delivery.targets.<name>] in statera.toml."
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": "The folder under the target's root, with the period tokens."
+                          },
+                          "release": {
+                            "enum": [
+                              "immediate"
+                            ],
+                            "description": "When the files go: immediate, as soon as the Deliver step runs."
+                          },
+                          "distribution": {
+                            "type": "string",
+                            "description": "The id of the public distribution the delivery feeds, if any."
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "property": {
                       "const": "visualizations"
                     }
                   },

@@ -78,6 +78,19 @@ class Publish(Task):
         return TaskResult.of(disseminate.publish(ctx._edition))
 
 
+class Deliver(Task):
+    """Sends the edition's files where the product's deliveries say (statera.disseminate.delivery). Without
+    `params.deliveries`, all of them; with it, only those named (a team copy before the release, the public
+    channels after)."""
+
+    gsbpm = "7.3"
+
+    def run(self, ctx: TaskContext) -> TaskResult:
+        from statera.disseminate import delivery
+
+        return TaskResult.of(delivery.deliver(ctx._edition, ctx.params.get("deliveries")))
+
+
 class MarkCut(Task):
     """Releases the cut of an internal product: its immutable manifest (09)."""
 
@@ -156,7 +169,7 @@ class Outlier(Check):
         return CheckResult.ok(result.detail) if result.ok else CheckResult.fail(result.detail)
 
 
-TASKS = (DbtBuild, Extract, Gate, Package, Publish, MarkCut, Evaluate)
+TASKS = (DbtBuild, Extract, Gate, Package, Deliver, Publish, MarkCut, Evaluate)
 AWAITS = (PinCut,)
 CHECKS = (RevisionBetweenEditions, Outlier)
 FRAMEWORK: dict[str, type] = {c.__name__: c for c in (*TASKS, *AWAITS, *CHECKS)}

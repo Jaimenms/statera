@@ -866,3 +866,124 @@ def test_rule_a_dissemination_task_reads_only_gold_and_reference_tables(minimal_
     )
     edit(minimal_project, f"{SAMPLE}/lib/steps.py", 'inputs = ["silver.base"]', 'inputs = ["gold.records"]')
     assert not [m for m in failures(minimal_project) if "disseminates" in m]
+
+
+# --- delivery (0.16.0) ---------------------------------------------------------------------------------------
+
+DELIVERY_STEPS = (task("T_Report", "Report", gsbpm="7.2"), task("T_Deliver", "Deliver", gsbpm="7.3"))
+DELIVERY_FLOWS = ["{from: Start, to: T_Report}", "{from: T_Report, to: T_Deliver}", "{from: T_Deliver, to: End}"]
+TEAM = {"id": "team", "files": "records.csv", "target": "share", "path": "{yyyy}/{yyyy}{mm}", "release": "immediate"}
+
+
+def with_deliveries(
+    project, deliveries: list[dict] | None = None, target: str = 'channel = "folder"\naccess = "internal"'
+):
+    """A `share` target in statera.toml and the sample product's deliveries."""
+    import yaml
+
+    from statera import project as statera_project
+
+    with (project.root / "statera.toml").open("a", encoding="utf-8") as f:
+        f.write(f"\n[delivery.targets.share]\n{target}\n")
+    descriptor = project.root / SAMPLE / "product.odps.yaml"
+    data = yaml.safe_load(descriptor.read_text())
+    data["customProperties"].append({"property": "deliveries", "value": [TEAM] if deliveries is None else deliveries})
+    descriptor.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
+    statera_project._load.cache_clear()
+
+
+def test_deliver_copies_the_editions_files_where_the_deliveries_say(warehouse):
+    with_deliveries(warehouse)
+    ed = packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS)
+    assert ed.status == "done", ed.failures
+    unit = warehouse.product("sample")
+    arrived = unit.data_root / "delivered" / "share" / "2026" / "202601" / "records.csv"  # the default root
+    assert arrived.read_text() == "id\n2\n"
+    [record] = ed.deliveries
+    assert {k: record[k] for k in ("delivery", "target", "channel", "release", "file", "path", "status")} == {
+        "delivery": "team", "target": "share", "channel": "folder", "release": "immediate",
+        "file": "report/records.csv", "path": "2026/202601/records.csv", "status": "delivered",
+    }  # fmt: skip
+    assert record["destination"] == arrived.resolve().as_uri() and record["sha256"] == ed.files[0]["sha256"]
+    events = read_jsonl(unit.runs_folder / "events.jsonl")
+    done = next(ev for ev in events if ev["job"]["name"] == "sample.T_Deliver" and ev["eventType"] == "COMPLETE")
+    assert done["outputs"] == [{"namespace": "delivery://share", "name": "2026/202601/records.csv"}]
+    saved = json.loads(Edition.state_file(unit, "2026-01").read_text())
+    assert [r["status"] for r in saved["deliveries"]] == ["delivered"]  # survives a resume
+
+
+def test_a_delivered_file_is_replaced_only_as_a_correction(warehouse):
+    with_deliveries(warehouse)
+    assert packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS).status == "done"
+    again = execution.run("sample", "2026-01")
+    assert again.status == "done" and [r["status"] for r in again.deliveries] == ["unchanged"]
+    edit(warehouse, f"{SAMPLE}/lib/steps.py", 'where="value > 10"', 'where="value > 0"')
+    changed = execution.run("sample", "2026-01")
+    assert changed.status == "blocked"
+    assert any("already holds another file: replacing a delivered file is a correction" in f for f in changed.failures)
+    corrected = execution.run("sample", "2026-01", force=True)
+    assert corrected.status == "done" and [r["status"] for r in corrected.deliveries] == ["replaced"]
+
+
+def test_a_file_of_a_restricted_table_is_not_delivered_to_an_open_target(warehouse):
+    with_deliveries(warehouse, target='channel = "folder"\naccess = "open"')
+    restricted = contract("gold-records", "gold.records", "gold").replace(
+        "  - {property: layer, value: gold}\n",
+        "  - {property: layer, value: gold}\n"
+        "  - {property: classification, value: {sharing: restricted, nature: aggregated, secrecy: none}}\n",
+    )
+    write(warehouse, {f"{SAMPLE}/contracts/gold/records.odcs.yaml": restricted})
+    ed = packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS)
+    assert ed.status == "blocked"
+    assert any("reads gold.records, not shared broadly: it does not go to an open target" in f for f in ed.failures)
+    assert not (warehouse.product("sample").data_root / "delivered").exists()
+
+
+def test_a_delivery_that_matches_no_file_fails(warehouse):
+    with_deliveries(warehouse, [{**TEAM, "files": "slides-{yyyy}{mm}.pptx"}])
+    ed = packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS)
+    assert any("team: no file of the edition matches 'slides-202601.pptx'" in f for f in ed.failures)
+
+
+def test_a_channel_of_the_repository_delivers(warehouse):
+    write(warehouse, {"channels/memory.py": """
+        SENT = []
+
+
+        def send(target, source, destination, sha256, force, project):
+            SENT.append((target["name"], destination, source.read_text()))
+            return {"url": f"memory://{target['bucket']}/{destination}", "status": "delivered"}
+    """})  # fmt: skip
+    with (warehouse.root / "statera.toml").open("a", encoding="utf-8") as f:
+        f.write('\n[delivery.channels]\nmemory = "channels/memory.py:send"\n')
+    with_deliveries(warehouse, target='channel = "memory"\naccess = "internal"\nbucket = "b1"')
+    ed = packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS)
+    assert ed.status == "done", ed.failures
+    assert [r["destination"] for r in ed.deliveries] == ["memory://b1/2026/202601/records.csv"]
+
+
+def test_rule_deliveries_are_declared_where_they_go(minimal_project):
+    from statera.disseminate import delivery
+
+    write(minimal_project, {f"{SAMPLE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n", f"{SAMPLE}/lib/steps.py": STEPS,
+                            PROCESS_FILE: process(*DELIVERY_STEPS, flows=DELIVERY_FLOWS)})  # fmt: skip
+    with_deliveries(
+        minimal_project,
+        [TEAM, {**TEAM, "target": "nowhere", "release": "on-release-date", "distribution": "absent", "path": "{dd}"}],
+        target='channel = "folder"\naccess = "public"\npassword = "s3cret"',
+    )
+    from statera.project import current
+
+    project = current()
+    assert sorted(delivery.target_problems(project)) == [
+        "target share: access must be one of open, registration, agreement, internal",
+        "target share: password must come from the environment (env:VARIABLE), never statera.toml",
+    ]
+    assert delivery.problems(project.product("sample")) == [
+        "sample: repeated delivery ids: team",
+        "sample: delivery team goes to target 'nowhere', not in [delivery.targets]",
+        "sample: delivery team: release must be one of immediate",
+        "sample: delivery team feeds distribution 'absent', not declared",
+        "sample: delivery team: unknown token(s) in path: dd",
+    ]
+    assert any(f.group == "delivery" and not f.ok for f in validation.check_delivery(project))

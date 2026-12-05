@@ -8,7 +8,7 @@ Every step of a process, the framework's and the products', is a class that exte
     SyntheticSource  generate(ctx, fault) -> dict[str, int]       synthetic.py
 
 The process names a class (`implementation: Deduplicate`, `awaits: PartnerFileArrived`), resolved in the
-product first, then in the framework (Gate, DbtBuild, Extract, Package, Publish, MarkCut, Evaluate, PinCut;
+product first, then in the framework (Gate, DbtBuild, Extract, Package, Deliver, Publish, MarkCut, Evaluate, PinCut;
 checks RevisionBetweenEditions and Outlier). This API follows semantic versioning: a name is removed
 or a signature changes only after one minor version in which the old form still works and warns.
 """
@@ -27,6 +27,7 @@ from statera.extend.base import (
 )
 from statera.extend.framework import (
     DbtBuild,
+    Deliver,
     Evaluate,
     Extract,
     Gate,
@@ -41,6 +42,6 @@ from statera.extend.framework import (
 __all__ = [
     "Await", "Check", "CheckContext", "CheckResult", "SyntheticContext", "SyntheticSource", "Task", "TaskContext",
     "TaskResult", "UndeclaredTable",
-    "DbtBuild", "Evaluate", "Extract", "Gate", "MarkCut", "Outlier", "Package", "PinCut", "Publish",
+    "DbtBuild", "Deliver", "Evaluate", "Extract", "Gate", "MarkCut", "Outlier", "Package", "PinCut", "Publish",
     "RevisionBetweenEditions",
 ]  # fmt: skip

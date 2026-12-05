@@ -76,11 +76,46 @@ for a blocked edition. `--role` and `--product` narrow the list; `--all` include
 time is that of the last task recorded in `runs.jsonl` (of the edition's start, when it has none yet).
 
 An automatic task that fails with no gateway after it also blocks the edition. Framework tasks:
-`Extract` (4.3), `DbtBuild` (5), `Gate` (controls, 6.2), `Package` (6.4, 7.1-7.2), `Evaluate` (8.1-8.2) and
-`Publish` (7.3-7.5). In an internal product, the run is a **cut** (`--cut-date` is given, not the
+`Extract` (4.3), `DbtBuild` (5), `Gate` (controls, 6.2), `Package` (6.4, 7.1-7.2), `Deliver` (7.3, below),
+`Evaluate` (8.1-8.2) and `Publish` (7.3-7.5). In an internal product, the run is a **cut** (`--cut-date` is given, not the
 reference month), and its own steps are the `MarkCut` task and the consumer's `PinCut` await, 09. With
 `--with-dependencies`, the run first releases the missing cuts in the input internal products and reuses
 those already released. An organization adds its own steps as classes of the product (below).
+
+### Delivering the edition's files
+
+`Deliver` sends the edition's files where the product's **deliveries** say (04): the files its tasks wrote
+(`ctx.file`) and, after `Package`, those of the Data Package. Without `params.deliveries` it makes all the
+product's deliveries; with it, only those named, so one process can hand the team a copy right after the
+approval and send the public channels later. For each delivery it takes the files whose path or name matches
+`files` (with the period tokens of the edition), and hands each to the channel of the delivery's target, under
+`path`. It fails, and the edition blocks, when a delivery matches no file, when a file changed after the task
+recorded it (its SHA-256), when a file reads a table that is not `sharing: broad` and the target's `access`
+is `open`, or when the destination already holds another file and the run has no `--force` (replacing a
+delivered file is a correction; the same file is left alone). Each file sent goes to the edition's state
+(`deliveries`: the delivery, target, channel, destination, SHA-256 and status `delivered`, `unchanged` or
+`replaced`) and is an output of the step's OpenLineage run (namespace `delivery://<target>`).
+
+A delivery never transforms a file: what arrives is what the edition holds. A format the channel needs (a PDF
+of a slide deck) is produced by a task, recorded like any other file and then delivered.
+
+A target is the environment's, in `statera.toml` (`[delivery.targets.<name>]`, 01), and its `channel` says
+how it is reached. `folder` is built in: it copies the file under `root` (default `{data}/delivered/<target>`,
+the product's data folder), through a temporary name. Any other channel is a function of the repository
+(`[delivery.channels] <name> = "path/file.py:function"`) or of a package (the `statera.delivery_channels`
+entry point):
+
+```python
+def send(target: dict, source: Path, destination: str, sha256: str, force: bool, project) -> dict:
+    """`target`: the target's table of statera.toml, with its `name`; `destination`: the path under it.
+    Returns {"url": where the file is now, "status": "delivered" | "unchanged" | "replaced"}."""
+```
+
+A credential is never written in `statera.toml`: validation fails when a key such as `password`, `token` or
+`secret` does not hold `env:<VARIABLE>`, and the channel reads the variable.
+
+`release: immediate` is the only release a delivery has for now: the files go as soon as the step runs. A
+delivery that waits for the release date and time of the calendar (an embargo) is not supported yet.
 
 ## Extension classes
 

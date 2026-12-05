@@ -224,6 +224,7 @@ Beyond the official schema, a product declares in `customProperties`:
 | `authorizedConsumers` | Internal product: who may read it, and for what (09) |
 | `sourceSystems` | Source-aligned product: the systems it extracts from |
 | `distributions` | Where the public gets the files, for a product without a series or published outside the process (below) |
+| `deliveries` | Which files of an edition the process sends where (below; the `Deliver` step, 05) |
 | `visualizations`, `knownConsumers`, `notAccessible` | Dashboards and query applications; who reads the channels from outside; what the repository cannot see (below) |
 
 The `outputPorts` point to contracts **of the unit itself** (port `customProperties`: optional
@@ -300,6 +301,36 @@ entries (`url`, and optionally `bytes`, `modified` and `download`: the address t
 when `url` is only the name the pattern describes, as in a shared drive whose files are known by an
 identifier). A lister **may** take a third argument, `periods`: the periods the library wants (None:
 all), so that it lists only their folders.
+
+## Deliveries: where the process sends an edition's files
+
+A distribution is where the public **reads** a product's files; a delivery is where the process **writes**
+them. A dissemination product declares in `customProperties.deliveries` which files of an edition go where,
+and the `Deliver` step of its process sends them (05). An internal product declares none: its consumers read
+its cuts (09).
+
+| Field | Value |
+|---|---|
+| `id` | Short identifier, unique in the product (`params.deliveries` of a `Deliver` step names it) |
+| `files` | The edition's files it takes: a glob over their paths or names, with the period tokens (`{yyyy}`, `{yy}`, `{mm}`, `{month}`, `{q}`, `{s}`) |
+| `target` | A target of the environment, `[delivery.targets.<name>]` in `statera.toml` (01): its channel, its access and how it is reached |
+| `path` | The folder under the target's root, with the period tokens (optional) |
+| `release` | When the files go: `immediate`, as soon as the step runs (the only value for now) |
+| `distribution` | The `id` of the declared distribution the delivery feeds, when it goes to a public channel: `statera observe` then checks what arrived |
+
+```yaml
+- property: deliveries
+  value:
+    - {id: microdata, files: "MICRO{yyyy}{mm}.7z", target: public-ftp, path: "{yyyy}/{yyyy}{mm}", release: immediate, distribution: microdata}
+    - {id: team, files: "*", target: team-share, path: "{yyyy}{mm}", release: immediate}
+```
+
+The product says **what** goes **where**; the environment says how each target is reached (a path, a host, a
+credential read from a variable); the process says **when** (the `Deliver` steps and what comes before them).
+Validation (group `delivery`) fails when a delivery names a target, a release, a distribution or a token that
+does not exist, when two deliveries share an id, when a product declares deliveries and no `Deliver` step of
+its process makes them, and when a target has an unknown channel or access, or a credential written in
+`statera.toml`.
 
 ## Declared visualizations, known consumers and what cannot be seen
 

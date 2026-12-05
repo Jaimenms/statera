@@ -91,6 +91,20 @@ s3 = "readers/s3.py:read"
 [observation.listers]                # a channel it cannot list, by the name a distribution gives (04)
 shared-drive = "listers/shared_drive.py:list_files"
 
+[delivery.targets.public-ftp]        # where a delivery sends an edition's files (04, 05): the environment's
+channel = "sftp"                     # `folder` is built in; any other is a channel below
+access = "open"                      # open, registration, agreement or internal
+host = "ftp.example.org"
+password = "env:PUBLIC_FTP_PASSWORD" # a credential only as env:VARIABLE, never written here
+
+[delivery.targets.team-share]
+channel = "folder"
+access = "internal"
+root = "{data}/delivered/team-share" # {data}: the product's data folder (the default root, outside git)
+
+[delivery.channels]                  # a channel it does not have, by the name a target gives (05)
+sftp = "channels/sftp.py:send"
+
 [conventions]                        # names of the convention columns in the organization's data (English defaults)
 period_column = "reference_month"    # reference period (default: period)
 cut_date_column = "snapshot_date"    # cut-off date (default: cut_date)

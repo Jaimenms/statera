@@ -9,6 +9,40 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.16.0] - 2026-12-04
+
+### Added
+
+- **Delivery: the process sends the edition's files where the product says.** A product declares in
+  `customProperties.deliveries` which files of an edition go where: `files` (a glob with the period tokens),
+  `target`, `path` under it, `release` and, when it feeds a public channel, the `distribution` that
+  `statera observe` checks (04). The targets belong to the environment: `[delivery.targets.<name>]` in
+  `statera.toml`, with `channel`, `access` and what the channel needs (01). The new framework step `Deliver`
+  (GSBPM 7.3) makes the deliveries, all of them or those named in `params.deliveries`, and records each file
+  in the edition's state (`deliveries`) and as an output of its OpenLineage run (05). It never transforms a
+  file, leaves alone a file already delivered with the same SHA-256, and replaces one only with `--force`.
+- **The `folder` channel**, built in: it copies the file under the target's `root` (default
+  `{data}/delivered/<target>`, the product's data folder, outside git). Any other channel (SFTP, a network
+  share, SharePoint) is a function of the repository, `[delivery.channels]`, or of a package, the
+  `statera.delivery_channels` entry point.
+- **`release: immediate`**, the only release a delivery has for now: the files go as soon as the step runs.
+  Waiting for the release date of the calendar (an embargo) comes later.
+
+### Changed
+
+- **Validation group `delivery`.** It fails when a delivery names a target, release, distribution or period
+  token that does not exist, when two share an id, when a product declares deliveries and no `Deliver` step
+  makes them (or a `Deliver` step names one it does not declare), when an internal product declares
+  deliveries, and when a target has an unknown channel or access or a credential written in `statera.toml`
+  instead of `env:<VARIABLE>`.
+- **`Deliver` refuses to send to an `open` target a file that reads a table not shared broadly**, by the
+  lineage the edition holds for each file.
+
+### Upgrading
+
+Nothing is asked of a repository that does not deliver. To deliver, declare the targets in `statera.toml`,
+the deliveries in the product and a `Deliver` step in its process, after the approval.
+
 ## [0.15.0] - 2026-12-04
 
 ### Added

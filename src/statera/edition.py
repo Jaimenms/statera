@@ -46,6 +46,7 @@ class Edition:
     publication: dict = field(default_factory=dict)  # folder, version, correction, suppressions
     cuts: dict = field(default_factory=dict)  # manifests of the pinned cuts of the input internal products
     files: list[dict] = field(default_factory=list)  # files the tasks produced (TaskContext.file), with lineage
+    deliveries: list[dict] = field(default_factory=list)  # files sent where the product's deliveries say (Deliver)
     history: list[dict] = field(default_factory=list)  # completed tasks, with status
     ctx: dict = field(default_factory=dict, repr=False)  # OpenLineage context of the current task
 

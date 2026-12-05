@@ -5,7 +5,7 @@ framework does; it is for those who write a product's own tasks and checks, or w
 
 Back to the [README](../README.md).
 
-A process names its steps by class: the framework's (`Extract`, `DbtBuild`, `Gate`, `Package`, `Publish`,
+A process names its steps by class: the framework's (`Extract`, `DbtBuild`, `Gate`, `Package`, `Deliver`, `Publish`,
 `Evaluate`, `MarkCut`, `PinCut`) or the product's own, written against `statera.extend`
 ([specification 05](../specification/05-processes-and-execution.md)):
 
@@ -40,6 +40,17 @@ class WriteWorkbook(Task):  # products/bar/tasks.py, or a module it imports
 ``` Validation checks what the classes declare (GSBPM sub-process, tables, outcomes)
 against the process and the contracts without running them.
 
+The task writes the file; it does not send it anywhere. Where the files go is declared in the product
+(`deliveries`), and the `Deliver` step sends them after the approval. A channel the framework does not have (an
+SFTP server, a SharePoint library) is a function of the repository, named in `statera.toml`:
+
+```python
+def send(target, source, destination, sha256, force, project) -> dict:  # channels/sharepoint.py
+    """Uploads `source` to `destination` under the target; the credential comes from os.environ."""
+    ...
+    return {"url": url, "status": "delivered"}
+```
+
 ## What the framework does
 
 | GSBPM phase | Module | What |
@@ -49,7 +60,7 @@ against the process and the contracts without running them.
 | 4 | `collect` | Incremental extraction in batches; immutable cuts with a manifest |
 | 5 | `process` | dbt project generated from the products; rules with cases (SQL and Python); legacy code (SPSS via PSPP, R) |
 | 6 | `analyse` | Contracts checked against the engine; controls; statistical disclosure control (cell suppression, k-anonymity) |
-| 7 | `disseminate` | Edition package (CSV, xlsx, summary, Data Package, CKAN) and editions register |
+| 7 | `disseminate` | Edition package (CSV, xlsx, summary, Data Package, CKAN), delivery of the edition's files to their targets and editions register |
 | 8 | `evaluate` | Quality indicators and action plan; alerts acknowledged before approval, or blocking |
 | — | `extend` | The public extension API: `Task`, `Check`, `Await` and `SyntheticSource`, the classes every process step extends (the framework's and the products') |
 | — | `consume` | Library (Ibis): catalog, published editions, cuts, metrics, queries, recipes |
