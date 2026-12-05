@@ -9,6 +9,17 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [Unreleased]
+
+Experiments, on the branch `experiment/html-docs`:
+
+- `[docs] markdown = false`: `statera docs` writes one view for people (the catalog page, `catalog.html`) and
+  one for machines (`catalog.jsonld`), and none of the Markdown that says the same again. The page shows
+  what each product lacks for its next conformance level.
+- `[docs] folder`: where the generated documentation goes (default `docs`), for a repository whose content
+  is at its root and keeps `docs/` for what people write.
+- `statera init`: a folder with nothing yet has a `README.md` that says what goes in it; no `.gitkeep`.
+
 ## [0.18.0] - 2026-12-05
 
 Content is not code, and a spreadsheet belongs to the distribution that publishes it.

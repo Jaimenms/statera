@@ -22,7 +22,8 @@ An organization (or statistical program) has **one data repository**, created by
 ```
 
 `statera init` creates **every** folder above, and those of `content/`, from the start: one that has
-nothing yet is kept in git by a `.gitkeep`, so whoever opens the repository sees where each thing will go.
+nothing yet has a `README.md` that says what goes in it (never an empty `.gitkeep`), so whoever opens the
+repository sees where each thing will go.
 (Inside a product it is the opposite: a file or a folder exists only when it has content.)
 
 `statera` commands run from **any folder** of the repository: the framework finds `statera.toml` (or
