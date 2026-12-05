@@ -3,7 +3,8 @@
 `governance/roles.yaml` lists the roles (with SIORG organizational unit and team on the git platform).
 `governance/shared-owners.yaml` and `<unit>/owners.yaml` say
 who answers for which paths. In the units' files, paths are relative to the unit folder; the
-framework prefixes them when generating `.github/CODEOWNERS`, which is the only output.
+framework prefixes them when generating `.github/CODEOWNERS`, which is the only output. The repository's
+code package (`[project] code`), which is outside the content, answers to the shared technical owner.
 """
 
 from __future__ import annotations
@@ -50,7 +51,24 @@ def generate_codeowners(project: Project | None = None) -> str:
             teams = " ".join(mapping[p]["git_team"] for p in rule["roles"] if p in mapping) or "# unknown role"
             lines.append(f"{_absolute_pattern(project, path, rule['pattern']):<60} {teams}")
         lines.append("")
+    lines += _code_package(project, mapping)
     return "\n".join(lines)
+
+
+def _code_package(project: Project, mapping: dict[str, dict]) -> list[str]:
+    """The rule of the code package: the content is reviewed by who answers for each product, the Python by
+    the shared technical owner. Nothing when the repository has no code package, or no such owner."""
+    shared = project.governance / "shared-owners.yaml"
+    technical = (read_yaml(shared) or {}).get("technical_owner") if shared.exists() else None
+    code, root = project.code, git_root(project)
+    if code is None or technical not in mapping or not code.is_relative_to(root):
+        return []
+    pattern = f"/{code.relative_to(root).as_posix()}/"
+    return [
+        "# --- the code package (`[project] code` in statera.toml): the shared technical owner",
+        f"{pattern:<60} {mapping[technical]['git_team']}",
+        "",
+    ]
 
 
 def git_root(project: Project) -> Path:

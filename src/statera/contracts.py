@@ -60,13 +60,13 @@ def files(project: Project | None = None) -> list[Path]:
 
 def of_unit(unit: Unit) -> list[tuple[Path, dict]]:
     """The contracts of a unit, each with the file that holds it: one per `*.odcs.yaml` and, for the tables of
-    a presentation spreadsheet, the ones derived from the product's `tables.yaml` (that file is then their
-    path: they are not written anywhere)."""
+    a presentation spreadsheet, the ones derived from the product's `tables/<distribution>.yaml` (that file is
+    then their path: they are not written anywhere)."""
     found = [(path, read_yaml(path)) for path in unit.contracts()]
     if unit.kind == "product":
         from statera import presentation
 
-        found += [(unit.folder / presentation.RELATIVE_PATH, c) for c in presentation.contracts(unit)]
+        found += presentation.derived(unit)
     return found
 
 

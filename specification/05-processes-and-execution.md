@@ -127,16 +127,19 @@ running anything**, and the executor gives the class a context instead of the wh
 | Abstraction | BPMN element | Method | Lives in |
 |---|---|---|---|
 | `Task` | `serviceTask`; the automatic part of a semi-automatic `userTask` | `run(ctx) -> TaskResult` | `tasks.py` |
-| `Check` | none: it runs inside a `Gate` (a `Task`) | `evaluate(ctx) -> CheckResult` | `checks/checks.py` |
+| `Check` | none: it runs inside a `Gate` (a `Task`) | `evaluate(ctx) -> CheckResult` | `checks.py` |
 | `Await` | `intermediateCatchEvent` | `ready(ctx) -> bool` | `tasks.py` |
 | `SyntheticSource` | none: it feeds tests and demos | `generate(ctx, fault) -> dict[str, int]` | `synthetic.py` |
 
-The product's folder is a Python **package**: the extension files are modules of it, and they import the
-product's other modules with relative imports (`from .channels import workbook` in `tasks.py`,
-`from .tasks import Source` in `synthetic.py`). Code too large for one file (the renderers of a workbook, a
-slide deck and a report, say) lives in those modules; a class defined there and imported into an extension
-file is the product's. Validation and the executor import the package again when one of its modules
-changes.
+Those modules are **not in the content**: they are in the product's subpackage of the repository's code
+package (01, "The code package"): for the product `monthly-sales` and `code = "../src/acme"`,
+`src/acme/monthly_sales/tasks.py`. It is an ordinary package, so the modules import one another as usual
+(`from .channels import workbook` in `tasks.py`, `from ..common import land` for what products share).
+Code too large for one file (the renderers of a workbook, a slide deck and a report, say) lives in other
+modules of the subpackage; a class defined there and imported into one of the three is the product's.
+Validation and the executor import the product's modules again when one of them changes. What the code
+reads of the product's configuration (YAML, templates) stays in the content: `ctx.content` is the
+product's folder.
 
 The four classes, their contexts and results are the **public extension API**, exported by
 `statera.extend`. It follows semantic versioning: a name is removed or a signature changes

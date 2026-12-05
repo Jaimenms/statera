@@ -1,13 +1,12 @@
-# The tables of the spreadsheet of each Qux release, described by hand after opening the spreadsheet.
-# `statera sync` writes from here one contract per table, its output port and its approval.
+# The tables of the spreadsheet of each Qux release, described by hand after opening the spreadsheet. The
+# file is named after the distribution that publishes the spreadsheet (`tables`, in product.odps.yaml): its
+# address, format and channel are the distribution's. This is the contract of the tables: the framework derives
+# from it one ODCS contract per table, its output port and its approval, and writes none of them.
 name: Qux
 prefix: qux
 created: "2026-12-02T00:00:00Z"
 checked: Checked against qux-tables-2026-02.xlsx
-spreadsheet:
-  url: ../ftp/pub/qux/tables/
-  file: qux-tables-YYYY-MM.xlsx, one per release
-  channel: ftp
+file: qux-tables-YYYY-MM.xlsx, one per release
 external_production: >
   Made by the Qux Agency from its own records, with code and in an environment that are not public.
 classification: {sharing: broad, nature: aggregated, secrecy: none}

@@ -15,7 +15,7 @@
       "content/*/*/process/process.yaml",
       "content/governance/processes/*.yaml"
     ],
-    ".statera/schemas/statera/tables.schema.json": "content/products/*/tables.yaml",
+    ".statera/schemas/statera/tables.schema.json": "content/products/*/tables/*.yaml",
     ".statera/schemas/statera/rule-cases.schema.json": "content/*/*/rules/*/cases.yaml",
     ".statera/schemas/statera/metrics.schema.json": "content/*/*/metrics.yaml",
     ".statera/schemas/statera/controls.schema.json": "content/products/*/controls.yaml",

@@ -101,7 +101,7 @@ def replaced_form(key: str, reference: object) -> str | None:
     if use is None and reference.startswith("dbt:"):
         use = "DbtBuild, with the models to build in `models`"
     kind = "an Await" if key == "awaits" else "a Task"
-    use = use or f"the name of {kind} class (statera.extend) written in the product's tasks.py"
+    use = use or f"the name of {kind} class (statera.extend) written in the product's tasks.py (in the code package)"
     return f"`{key}: {reference}` is no longer accepted, a step is named by its class: use {use}"
 
 

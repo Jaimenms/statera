@@ -16,7 +16,7 @@ Where each thing lives:
     the same first three dimensions and the legal basis. CI requires the two to match: whoever
     writes the contract does not approve its own classification alone. An approval is asked of what the
     repository produces: a table with `externalProduction` needs none, and the tables of a presentation
-    spreadsheet have theirs in `tables.yaml`.
+    spreadsheet have theirs in `tables/<distribution>.yaml`.
 
 Open publication rule: broad sharing; aggregated or deidentified nature (the latter only with
 k-anonymity); no confidentiality, or statistical confidentiality with statistical disclosure control
@@ -126,7 +126,8 @@ def publication_blockers(contract: dict, published_columns: list[str], applied_c
 
 def approvals(unit) -> dict[str, dict]:
     """The approved classification of each table of the unit, by contract id: what `classification.yaml`
-    says and, for the tables of a presentation spreadsheet, what `tables.yaml` declares once for all of them."""
+    says and, for the tables of a presentation spreadsheet, what its `tables/<distribution>.yaml` declares once
+    for all of them."""
     from statera import presentation
 
     declared = {a["contract"]: a for a in (unit.read("classification.yaml") or {}).get("assets") or []}

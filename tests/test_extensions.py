@@ -144,6 +144,7 @@ def contract(cid: str, table: str, layer: str) -> str:
 
 
 SAMPLE = "products/sample"
+CODE = "../src/example_org/sample"  # the product's subpackage of the code package
 
 
 def copy_process(params: str) -> str:
@@ -167,7 +168,7 @@ def warehouse(minimal_project):
     con.execute("create table gold.records as select * from (values (1, 10), (2, 20)) t(id, value)")
     con.execute("create table bronze.records as select 1 as id")
     con.close()
-    write(minimal_project, {f"{SAMPLE}/tasks.py": TASKS})
+    write(minimal_project, {f"{CODE}/tasks.py": TASKS})
     return minimal_project
 
 
@@ -223,7 +224,7 @@ def test_await_class_waits_then_resumes(minimal_project):
     write(
         minimal_project,
         {
-            f"{SAMPLE}/tasks.py": TASKS,
+            f"{CODE}/tasks.py": TASKS,
             f"{SAMPLE}/process/process.yaml": process(
                 "{id: Ev, type: intermediateCatchEvent, name: File, lane: L1, event: message, "
                 "statera: {awaits: FileArrived}}",
@@ -260,11 +261,11 @@ def gate_project(project, controls: str, warning_flow: bool, gate_class: str = "
         flows.append("{from: G, to: T_W, condition: warning}")
     files = {
         f"{SAMPLE}/process/process.yaml": process(*elements, flows=flows),
-        f"{SAMPLE}/checks/checks.py": CHECKS,
+        f"{CODE}/checks.py": CHECKS,
         f"{SAMPLE}/controls.yaml": f"controls:\n  - {controls}\n",
     }
     if tasks:
-        files[f"{SAMPLE}/tasks.py"] = tasks
+        files[f"{CODE}/tasks.py"] = tasks
     write(project, files)
 
 
@@ -331,7 +332,7 @@ def clean_project(project):
     write(
         project,
         {
-            f"{SAMPLE}/tasks.py": TASKS,
+            f"{CODE}/tasks.py": TASKS,
             f"{SAMPLE}/contracts/records.odcs.yaml": contract("gold-records", "gold.records", "gold"),
             f"{SAMPLE}/contracts/copy.odcs.yaml": contract("gold-copy", "gold.records_copy", "gold"),
             f"{SAMPLE}/checks/cases/Threshold.yaml": CASES,
@@ -376,7 +377,7 @@ def test_the_fixture_project_has_no_failures(minimal_project):
         ("implementation", "py:statera.disseminate.step", "`implementation: py:statera.disseminate.step` is no "
          "longer accepted, a step is named by its class: use Package"),
         ("implementation", "py:testing_steps.record", "use the name of a Task class (statera.extend) written in "
-         "the product's tasks.py"),
+         "the product's tasks.py (in the code package)"),
         ("awaits", "py:statera.collect.pin_cut", "`awaits: py:statera.collect.pin_cut` is no longer accepted, a "
          "step is named by its class: use PinCut"),
         ("awaits", "py:inbox.arrived", "use the name of an Await class (statera.extend) written in the product's "
@@ -422,7 +423,7 @@ def test_rule_shadowing_without_subclassing(minimal_project):
     clean_project(minimal_project)
     write(
         minimal_project,
-        {f"{SAMPLE}/tasks.py": "from statera.extend import Task\n\n\nclass Publish(Task):\n    pass\n"},
+        {f"{CODE}/tasks.py": "from statera.extend import Task\n\n\nclass Publish(Task):\n    pass\n"},
     )
     assert any(
         "class Publish has the name of a framework class but does not subclass it" in m
@@ -462,7 +463,7 @@ def test_rule_table_without_contract(minimal_project):
 
 def test_rule_output_of_another_product(minimal_project):
     clean_project(minimal_project)
-    edit(minimal_project, f"{SAMPLE}/tasks.py", 'outputs = ["gold.records_copy"]',
+    edit(minimal_project, f"{CODE}/tasks.py", 'outputs = ["gold.records_copy"]',
          'outputs = ["gold.records_copy", "bronze.records"]')  # fmt: skip
     assert any(
         "Copy writes bronze.records, whose contract belongs to base-data" in m for m in failures(minimal_project)
@@ -601,7 +602,7 @@ def test_rule_fault_used_in_ci_is_declared(minimal_project):
     workflow = "jobs:\n  demo:\n    steps:\n      - run: statera synthetic --fault distribution\n"
     write(
         minimal_project,
-        {"products/base-data/synthetic.py": SYNTHETIC, ".github/workflows/ci.yml": workflow},
+        {"../src/example_org/base_data/synthetic.py": SYNTHETIC, ".github/workflows/ci.yml": workflow},
     )
     assert failures(minimal_project) == []
     write(minimal_project, {".github/workflows/demo.yml": "steps:\n  - run: statera synthetic --fault=missing\n"})
@@ -778,10 +779,10 @@ def packaged(project, *steps: str, flows: list[str]):
     write(
         project,
         {
-            f"{SAMPLE}/tasks.py": PACKAGED_TASKS,
-            f"{SAMPLE}/lib/helpers.py": HELPERS,
-            f"{SAMPLE}/lib/steps.py": STEPS,
-            f"{SAMPLE}/synthetic.py": SYNTHETIC_FROM_TASKS,
+            f"{CODE}/tasks.py": PACKAGED_TASKS,
+            f"{CODE}/lib/helpers.py": HELPERS,
+            f"{CODE}/lib/steps.py": STEPS,
+            f"{CODE}/synthetic.py": SYNTHETIC_FROM_TASKS,
             f"{SAMPLE}/process/process.yaml": process(*steps, flows=flows),
         },
     )
@@ -854,8 +855,8 @@ def test_rule_a_dissemination_task_reads_only_gold_and_reference_tables(minimal_
     write(
         minimal_project,
         {
-            f"{SAMPLE}/lib/steps.py": STEPS.replace('inputs = ["gold.records"]', 'inputs = ["silver.base"]'),
-            f"{SAMPLE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n",
+            f"{CODE}/lib/steps.py": STEPS.replace('inputs = ["gold.records"]', 'inputs = ["silver.base"]'),
+            f"{CODE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n",
             f"{SAMPLE}/contracts/silver/base.odcs.yaml": contract("base", "silver.base", "silver"),
         },
     )
@@ -864,7 +865,7 @@ def test_rule_a_dissemination_task_reads_only_gold_and_reference_tables(minimal_
         "the gold and reference tables" in m
         for m in failures(minimal_project)
     )
-    edit(minimal_project, f"{SAMPLE}/lib/steps.py", 'inputs = ["silver.base"]', 'inputs = ["gold.records"]')
+    edit(minimal_project, f"{CODE}/lib/steps.py", 'inputs = ["silver.base"]', 'inputs = ["gold.records"]')
     assert not [m for m in failures(minimal_project) if "disseminates" in m]
 
 
@@ -917,7 +918,7 @@ def test_a_delivered_file_is_replaced_only_as_a_correction(warehouse):
     assert packaged(warehouse, *DELIVERY_STEPS, flows=DELIVERY_FLOWS).status == "done"
     again = execution.run("sample", "2026-01")
     assert again.status == "done" and [r["status"] for r in again.deliveries] == ["unchanged"]
-    edit(warehouse, f"{SAMPLE}/lib/steps.py", 'where="value > 10"', 'where="value > 0"')
+    edit(warehouse, f"{CODE}/lib/steps.py", 'where="value > 10"', 'where="value > 0"')
     changed = execution.run("sample", "2026-01")
     assert changed.status == "blocked"
     assert any("already holds another file: replacing a delivered file is a correction" in f for f in changed.failures)
@@ -965,7 +966,7 @@ def test_a_channel_of_the_repository_delivers(warehouse):
 def test_rule_deliveries_are_declared_where_they_go(minimal_project):
     from statera.disseminate import delivery
 
-    write(minimal_project, {f"{SAMPLE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n", f"{SAMPLE}/lib/steps.py": STEPS,
+    write(minimal_project, {f"{CODE}/tasks.py": TASKS + "\nfrom .lib.steps import Report\n", f"{CODE}/lib/steps.py": STEPS,
                             PROCESS_FILE: process(*DELIVERY_STEPS, flows=DELIVERY_FLOWS)})  # fmt: skip
     with_deliveries(
         minimal_project,
@@ -1061,3 +1062,80 @@ def test_a_cataloged_product_needs_only_its_descriptor(minimal_project):
          "  - {property: layer, value: gold}\n", "  - {property: layer, value: gold}\n  - {property: urn, value: x.y}\n")  # fmt: skip
     wrong = [f.message for f in validation.check_profile(project) if not f.ok and "observed" in f.message]
     assert len(wrong) == 1 and "urn 'x.y' should be 'org.example.observed.gold.flows'" in wrong[0]
+
+
+# --- the code package (0.18.0) -------------------------------------------------------------------------------
+
+
+def test_the_products_python_is_in_the_code_package_not_in_the_content(minimal_project):
+    """`[project] code` names the repository's package; a product's classes are in its subpackage, imported by
+    its real name, so the repository's own tests and the process share the same modules."""
+    import importlib
+
+    from statera.extend import registry
+
+    clean_project(minimal_project)
+    unit = minimal_project.product("sample")
+    assert minimal_project.code == (minimal_project.root / "../src/example_org").resolve()
+    assert registry.code_folder(unit) == minimal_project.code / "sample"
+    assert registry.package_name(unit) == "example_org.sample"
+    found = registry.product_classes(unit)
+    assert found.problems == [] and found.classes["Copy"].__module__ == "example_org.sample.tasks"
+    assert minimal_project.rel(found.files["Copy"]) == "../src/example_org/sample/tasks.py"
+    # a test of the repository imports the module the usual way and gets the very same class
+    assert importlib.import_module("example_org.sample.tasks").Copy is found.classes["Copy"]
+    assert registry.product_classes(unit).classes["Copy"] is found.classes["Copy"]  # and nothing is read again
+    assert not failures(minimal_project)
+
+
+def test_python_left_in_the_product_folder_is_refused_with_where_it_goes(minimal_project):
+    clean_project(minimal_project)
+    write(minimal_project, {f"{SAMPLE}/tasks.py": TASKS, f"{SAMPLE}/checks/checks.py": CHECKS})
+    wrong = [m for m in failures(minimal_project) if "is not content" in m]
+    assert wrong == [
+        "products/sample/tasks.py: the Python of a product is not content, since 0.18: move it to "
+        "../src/example_org/sample/tasks.py",
+        "products/sample/checks/checks.py: the Python of a product is not content, since 0.18: move it to "
+        "../src/example_org/sample/checks.py",
+    ]
+
+
+def test_a_function_of_the_repository_is_named_by_its_module_in_the_code_package(minimal_project):
+    write(
+        minimal_project, {"../src/example_org/listers/drive.py": "def listing(distribution, project):\n    return []\n"}
+    )
+    assert minimal_project.hook("example_org.listers.drive:listing")({}, minimal_project) == []
+    assert minimal_project.hook_file("example_org.listers.drive:listing") == minimal_project.code / "listers/drive.py"
+    assert minimal_project.hook_file("example_org.listers.gone:listing") is None
+    assert minimal_project.hook_file("another_package.module:function") is None  # not of the code package
+
+
+def test_a_task_sees_the_products_folder_in_the_content(warehouse):
+    """The code is outside the content; `ctx.content` is where it finds the product's configuration."""
+    from statera.extend import TaskContext
+
+    ed = packaged(
+        warehouse,
+        task("T_Report", "Report", gsbpm="7.2"),
+        flows=["{from: Start, to: T_Report}", "{from: T_Report, to: End}"],
+    )
+    assert TaskContext(ed, None).content == warehouse.product("sample").folder
+
+
+def test_the_code_package_answers_to_the_shared_technical_owner(minimal_project):
+    from statera import governance
+    from statera import project as statera_project
+
+    (minimal_project.governance / "shared-owners.yaml").write_text(
+        "scope: shared\ncurator: team-x\ntechnical_owner: team-x\nrequired_reviewers: [team-x]\n"
+        'data_protection_officer: team-x\npaths:\n  - {pattern: "*", roles: [team-x]}\n',
+        encoding="utf-8",
+    )
+    # here the content is the root of the repository, and "../src" is outside it: nothing to say
+    assert "example_org" not in governance.generate_codeowners(minimal_project)
+    toml = minimal_project.root / "statera.toml"
+    toml.write_text(toml.read_text().replace('"../src/example_org"', '"src/example_org"'), encoding="utf-8")
+    statera_project._load.cache_clear()
+    team = governance.roles(statera_project.current())["team-x"]["git_team"]
+    lines = governance.generate_codeowners(statera_project.current()).split("\n")
+    assert f"{'/src/example_org/':<60} {team}" in lines

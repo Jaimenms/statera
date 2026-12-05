@@ -5,7 +5,7 @@
 The identity controls of the current edition are dbt SQL tests (`checks/dbt-tests/`).
 Those that compare with the previous edition or with the history are declared (`controls`, each with
 `id`, `name`, `check` and the check's parameters). `check` names a `Check` class (05): one of the
-product's (`checks/checks.py`) or one of the framework's:
+product's (`checks.py`, in its subpackage of the code package) or one of the framework's:
 
 | Check | Parameters | Result |
 |---|---|---|

@@ -48,8 +48,7 @@ customProperties:
         access: open
         url: ../ftp/pub/qux/tables/
         files: "../ftp/pub/qux/tables/qux-tables-{yyyy}-{mm}.xlsx"
-        updated: monthly
-        ports: [records-by-uf, value-by-uf]
+        updated: monthly  # its ports are those of tables/tables.yaml, the tabs of the spreadsheet
         coverage: {start: "2026-01", frequency: monthly, end: "2026-02"}
       - id: series
         title: Totals of the whole series (one file)

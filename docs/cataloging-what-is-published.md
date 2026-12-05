@@ -12,7 +12,7 @@ One file, the descriptor. Everything else exists only when there is something to
 | File | When |
 |---|---|
 | `product.odps.yaml` | always: what the product is, where the public finds it (`distributions`, `visualizations`) and what the repository cannot see (`notAccessible`) |
-| `tables.yaml` | the product publishes a presentation spreadsheet: one description gives the contract, the output port and the classification of every table of it |
+| `tables/<distribution>.yaml` | the product publishes a presentation spreadsheet: one description, named after the distribution that publishes it, gives the contract, the output port and the classification of every table of it (two spreadsheets, two files) |
 | `contracts/files/<table>.odcs.yaml`, `headers/` | the product publishes a table in files (microdata): its columns over the years, and the evidence read from the files |
 | `owners.yaml` | someone other than the shared owners (`governance/shared-owners.yaml`) answers for the product |
 | `classification.yaml` | the repository itself produces a table of the product: its classification needs an approval |
@@ -54,8 +54,9 @@ contract, span by span, and shown in the catalog; it works for FTP, HTTP and, th
 drive.
 
 The tables of a dissemination spreadsheet (a header in two levels, one column per month) are described
-once in `tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
-That file is their contract: the framework derives from it the contract of each logical table, its output
+once in `tables/<distribution>.yaml`, the file named after the distribution that publishes the spreadsheet
+(its address, format and channel are the distribution's, and are not repeated): the dimensions and measures
+the tables share, and each table's tab and shape. That file is their contract: the framework derives from it the contract of each logical table, its output
 port and its approval, and writes none of them (`statera contracts --export <folder>` gives the ODCS files
 to a tool that wants them).
 

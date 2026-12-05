@@ -1,5 +1,5 @@
 # Edition controls (GSBPM 6.2), run by the Gate of the process (`checks: [CK-01, CK-02]`). Each control names
-# a Check class: the framework's (RevisionBetweenEditions) or the product's (checks/checks.py), with its
+# a Check class: the framework's (RevisionBetweenEditions) or the product's (src/foo_bar/bar/checks.py), with its
 # parameters.
 controls:
   - id: CK-01

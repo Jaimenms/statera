@@ -390,7 +390,8 @@ def test_validation_checks_the_declared_connectors(readable):
     assert findings == {
         "connector ok: connectors/ok.py:connect": True,
         "connector typo: connectors/ok.py has no function conect": False,
-        "connector gone: 'nope.py:connect' is not an existing 'file.py:function'": False,
+        "connector gone: 'nope.py:connect' is not an existing 'package.module:function' (of the code package) or "
+        "'file.py:function'": False,
         "reader s3: connectors/ok.py has no function read": False,
     }
 

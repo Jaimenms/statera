@@ -23,7 +23,7 @@ class {name}(SyntheticSource):
 
 
 def _source(project, product: str, name: str, faults: str = "") -> None:
-    path = project.root / f"products/{product}/synthetic.py"
+    path = project.code / product.replace("-", "_") / "synthetic.py"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(SOURCE.format(name=name, product=product, faults=faults), encoding="utf-8")
 
@@ -62,7 +62,7 @@ def test_the_hook_of_statera_toml_is_no_longer_a_source(minimal_project):
     )
     from statera.project import Project
 
-    with pytest.raises(synthetic.SyntheticError, match="write SyntheticSource classes in <product>/synthetic.py"):
+    with pytest.raises(synthetic.SyntheticError, match="write SyntheticSource classes in the product's synthetic.py"):
         synthetic.run(Project(minimal_project.root))  # re-read: statera.toml changed
 
 

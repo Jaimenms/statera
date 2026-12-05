@@ -439,6 +439,10 @@
                       "type": "object",
                       "description": "Where a presentation table is in the published spreadsheet.",
                       "properties": {
+                        "distribution": {
+                          "type": "string",
+                          "description": "The distribution that publishes the spreadsheet."
+                        },
                         "tab": {
                           "oneOf": [
                             {"type": "string"},

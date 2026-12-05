@@ -31,6 +31,7 @@ Environment variables:
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import os
 import sys
@@ -66,23 +67,30 @@ LAYOUT = (
     ("classification.yaml", 1, "the approved classification of each table the repository produces"),
     ("calendar.yaml", 1, "cut-off and release dates of each edition"),
     ("process/", 2, "process.yaml, the product's single process, and what is generated from it (.bpmn, .svg, .html)"),
-    ("synthetic.py", 3, "SyntheticSource classes that stand in for the source systems"),
-    ("tables.yaml", 3, "the tables of a presentation spreadsheet: their contracts, ports and approvals"),
+    ("tables/", 3, "<distribution>.yaml: the tables of each published spreadsheet (contracts, ports, approvals)"),
     ("headers/", 3, "evidence of what the published files of a table really have, period by period"),
-    ("tasks.py", 3, "the product's own Task and Await classes, the steps its process names"),
-    ("tests/", 3, "the product's own tests"),
     ("contracts/", 5, "one ODCS contract per table, of any layer (4 for the bronze of a source-aligned product)"),
     ("models/", 5, "dbt models (SQL or Python; legacy SPSS or R called from Python)"),
     ("rules/", 5, "business rules, each with its cases"),
     ("macros/", 5, "dbt macros of the product"),
     ("metrics.yaml", 5, "metrics over the product's tables"),
     ("controls.yaml", 6, "controls across editions"),
-    ("checks/", 6, "checks.py (the product's Check classes), cases/ and dbt-tests/"),
+    ("checks/", 6, "cases/ and dbt-tests/ of the product's checks"),
     ("series.yaml", 7, "the publication series"),
     ("summary.md.j2", 7, "template of the edition's summary"),
     ("indicators.yaml", 8, "quality indicators and action plan"),
     ("data/", None, "what the runs produce, outside version control"),
 )
+# The Python of a product is not content: it lives in the repository's code package (`[project] code` in
+# statera.toml, for example "../src/acme"), in the subpackage named after the product in snake case
+# (specification 01): (module, what it is). The package may hold anything else the code needs.
+CODE = (
+    ("tasks.py", "the product's own Task and Await classes, the steps its process names"),
+    ("checks.py", "the product's own Check classes"),
+    ("synthetic.py", "SyntheticSource classes that stand in for the source systems"),
+)
+# Where 0.17 and earlier kept those files, in the product's folder (validation says where each goes now)
+OLD_CODE = {"tasks.py": "tasks.py", "checks/checks.py": "checks.py", "synthetic.py": "synthetic.py"}
 # What `data/` holds, by what it is (never by phase)
 DATA = ("source", "bronze", "work", "checks", "editions", "cuts", "evaluation", "runs")
 # Phase folders of the layout before 0.12 (validation says how to move what is still in one)
@@ -104,6 +112,9 @@ VISIBILITIES = ("internal", "public")
 
 class ProjectError(RuntimeError):
     """Content repository missing or misconfigured."""
+
+
+_CODE_PARENTS: dict[str, str] = {}  # code package -> the folder this module put on sys.path for it
 
 
 def read_yaml(path: Path):
@@ -209,7 +220,8 @@ class Unit:
     def read(self, relative: str):
         """Reads a YAML file of the unit (e.g. 'calendar.yaml'); None if it does not exist or
         declares `not_applicable` or `not_accessible`. The descriptor comes with the output ports of the
-        product's presentation tables, which are derived from `tables.yaml` and not written in it (04)."""
+        product's presentation tables, which are derived from `tables/<distribution>.yaml` and not written in it,
+        and each such distribution with the ports of its tables (04)."""
         path = self.folder / relative
         data = read_yaml(path) if self.has(relative) else None
         if isinstance(data, dict) and relative == DESCRIPTORS.get(self.kind):
@@ -310,6 +322,38 @@ class Project:
     @property
     def synthetic(self) -> bool:
         return bool(self._section("project").get("synthetic", False))
+
+    @property
+    def code(self) -> Path | None:
+        """The repository's Python package: `[project] code`, a folder relative to this root (for example
+        "../src/acme"). Each product's own classes are in the subpackage named after it, in snake case
+        (`acme/monthly_sales/tasks.py`); the content repository holds no Python of the process (01). None
+        when the repository has no code of its own."""
+        declared = self._section("project").get("code")
+        return (self.root / declared).resolve() if declared else None
+
+    def code_package(self) -> str | None:
+        """The name of the code package, made importable: its parent folder goes on `sys.path`, so the
+        process and the repository's own tests import the same modules (`acme.monthly_sales.tasks`). When a
+        package of the same name was imported from another place (two repositories in one process, as in
+        the framework's tests), its modules are forgotten first."""
+        code = self.code
+        if code is None:
+            return None
+        name, parent = code.name, str(code.parent)
+        if _CODE_PARENTS.get(name) != parent:
+            if _CODE_PARENTS.get(name) in sys.path:
+                sys.path.remove(_CODE_PARENTS[name])
+            loaded = sys.modules.get(name)
+            elsewhere = str(code) not in {str(Path(p).resolve()) for p in getattr(loaded, "__path__", [])}
+            if loaded is not None and elsewhere:
+                for module in [m for m in sys.modules if m == name or m.startswith(name + ".")]:
+                    del sys.modules[module]
+            if parent not in sys.path:
+                sys.path.insert(0, parent)
+            _CODE_PARENTS[name] = parent
+            importlib.invalidate_caches()
+        return name
 
     # --- units -----------------------------------------------------------------------------
     @cached_property
@@ -452,10 +496,15 @@ class Project:
 
     # --- utilities -------------------------------------------------------------------------
     def rel(self, path: Path) -> str:
-        """Path relative to the root (or absolute, if it is outside it, as in tests)."""
+        """Path relative to the root; a file of the code package, which is outside it, from the root too
+        (`../src/acme/sales/tasks.py`); any other path outside the root, absolute (as in tests)."""
+        resolved = path.resolve()
         try:
-            return path.resolve().relative_to(self.root).as_posix()
+            return resolved.relative_to(self.root).as_posix()
         except ValueError:
+            code = self.code
+            if code is not None and resolved.is_relative_to(code):
+                return Path(os.path.relpath(resolved, self.root)).as_posix()
             return str(path)
 
     def data_folders(self) -> list[Path]:
@@ -467,9 +516,25 @@ class Project:
         base = self.root / TYPE_FOLDERS["product"]
         return sorted(p for name in OLD_PHASE_FOLDERS for p in base.glob(f"*/{name}") if p.is_dir())
 
+    def hook_file(self, specification: str) -> Path | None:
+        """The file of a function declared as 'package.module:function' (a module of the code package) or
+        'path/file.py:function' (a file, relative to this root); None when it names no existing file."""
+        file, _, _ = str(specification).partition(":")
+        if file.endswith(".py"):
+            path = self.root / file
+        elif self.code is not None and file.split(".")[0] == self.code.name:
+            path = self.code.parent.joinpath(*file.split(".")).with_suffix(".py")
+        else:
+            return None
+        return path if path.is_file() else None
+
     def hook(self, specification: str):
-        """Loads a content function declared as 'path/file.py:function'."""
+        """Loads a function of the repository declared as 'package.module:function' (a module of the code
+        package, `[project] code`) or as 'path/file.py:function' (a file, relative to this root)."""
         file, _, function = specification.partition(":")
+        if not file.endswith(".py"):
+            self.code_package()
+            return getattr(importlib.import_module(file), function)
         path = self.root / file
         spec = importlib.util.spec_from_file_location(f"statera_hook_{path.stem}", path)
         if spec is None or spec.loader is None:

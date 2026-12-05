@@ -16,7 +16,7 @@ Where each target is and how it is reached belongs to the environment, not to th
 `internal`) and whatever the channel needs. The `folder` channel is built in: it copies the file under `root`,
 and `{data}` in the root is the product's data folder (the default root is `{data}/delivered/<target>`, outside
 git). Any other channel (an FTP server, a SharePoint library) is a function of the repository,
-`[delivery.channels] <name> = "path/file.py:function"`, or of a package, the `statera.delivery_channels`
+`[delivery.channels] <name> = "package.module:function"`, or of a package, the `statera.delivery_channels`
 entry point. A credential is never written in statera.toml: a key such as `password` or `token` must hold
 `env:<VARIABLE>`, and the channel reads the variable.
 

@@ -27,3 +27,6 @@
 
 # --- products/qux/owners.yaml
 /content/products/qux/                                       @org-example/curation
+
+# --- the code package (`[project] code` in statera.toml): the shared technical owner
+/src/foo_bar/                                                @org-example/data-team

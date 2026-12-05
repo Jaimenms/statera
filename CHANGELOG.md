@@ -9,6 +9,52 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.18.0] - 2026-12-05
+
+Content is not code, and a spreadsheet belongs to the distribution that publishes it.
+
+### Changed
+
+- **The Python of a product is no longer in its folder.** It is in the repository's code package, which
+  `statera.toml` names (`[project] code = "../src/acme"`), one subpackage per product, named after it in
+  snake case: `src/acme/monthly_sales/tasks.py`, `checks.py` (before, `checks/checks.py`) and
+  `synthetic.py` (01, 05). It is an ordinary package, imported by its own name: its modules import one
+  another as usual, products may share code, and the repository's tests import the very modules the process
+  runs. `content/` keeps what an analyst reads and writes; of Python, only the dbt models and the recipes.
+- **A function of the repository is named by its module**: `package.module:function` for a connector, a
+  reader, a lister or a delivery channel. `path/file.py:function` is still read.
+- **The tables of a spreadsheet are described per distribution**: `tables/<distribution>.yaml`, named after
+  the distribution that publishes the spreadsheet, replaces the product's single `tables.yaml` (04). The
+  address, the format and the channel are the distribution's and are no longer repeated in a `spreadsheet`
+  block (`file` keeps what the file is called, when the distribution's `files` does not say it); the
+  distribution carries the ports of its tables without listing them. A product that publishes two
+  spreadsheets has two distributions and two descriptions.
+
+### Added
+
+- `TaskContext.content`: the product's folder in the content repository, where a task finds the
+  configuration its code reads.
+- The generated `CODEOWNERS` gives the code package to the shared technical owner: the content is reviewed
+  by who answers for each product, the Python by who maintains the code.
+- `statera init` creates every folder of the repository layout, `content/engine/` and the code package
+  (`src/<name>/`) included; an empty one is kept in git by a `.gitkeep`.
+- `content/engine/`: by convention, what an administrator must do in the engine before the first run
+  (databases, roles, grants), one folder per engine type (01). The framework reads nothing there.
+- `customProperties.presentation.distribution` in the contract of a presentation table.
+
+### Upgrading
+
+1. Move each product's Python out of `content/`: `products/<p>/tasks.py`, `checks/checks.py`, `synthetic.py`
+   and what they import go to `<code>/<p in snake case>/` (`checks/checks.py` becomes `checks.py`), and
+   `statera.toml` gets `[project] code = "<folder of the package>"`. Validation (group `processes`) names
+   each file still in a product and where it goes. Relative imports keep working; the tests of that code
+   import it by its name, with the parent of the package on pytest's `pythonpath`. Code that found its
+   configuration next to itself (`Path(__file__).parent / "config"`) reads it from `ctx.content`.
+2. Move each `products/<p>/tables.yaml` to `products/<p>/tables/<id of the distribution>.yaml`, remove its
+   `spreadsheet` block (keep `file:` at the top if the name needs words the distribution's `files` does
+   not have) and remove from that distribution the `ports` of the tables. Validation (group `generated`)
+   says what is left. A contract derived from it now names its server after the distribution's `channel`.
+
 ## [0.17.0] - 2026-12-04
 
 Less to write: what the framework can work out is no longer a file or a line of the repository. A product

@@ -1,6 +1,7 @@
 """Running the synthetic sources of the products (`statera synthetic`, `statera demo`; specification 05).
 
-Each product may stand in for its source systems with `SyntheticSource` classes in `synthetic.py`.
+Each product may stand in for its source systems with `SyntheticSource` classes in its `synthetic.py`, in the
+repository's code package (`[project] code`).
 They run in dependency order (the internal products a product reads come first), and a `fault` is given only
 to the sources that declare it.
 """
@@ -11,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from statera.extend.base import SyntheticContext, SyntheticSource
-from statera.extend.registry import product_classes
+from statera.extend.registry import extension_file, product_classes
 
 
 class SyntheticError(ValueError):
@@ -59,8 +60,8 @@ def sources(project, product: str | None = None) -> list[tuple[object, type[Synt
         raise SyntheticError(str(error)) from error
     found = []
     for unit in units:
-        file = unit.folder / "synthetic.py"
-        if not file.exists():
+        file = extension_file(unit, "synthetic.py")
+        if file is None or not file.exists():
             continue
         classes = product_classes(unit)
         broken = [p for p in classes.problems if project.rel(file) in p]
@@ -86,7 +87,8 @@ def run(
     if not found:
         where = f"product {product} has no" if product else "no product has"
         raise SyntheticError(
-            f"{where} synthetic sources: write SyntheticSource classes in <product>/synthetic.py (statera.extend)"
+            f"{where} synthetic sources: write SyntheticSource classes in the product's synthetic.py, in the code "
+            "package (`[project] code` in statera.toml; statera.extend)"
         )
     declared = {f for _, cls in found for f in cls.faults}
     if fault and fault not in declared:

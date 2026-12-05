@@ -13,23 +13,27 @@ A process names its steps by class: the framework's (`Extract`, `DbtBuild`, `Gat
 from statera.extend import Check, CheckContext, CheckResult
 
 
-class NoRecordsLost(Check):  # products/bar/checks/checks.py, with cases in checks/cases/NoRecordsLost.yaml
+class NoRecordsLost(Check):  # src/foo_bar/bar/checks.py, with cases in products/bar/checks/cases/NoRecordsLost.yaml
     """For every key released in the previous edition, the number of records must not decrease."""
 
     def evaluate(self, ctx: CheckContext) -> CheckResult: ...
 ```
 
-`Task` and `Await` classes go in `tasks.py`, `Check` classes in `checks/checks.py` (listed in
-`controls.yaml` and run by a `Gate`) and `SyntheticSource` classes in `synthetic.py`
-(`statera synthetic`). The product's folder is a package: the rest of its code goes in other modules,
-imported with relative imports (`from .channels import workbook`), and a class defined there and imported
-into `tasks.py` is the product's.
+`Task` and `Await` classes go in `tasks.py`, `Check` classes in `checks.py` (listed in `controls.yaml` and
+run by a `Gate`) and `SyntheticSource` classes in `synthetic.py` (`statera synthetic`). None of them is in
+`content/`: they are in the product's subpackage of the repository's code package, which `statera.toml`
+names (`[project] code = "../src/foo_bar"`; the product `bar` is `src/foo_bar/bar/`). It is an ordinary
+package: the rest of the product's code goes in other modules of the subpackage
+(`from .channels import workbook`), a class defined there and imported into `tasks.py` is the product's,
+and the repository's tests import the same modules (`from foo_bar.bar.checks import NoRecordsLost`, with
+`pythonpath = ["src"]` in pytest's configuration). The configuration the code reads (YAML, templates)
+stays in the product's folder, which a task finds in `ctx.content`.
 
 A task that writes a document of the edition asks the context where to write it, so the edition records it
 with its lineage and the `Package` step lists it in the Data Package:
 
 ```python
-class WriteWorkbook(Task):  # products/bar/tasks.py, or a module it imports
+class WriteWorkbook(Task):  # src/foo_bar/bar/tasks.py, or a module it imports
     gsbpm = "7.2"
     inputs = ["gold.bar_by_region", "ref.region"]  # a dissemination task reads only gold and reference tables
 

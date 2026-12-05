@@ -1,11 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:statera:schema:tables:0.1",
-  "title": "Tables of a presentation spreadsheet (tables.yaml)",
-  "description": "Written by hand after opening the published spreadsheet. It is the contract of those tables: the framework derives from it one ODCS contract per table, its output port and its approved classification, and writes none of them. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
+  "title": "Tables of a presentation spreadsheet (tables/<distribution>.yaml)",
+  "description": "Written by hand after opening the published spreadsheet, in a file named after the distribution that publishes it (whose url, format and channel are not repeated here). It is the contract of those tables: the framework derives from it one ODCS contract per table, its output port and its approved classification, and writes none of them. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
   "type": "object",
   "required": [
-    "spreadsheet",
     "classification",
     "legal_basis",
     "dimensions",
@@ -48,38 +47,9 @@
       "type": "string",
       "description": "Against which published spreadsheet the description was checked, in the repository's words."
     },
-    "spreadsheet": {
-      "type": "object",
-      "required": [
-        "url",
-        "file"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "type": "string",
-          "description": "Where the spreadsheet is published."
-        },
-        "file": {
-          "type": "string",
-          "description": "What the file is called, in the repository's words (a name, a pattern, where it sits in a folder)."
-        },
-        "format": {
-          "type": "string",
-          "description": "File format (default xlsx)."
-        },
-        "channel": {
-          "enum": [
-            "portal",
-            "ftp",
-            "file-share",
-            "open-data-portal",
-            "api",
-            "on-request"
-          ],
-          "description": "Channel it is published on, the name of the contract's server (default portal)."
-        }
-      }
+    "file": {
+      "type": "string",
+      "description": "What the file is called, in the repository's words (a name, a pattern, where it sits in a folder). Default: the name in the `files` of the distribution."
     },
     "external_production": {
       "type": "string",

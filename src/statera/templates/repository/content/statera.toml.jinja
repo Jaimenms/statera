@@ -8,6 +8,7 @@ namespace = "{{ namespace }}"
 required_version = "~={{ statera_version }}"  # Statera versions this repository accepts (see pyproject.toml)
 repository_root = ".."             # repository root (where .github/, publications/, docs/ live)
 synthetic = false
+code = "../src/{{ name | replace('-', '_') }}"  # the repository's Python, one subpackage per product (content/ holds none)
 
 [engine]
 type = "duckdb"                    # in production: postgres, trino...

@@ -33,5 +33,6 @@ line-length = 120
 target-version = "py311"
 
 [tool.pytest.ini_options]
-testpaths = ["content/tests", "content/products"]
+testpaths = ["tests"]
+pythonpath = ["src"]  # the code package, as the process imports it
 markers = ["slow: tests that run the full process (dbt)"]

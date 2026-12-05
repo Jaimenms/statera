@@ -7,9 +7,10 @@ name = "statera-foo-bar"
 organization = "Foo Bar (minimal example)"
 acronym = "foo-bar"
 namespace = "org.example.foo-bar"
-required_version = "~=0.17.0"        # Statera versions this repository accepts
+required_version = "~=0.18.0"        # Statera versions this repository accepts
 repository_root = ".."             # repository root (where .github/, publications/, docs/ live)
 synthetic = true
+code = "../src/foo_bar"            # the repository's Python: one subpackage per product (content/ holds none)
 
 [engine]
 type = "duckdb"
@@ -38,7 +39,7 @@ namespace = "org.example.foo-bar"
 
 [demo]
 # Two editions of bar; each first releases the foo cut it needs. The synthetic data comes from the products'
-# SyntheticSource classes (products/foo/synthetic.py), run by `statera synthetic`.
+# SyntheticSource classes (src/foo_bar/foo/synthetic.py), run by `statera synthetic`.
 editions = [
   { product = "bar", period = "2026-01" },
   { product = "bar", period = "2026-02" },

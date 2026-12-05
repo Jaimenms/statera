@@ -1,30 +1,28 @@
 """Finding the classes a process names: in the product first, then in the framework (specification 05).
 
-A product's classes are found in fixed files only: `tasks.py` (Task, Await), `checks/checks.py`
-(Check) and `synthetic.py` (SyntheticSource). A class name is unique in its product; a product class
-with the name of a framework class must subclass it.
+A product's classes are found in fixed modules only: `tasks.py` (Task, Await), `checks.py` (Check) and
+`synthetic.py` (SyntheticSource). A class name is unique in its product; a product class with the name of
+a framework class must subclass it.
 
-The product's folder is a Python package (`statera_products.<name>_<hash of the folder>`): the extension
-files are its modules, so they import the product's other modules with relative imports
-(`from .channels import spreadsheet`, `from .tasks import Source` in synthetic.py). A class defined in one of
-those modules and imported into an extension file counts as the product's.
+Those modules are not in the content repository: they are in the repository's code package (`[project] code`
+in statera.toml, for example "../src/acme"), in the subpackage named after the product in snake case
+(`acme/monthly_sales/tasks.py`). It is an ordinary package, imported by its own name: its modules import
+one another as usual (`from .channels import spreadsheet`, `from ..common import landing`), and the
+repository's tests import the same modules the process runs. A class defined in another module of the
+product's subpackage and imported into one of the three counts as the product's.
 """
 
 from __future__ import annotations
 
-import hashlib
 import importlib
-import importlib.machinery
-import importlib.util
 import inspect
-import re
 import sys
-import types
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from statera.extend import framework
 from statera.extend.base import ABSTRACTIONS, Await, Check, SyntheticSource, Task
+from statera.project import CODE, OLD_CODE
 
 
 class ExtensionError(LookupError):
@@ -38,40 +36,44 @@ class ProductClasses:
     problems: list[str] = field(default_factory=list)  # duplicates, shadowing, import errors
 
 
+EXTENSION_FILES = tuple(name for name, _ in CODE)  # tasks.py, checks.py, synthetic.py
+
+
+def code_folder(unit) -> Path | None:
+    """The product's subpackage of the repository's code package: `<code>/<product in snake case>/`. None when
+    the repository declares no code package."""
+    code = unit.project.code
+    return code / unit.name.replace("-", "_") if code else None
+
+
+def extension_file(unit, name: str) -> Path | None:
+    """Where the product's `tasks.py`, `checks.py` or `synthetic.py` is (whether or not it exists)."""
+    folder = code_folder(unit)
+    return folder / name if folder else None
+
+
 def product_files(unit) -> list[Path]:
-    files = (unit.folder / "tasks.py", unit.folder / "checks" / "checks.py", unit.folder / "synthetic.py")
-    return [f for f in files if f.exists()]
+    folder = code_folder(unit)
+    return [folder / name for name in EXTENSION_FILES if (folder / name).exists()] if folder else []
 
 
-PACKAGES = "statera_products"  # the parent of every product's package
+def misplaced(unit) -> list[tuple[Path, str]]:
+    """(file, where it goes) of the Python that 0.17 and earlier kept in the product's folder."""
+    folder = code_folder(unit)
+    target = unit.project.rel(folder) if folder else f"<code>/{unit.name.replace('-', '_')}"
+    return [(unit.folder / old, f"{target}/{new}") for old, new in OLD_CODE.items() if (unit.folder / old).exists()]
+
+
 _STAMPS: dict[str, int | None] = {}  # module of a product's package -> mtime (ns) of its file when imported
 
 
 def package_name(unit) -> str:
-    """The product's package: its name, made an identifier, and the hash of its folder (two projects with a
-    product of the same name, as in the tests, do not share modules)."""
-    folder = str(unit.folder.resolve())
-    identifier = re.sub(r"\W", "_", unit.name)
-    return f"{PACKAGES}.{identifier}_{hashlib.sha1(folder.encode()).hexdigest()[:8]}"
-
-
-def _package(unit) -> str:
-    """Registers the product's folder as a package (without importing anything in it) and gives its name."""
-    if PACKAGES not in sys.modules:
-        root = types.ModuleType(PACKAGES)
-        root.__path__ = []
-        sys.modules[PACKAGES] = root
-    name = package_name(unit)
-    if name not in sys.modules:
-        spec = importlib.machinery.ModuleSpec(name, None, is_package=True)
-        spec.submodule_search_locations = [str(unit.folder.resolve())]
-        sys.modules[name] = importlib.util.module_from_spec(spec)
-    return name
+    """The product's package: `<code package>.<product in snake case>`."""
+    return f"{unit.project.code_package()}.{unit.name.replace('-', '_')}"
 
 
 def _module_name(unit, path: Path) -> str:
-    relative = path.resolve().relative_to(unit.folder.resolve()).with_suffix("")
-    return ".".join([_package(unit), *relative.parts])
+    return f"{package_name(unit)}.{path.stem}"
 
 
 def _mtime(module) -> int | None:
@@ -84,10 +86,13 @@ def _modules_of(package: str) -> list[str]:
 
 
 def _forget_if_changed(package: str) -> None:
-    """If a module of the product's package changed (or vanished) since it was imported, forgets them all: the
-    next import reads the product's code again, as it is now."""
+    """If a module of the product's package changed (or vanished) since this registry imported it, forgets them
+    all: the next import reads the product's code again, as it is now. A module somebody else imported (the
+    repository's tests) and that this registry never loaded has no stamp, and is left alone."""
     names = _modules_of(package)
-    if any(_mtime(sys.modules[n]) != _STAMPS.get(n) for n in names):
+    for gone in [n for n in _STAMPS if n.startswith(package + ".") and n not in sys.modules]:
+        _STAMPS.pop(gone)
+    if any(n in _STAMPS and _mtime(sys.modules[n]) != _STAMPS[n] for n in names):
         for n in names:
             sys.modules.pop(n, None)
             _STAMPS.pop(n, None)
@@ -96,7 +101,7 @@ def _forget_if_changed(package: str) -> None:
 
 def _load(unit, path: Path):
     """Imports an extension file as a module of the product's package (once, until the product's code changes)."""
-    package = _package(unit)
+    package = package_name(unit)
     _forget_if_changed(package)
     module = importlib.import_module(_module_name(unit, path))  # defines the classes; runs no step
     for n in _modules_of(package):
@@ -138,8 +143,11 @@ def _add(found: ProductClasses, unit, obj: type, path: Path) -> None:
 
 def product_classes(unit) -> ProductClasses:
     found = ProductClasses()
-    package = _package(unit)
-    for path in product_files(unit):
+    files = product_files(unit)
+    if not files:
+        return found
+    package = package_name(unit)
+    for path in files:
         try:
             module = _load(unit, path)
         except Exception as error:  # noqa: BLE001 - reported by validation
@@ -158,7 +166,7 @@ def resolve(unit, name: str, kind: type) -> type:
     """The class `name` of the given abstraction: the product's, else the framework's."""
     cls = product_classes(unit).classes.get(name) or framework.FRAMEWORK.get(name)
     if cls is None:
-        raise ExtensionError(f"{unit.name}: no class {name} (in the product's tasks/checks files or the framework)")
+        raise ExtensionError(f"{unit.name}: no class {name} (in the product's tasks.py or checks.py, or the framework)")
     if not issubclass(cls, kind):
         raise ExtensionError(f"{unit.name}: {name} is not a {KIND_NAME[kind]}")
     return cls

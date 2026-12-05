@@ -7,7 +7,9 @@ An organization (or statistical program) has **one data repository**, created by
 ```
 <repository>/
 ├── content/          the content: statera.toml, products/, references/, queries/, recipes/, governance/,
-│                     dbt/ and docs/ (generated documentation)
+│                     engine/, dbt/ and docs/ (generated documentation). What is not Python
+├── src/<package>/    the code: the repository's Python package, one subpackage per product ("The code
+│                     package"); and tests/, the tests of that code
 ├── publications/     register of published editions (written by the process, never by hand)
 ├── docs/             studies, technical notes and decisions that are not code (free text)
 ├── pyproject.toml    the Python environment: Statera as a dependency, at the pinned tag; the production
@@ -19,11 +21,59 @@ An organization (or statistical program) has **one data repository**, created by
 └── .github/          CODEOWNERS (generated) and CI workflows
 ```
 
+`statera init` creates **every** folder above, and those of `content/`, from the start: one that has
+nothing yet is kept in git by a `.gitkeep`, so whoever opens the repository sees where each thing will go.
+(Inside a product it is the opposite: a file or a folder exists only when it has content.)
+
 `statera` commands run from **any folder** of the repository: the framework finds `statera.toml` (or
 `content/statera.toml`) from the current folder upward. A globally installed `statera` hands each command
 off to the version the repository pins (`uv run --project <repository> statera …`), so every computer and
 CI run the same rules. `statera doctor` checks the computer and the repository; `statera check` runs what
 CI runs (validation, lint and tests).
+
+### The code package
+
+**Content is not code.** Whoever opens `content/` finds what an analyst reads and writes: descriptors,
+contracts, descriptions of tables, processes, models and configuration. The Python a product needs (the
+steps its process names that the framework does not provide, its checks, the stand-ins for its sources,
+the renderers of its documents) is in the repository's **code package**, which `statera.toml` names:
+
+```toml
+[project]
+code = "../src/labor_stats"   # a folder, relative to statera.toml; its name is the package's
+```
+
+```
+src/labor_stats/
+├── employment_flows/      the product `employment-flows` (its name in snake case)
+│   ├── tasks.py           its Task and Await classes (05)
+│   ├── checks.py          its Check classes (05, 06)
+│   ├── synthetic.py       its SyntheticSource classes (05)
+│   └── workbook/          anything else its code needs, imported as usual (`from .workbook import write`)
+├── listers/drive.py       a function statera.toml names: "labor_stats.listers.drive:list_files"
+└── common.py              what several products share (`from ..common import land`)
+```
+
+It is an ordinary package, imported by its own name: the framework puts its parent folder on `sys.path`,
+and the repository's tests (`pythonpath = ["src"]` in pytest's configuration) import the very modules the
+process runs. In the generated `CODEOWNERS` the package answers to the shared technical owner
+(`governance/shared-owners.yaml`), whoever answers for each product's content. Only the three modules
+above are read for a product's classes; a class defined in another
+module of the product's subpackage and imported into one of them is the product's. The code reads the
+product's configuration from the content (`ctx.content`, the product's folder, 05).
+
+The folder **may** be anywhere (`src/` beside `content/`, or inside it); the repository **must not** keep
+those modules in a product's folder: validation (group `processes`) says where each one goes. Two kinds of
+Python remain in `content/`, because they are models or queries, not process code: the dbt Python models
+(`models/*.py`) and the recipes (07).
+
+### What the engine needs before the first run
+
+`content/engine/` holds what must exist in the engine before `statera run` can write to it, and that the
+process cannot create for itself: the databases or schemas, the roles, the service user and the grants an
+administrator runs once per environment. One folder per engine type (`engine/teradata/`,
+`engine/postgres/`), with the scripts in the order they run (`00_database.sql`) and a `README.md` that
+says, for each engine, what has to be done. The framework reads nothing there.
 
 The editor validates each YAML file against its schema as it is typed: `.vscode/settings.json` maps the
 files to the schemas in `.statera/schemas/`, a copy of the ones the installed Statera has. `statera doctor`,
@@ -82,14 +132,16 @@ path = "dbt/data/warehouse.duckdb"
 [consumption]                        # where those who only read the data read it from (07)
 engine = "s3://labor-stats/warehouse.duckdb"   # a DuckDB file (path, https://, s3://) or an engine URL
 
+code = "../src/labor_stats"          # the code package ("The code package"); without it, no code of its own
+
 [consumption.connectors]             # an engine the framework does not know, by URL scheme (07)
-"parquet+s3" = "connectors/parquet_s3.py:connect"
+"parquet+s3" = "labor_stats.connectors.parquet_s3:connect"   # a function of the code package
 
 [consumption.readers]                # a storage of published editions it does not know, by URL scheme (07)
-s3 = "readers/s3.py:read"
+s3 = "labor_stats.readers.s3:read"
 
 [observation.listers]                # a channel it cannot list, by the name a distribution gives (04)
-shared-drive = "listers/shared_drive.py:list_files"
+shared-drive = "labor_stats.listers.shared_drive:list_files"
 
 [delivery.targets.public-ftp]        # where a delivery sends an edition's files (04, 05): the environment's
 channel = "sftp"                     # `folder` is built in; any other is a channel below
@@ -103,7 +155,7 @@ access = "internal"
 root = "{data}/delivered/team-share" # {data}: the product's data folder (the default root, outside git)
 
 [delivery.channels]                  # a channel it does not have, by the name a target gives (05)
-sftp = "channels/sftp.py:send"
+sftp = "labor_stats.delivery.sftp:send"
 
 [conventions]                        # names of the convention columns in the organization's data (English defaults)
 period_column = "reference_month"    # reference period (default: period)
@@ -139,7 +191,11 @@ editions = [                         # in order; each edition first releases the
 ```
 
 The synthetic data of the demo comes from the products' `SyntheticSource` classes
-(`<product>/synthetic.py`, run by `statera synthetic`, 05).
+(`synthetic.py` in each product's subpackage of the code package, run by `statera synthetic`, 05).
+
+A function of the repository (a connector, a reader, a lister, a delivery channel) is named
+`package.module:function`, a module of the code package; `path/file.py:function`, a file relative to
+`statera.toml`, is still read.
 
 Environment variables override the file where a value belongs to a computer or to a person, not to the
 repository:
@@ -200,23 +256,21 @@ products/<name>/
 ├── series.yaml           the publication series
 ├── indicators.yaml       quality indicators and action plan
 ├── metrics.yaml          metrics over the product's tables
-├── tables.yaml           the tables of a presentation spreadsheet: their contracts, ports and approvals
 ├── summary.md.j2         template of the edition's summary
-├── synthetic.py          SyntheticSource classes
-├── tasks.py              the product's own Task and Await classes
-├── <module>.py, <pkg>/   the product's other code, imported by the extension files (05)
+├── tables/               <distribution>.yaml: the tables of each published spreadsheet (contracts, ports, approvals)
 ├── contracts/            one ODCS contract per table: <layer>/ for the engine, files/ for published files
 ├── headers/              evidence of what the published files really have
 ├── process/              process.yaml and what is generated from it (.bpmn, .svg, .html)
 ├── models/               dbt models
 ├── rules/                business rules, each with its cases
 ├── macros/               dbt macros of the product
-├── checks/               checks.py, cases/ and dbt-tests/
-├── tests/                the product's own tests
+├── checks/               cases/ and dbt-tests/ of the product's checks
 └── data/                 what the runs produce, outside version control
 ```
 
-A product only has what applies to it and what it already has content for (see "Product skeleton").
+A product only has what applies to it and what it already has content for (see "Product skeleton"). Its
+Python is not here: `tasks.py`, `checks.py`, `synthetic.py` and whatever they import are in the product's
+subpackage of the code package ("The code package"), and their tests with the repository's tests.
 
 | Here | What | Schema |
 |---|---|---|
@@ -226,12 +280,10 @@ A product only has what applies to it and what it already has content for (see "
 | `models/`, `macros/` | dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py` | — |
 | `rules/` | `<RN>/{rule.md,cases.yaml}` | `rule-cases` |
 | `metrics.yaml` | metrics (07) | `metrics` |
-| `controls.yaml`, `checks/` | controls; `checks/checks.py` with the product's `Check` classes, `checks/cases/<Check>.yaml` (05) and `checks/dbt-tests/*.sql` | `controls` (06); check cases (05) |
+| `controls.yaml`, `checks/` | controls; `checks/cases/<Check>.yaml`, the cases of each of the product's `Check` classes (05; the classes are in `checks.py`, in the code package) and `checks/dbt-tests/*.sql` | `controls` (06); check cases (05) |
 | `series.yaml`, `summary.md.j2` | publication series and summary template (dissemination) | `publication-series` (06) |
 | `indicators.yaml` | quality or service indicators | `indicators` (06) |
-| `tables.yaml`, `headers/` | the tables of a presentation spreadsheet (04); `headers/<table>.yaml`, evidence of the published files (below) | `tables` |
-| `synthetic.py`, `tasks.py` | `SyntheticSource` classes (05); the product's own `Task` and `Await` classes, the steps its process names that the framework does not provide (05) | — |
-| other `.py` modules and packages | the product's code that does not fit in one file (the renderers of its documents, for example); the product's folder is a package, and the extension files import them with relative imports (05) | — |
+| `tables/`, `headers/` | `tables/<distribution>.yaml`, the tables of the spreadsheet that distribution publishes (04); `headers/<table>.yaml`, evidence of the published files (below) | `tables` |
 
 ### The GSBPM phases
 
@@ -244,7 +296,7 @@ for whoever plans the work by phase; `statera.project.LAYOUT` holds the same cor
 |---|---|
 | 1 Specify needs | `product.odps.yaml`, `owners.yaml`, `classification.yaml`, `calendar.yaml` |
 | 2 Design | `process/` |
-| 3 Build | `synthetic.py`, `tasks.py`, `tests/`; for what is published outside the process, `tables.yaml` and `headers/` |
+| 3 Build | the product's subpackage of the code package (`tasks.py`, `checks.py`, `synthetic.py`) and its tests; for what is published outside the process, `tables/` and `headers/` |
 | 4 Collect | the bronze contracts in `contracts/` (source-aligned product); `data/source/`, `data/bronze/` |
 | 5 Process | `contracts/`, `models/`, `rules/`, `macros/`, `metrics.yaml` |
 | 6 Analyse | `controls.yaml`, `checks/`; `data/checks/` |
@@ -317,9 +369,10 @@ exactly the same header). Validation (group `headers`) fails where a contract sa
 other than the ones read (04). A repository may keep a hand-written companion next to it
 (`<table>.map.yaml`), which is not evidence and is not read by the framework.
 
-`tables.yaml` describes, once, the tables of a presentation spreadsheet (the dimensions and
-measures they share, and each table's tab and shape). It is their contract: the framework derives from it
-the ODCS contract of each table, its output port and its approval (04), and writes none of them.
+`tables/<distribution>.yaml` describes, once, the tables of the spreadsheet that distribution publishes
+(the dimensions and measures they share, and each table's tab and shape). It is their contract: the
+framework derives from it the ODCS contract of each table, its output port and its approval (04), and
+writes none of them. A product that publishes two spreadsheets has two distributions and two files.
 
 The product template (`statera new-product <name> --alignment consumer|aggregate|source`) creates only
 the descriptor and a README, and the product starts with

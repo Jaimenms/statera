@@ -19,7 +19,7 @@ Each file and folder is named after what it holds, and exists only when there is
 | `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | ODPS descriptor, approved classification, owners, calendar |
 | `process/process.yaml` | The product's process in YAML (mirror of the BPMN), which is also the execution plan: its steps name classes (`implementation: DbtBuild`, `Gate`, `Package`, `Publish`…) |
 | `contracts/`, `models/`, `rules/`, `metrics.yaml` | Gold contracts, dbt models (marts), rules with cases, metrics |
-| `controls.yaml`, `checks/` | Controls; the product's own `Check` classes in `checks/checks.py`, each with its cases in `checks/cases/<Check>.yaml`; SQL controls in `checks/dbt-tests/` |
+| `controls.yaml`, `checks/` | Controls; the cases of each of the product's own `Check` classes in `checks/cases/<Check>.yaml` (the classes are in `checks.py`, in the product's subpackage of the code package); SQL controls in `checks/dbt-tests/` |
 | `series.yaml`, `summary.md.j2` | Publication series and summary template |
 | `indicators.yaml` | Quality indicators and action plan |
 | `data/` | What the runs produce, outside git: `checks/`, `editions/`, `evaluation/`, `runs/` |
@@ -27,21 +27,22 @@ Each file and folder is named after what it holds, and exists only when there is
 | `product.odps.yaml`, `classification.yaml`, `owners.yaml` | ODPS descriptor (with `authorizedConsumers`), approved classification, owners |
 | `process/process.yaml` | Process: waits for the source cuts (`PinCut`), transforms (`DbtBuild`), validates (`Gate`) and releases the cut (`MarkCut`) |
 | `contracts/`, `models/`, `rules/` | Silver contracts with `partitionedBy: cut_date`, intermediate models, rules with cases |
-| `controls.yaml`, `checks/` | Contract checks at the cut (no statistical disclosure control: nothing is published); `checks/checks.py` and `checks/cases/` for the product's own checks |
+| `controls.yaml`, `checks/` | Contract checks at the cut (no statistical disclosure control: nothing is published); `checks/cases/` for the product's own checks (their classes are in `checks.py`, in the code package) |
 | `indicators.yaml` | Service indicators (cut delay, completeness) |
 | `data/cuts/<date>/cut.json` | Immutable manifest of each released cut (generated, outside git) |
 {%- else %}
 | `product.odps.yaml`, `classification.yaml`, `owners.yaml` | ODPS descriptor (with `authorizedConsumers`), approved classification, owners |
 | `process/process.yaml` | Process: extracts the increment (`Extract`), validates the load (`Gate`) and marks the cut (`MarkCut`) |
-| `synthetic.py` | `SyntheticSource` classes that stand in for the source system in tests and demos (`statera synthetic`) |
 | `contracts/` | Bronze contracts with `extraction` (source system, received-at column) and retention |
 | `models/staging/` | Staging models with the `statera.at_cut` filter |
 | `indicators.yaml` | Service indicators (extraction delay, completeness) |
 | `data/` | Outside git: `source/` and `bronze/` (the batches), `cuts/<date>/cut.json` (immutable manifest of each cut) |
 {%- endif %}
 
-Steps the framework does not provide are the product's own `Task` (or `Await`) classes, in `tasks.py`,
-named by the process: they declare their GSBPM sub-process and the contract tables they read and write
+Steps the framework does not provide are the product's own `Task` (or `Await`) classes, named by the
+process. They are not in this folder: they are in `tasks.py`, in the product's subpackage of the repository's
+code package (`[project] code` in `statera.toml`), as are `synthetic.py`, with the `SyntheticSource` classes
+that stand in for the source system (`statera synthetic`), and `checks.py`: they declare their GSBPM sub-process and the contract tables they read and write
 (`statera.extend`, specification 05).
 
 Update this product when the template evolves: `copier update` in this folder.

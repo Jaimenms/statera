@@ -221,7 +221,7 @@ def _checks(project, unit, classes: dict[str, type]) -> list[Finding]:
             registry.check_class(unit, control)
         except registry.ExtensionError:
             named, old = control.get("check"), CONTROL_TYPES.get(str(control.get("type")))
-            where = "(the product's checks/checks.py or the framework's)"
+            where = "(the product's checks.py, in the code package, or the framework's)"
             if named:
                 text = f"`check: {named}` does not resolve to a Check {where}"
             elif old:
@@ -351,6 +351,14 @@ def findings(project) -> list[Finding]:
     for unit in project.products():
         found = registry.product_classes(unit)
         problems: list[Finding] = [(False, p) for p in found.problems]
+        declare = "" if project.code else ' and say where the code package is (`[project] code = "../src/<name>"`)'
+        problems += [
+            (
+                False,
+                f"{project.rel(old)}: the Python of a product is not content, since 0.18: move it to {new}{declare}",
+            )
+            for old, new in registry.misplaced(unit)
+        ]
         process_findings, bound = _process(project, unit)
         problems += process_findings
         own_tasks = {c for c in found.classes.values() if issubclass(c, Task)}

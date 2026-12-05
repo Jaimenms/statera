@@ -20,8 +20,8 @@ Qux Agency ──publishes files──► qux (observed; microdata, a spreadshee
 
 | Unit | Purpose | Files |
 |---|---|---|
-| [products/foo/](products/foo/product.odps.yaml) | Extracts the Foo System in immutable batches and releases **cuts** | descriptor, classification, owners, process, [synthetic source](products/foo/synthetic.py), bronze contract, staging |
-| [products/bar/](products/bar/product.odps.yaml) | Publishes records and value by UF and month (SQL) and the change over the previous month ([Python model](products/bar/models/marts/bar/bar_uf_monthly_change.py), pandas) | descriptor, classification, owners, calendar, process, 2 gold contracts, 3 models, 2 rules with cases, 2 controls (one a [product check](products/bar/checks/checks.py) with cases), series, summary, 1 query |
+| [products/foo/](products/foo/product.odps.yaml) | Extracts the Foo System in immutable batches and releases **cuts** | descriptor, classification, owners, process, [synthetic source](../src/foo_bar/foo/synthetic.py), bronze contract, staging |
+| [products/bar/](products/bar/product.odps.yaml) | Publishes records and value by UF and month (SQL) and the change over the previous month ([Python model](products/bar/models/marts/bar/bar_uf_monthly_change.py), pandas) | descriptor, classification, owners, calendar, process, 2 gold contracts, 3 models, 2 rules with cases, 2 controls (one a [product check](../src/foo_bar/bar/checks.py) with cases), series, summary, 1 query |
 | [products/baz/](products/baz/product.odps.yaml) | Mean value by UF, from the [legacy SPSS script](products/baz/models/marts/baz/baz_uf_monthly.sps) that the [Python model](products/baz/models/marts/baz/baz_uf_monthly.py) runs in GNU PSPP; and median by UF, from the [legacy R script](products/baz/models/marts/baz/baz_uf_monthly_median.R) that the [Python model](products/baz/models/marts/baz/baz_uf_monthly_median.py) runs in Rscript | level 2: no executable process yet; **requires PSPP and R** (`apt install pspp r-base-core`), so it is left out of the demo |
 | [products/qux/](products/qux/product.odps.yaml) | What the fictional Qux Agency publishes: microdata whose format changed in 2026-01, the spreadsheet of each release and one file with the whole series. The folder [`../ftp/`](../ftp/README.md) stands in for the agency's server | descriptor (with the distributions and what is not accessible), classification, owners, a [microdata contract](products/qux/contracts/qux_records.odcs.yaml) that says how each period's file is read, the [headers read](products/qux/headers/qux_records.yaml) from the files, the [tables of the spreadsheet](products/qux/tables.yaml) and the contracts generated from them |
 | [references/uf/](references/uf/ref_uf.odcs.yaml) | UFs (IBGE) | CSV and contract |
@@ -30,22 +30,29 @@ Qux Agency ──publishes files──► qux (observed; microdata, a spreadshee
 
 The processes name the steps by class (`statera.extend`, specification 05): the framework's `Extract`,
 `Gate`, `MarkCut`, `PinCut`, `DbtBuild`, `Package` and `Publish`, and the controls name checks: the
-framework's `RevisionBetweenEditions` and bar's own `NoRecordsLost` (`checks/checks.py`, with its cases in
-`checks/cases/`). foo's `FooSystem` (`synthetic.py`) is the `SyntheticSource` that stands in
-for the Foo System in the demo.
+framework's `RevisionBetweenEditions` and bar's own `NoRecordsLost` (`src/foo_bar/bar/checks.py`, with its
+cases in the product, `checks/cases/`). foo's `FooSystem` (`src/foo_bar/foo/synthetic.py`) is the
+`SyntheticSource` that stands in for the Foo System in the demo.
+
+The Python is not content: it is in the repository's code package, [`../src/foo_bar/`](../src/foo_bar/)
+(`[project] code` in `statera.toml`), one subpackage per product. What is here is what an analyst reads and
+writes: descriptors, contracts, models, processes and configuration.
 
 Generated (do not edit by hand): `dbt_project.yml`, `dbt/generated/`, the `.bpmn` files,
-`.github/CODEOWNERS`, `docs/` and, in `qux`, the contracts of the two tables of the spreadsheet (from
-`tables.yaml`).
+`.github/CODEOWNERS` and `docs/`. In `qux`, the contracts of the two tables of the spreadsheet are derived,
+without a file, from `tables/tables.yaml` (named after the distribution `tables`, which publishes the
+spreadsheet).
 
 Each product folder holds only what that product has, each thing under the name of what it is:
 
 ```
 products/bar/   product.odps.yaml  owners.yaml  classification.yaml  calendar.yaml  controls.yaml
                 series.yaml  summary.md.j2  contracts/  process/  models/  rules/  checks/
-products/foo/   product.odps.yaml  owners.yaml  classification.yaml  calendar.yaml  synthetic.py
+products/foo/   product.odps.yaml  owners.yaml  classification.yaml  calendar.yaml
                 contracts/  process/  models/
-products/qux/   product.odps.yaml  owners.yaml  classification.yaml  tables.yaml  contracts/  headers/
+products/qux/   product.odps.yaml  owners.yaml  classification.yaml  tables/  contracts/  headers/
+
+../src/foo_bar/ foo/synthetic.py  bar/checks.py        (the code package: no Python in content/)
 ```
 
 ## Run

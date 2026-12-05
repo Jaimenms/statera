@@ -98,6 +98,8 @@ class TaskContext:
         codes = sorted(gsbpm_codes(ext.get("gsbpm")))
         self.phase: int = phase or (int(codes[0].split(".")[0]) if codes else 5)
         self.folder: Path = edition.data_folder(PHASE_DATA.get(self.phase, "work"))
+        # The product's folder in the content repository: the configuration its code reads (YAML, templates)
+        self.content: Path = edition.unit.folder
         self.files: list[dict] = []  # what `file` handed out; the executor records those that exist after `run`
 
     def _connect(self, read_only: bool):

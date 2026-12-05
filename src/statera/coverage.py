@@ -25,7 +25,7 @@ they disagree.
 Listing: `ftp://` and local paths (or `file://`) are walked folder by folder, only where the pattern
 can match; `http(s)://` cannot be listed, so each expected period is asked for (HEAD), which needs a
 pattern without `{?}` or `{*}`. Any other channel (a shared drive, a portal's own API) is a lister of
-the repository: `[observation.listers] name = "listers/file.py:function"` in statera.toml, chosen by
+the repository: `[observation.listers] name = "package.module:function"` in statera.toml, chosen by
 the distribution's `lister: name`; the function receives `(distribution, project)` and returns the
 entries (`url`, and optionally `bytes`, `modified` and `download`: the address the file is fetched from,
 when `url` is only the name the pattern describes). A lister **may** take a third argument, `periods`: the

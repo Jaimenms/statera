@@ -94,6 +94,7 @@ def minimal_project(tmp_path, monkeypatch):
             organization = "Example organization"
             acronym = "ex"
             namespace = "org.example"
+            code = "../src/example_org"
         """,
         "governance/roles.yaml": """
             roles:
@@ -168,9 +169,9 @@ def minimal_project(tmp_path, monkeypatch):
         "products/consumer/process/process.yaml": CONSUMER_PROCESS,
         "products/sample/process/process.yaml": PROCESS,
         # the steps the processes name: fake Task classes of each product (tests/testing_steps.py)
-        "products/sample/tasks.py": tasks_file("Announce", "Decide", "Record"),
-        "products/base-data/tasks.py": tasks_file("FakeExtract", "FakeMarkCut"),
-        "products/consumer/tasks.py": tasks_file("Record"),
+        "../src/example_org/sample/tasks.py": tasks_file("Announce", "Decide", "Record"),
+        "../src/example_org/base_data/tasks.py": tasks_file("FakeExtract", "FakeMarkCut"),
+        "../src/example_org/consumer/tasks.py": tasks_file("Record"),
     }
     for rel, text in files.items():
         path = root / rel

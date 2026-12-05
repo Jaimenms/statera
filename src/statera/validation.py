@@ -144,7 +144,6 @@ def _targets(project: Project) -> list[tuple[Path, str]]:
         "classification.yaml": "classification",
         "owners.yaml": "owners",
         "calendar.yaml": "calendar",
-        "tables.yaml": "tables",
         "metrics.yaml": "metrics",
         "controls.yaml": "controls",
         "series.yaml": "series",
@@ -152,6 +151,7 @@ def _targets(project: Project) -> list[tuple[Path, str]]:
     }
     for u in project.units:
         targets += [(u.folder / rel, schema) for rel, schema in by_file.items() if u.has(rel)]
+        targets += [(t, "tables") for t in presentation.files(u)]
         targets += [(c, "odcs") for c in u.contracts()]
         targets += [(c, "process") for c in u.processes()]
     targets += [(c, "rule-cases") for folder in project.rule_folders() for c in sorted(folder.glob("*/cases.yaml"))]
@@ -195,9 +195,9 @@ def check_schemas(project: Project) -> list[Finding]:
             findings.append(Finding("schemas", False, f"{project.rel(path)} [{schema}] {schema_error(e, document)}"))
         if not errors:
             findings.append(Finding("schemas", True, f"{project.rel(path)} conforms to {schema}"))
-    for u in project.products():  # the contracts derived from tables.yaml are ODCS documents like the others
-        for document in presentation.contracts(u):
-            where = f"{u.relative}/{presentation.RELATIVE_PATH} ({document['id']})"
+    for u in project.products():  # the contracts derived from tables/ are ODCS documents like the others
+        for path, document in presentation.derived(u):
+            where = f"{project.rel(path)} ({document['id']})"
             errors = list(_validator("odcs").iter_errors(document))
             findings += [Finding("schemas", False, f"{where} [odcs] {schema_error(e, document)}") for e in errors[:5]]
             if not errors:
@@ -724,9 +724,12 @@ def _connectors(project: Project) -> list[Finding]:
     for section, kind in (("connectors", "connector"), ("readers", "reader")):
         for scheme, specification in (project.consumption.get(section) or {}).items():
             file, _, function = str(specification).partition(":")
-            path = project.root / file
-            if not path.is_file() or not function:
-                message = f"{kind} {scheme}: '{specification}' is not an existing 'file.py:function'"
+            path = project.hook_file(str(specification))
+            if path is None or not function:
+                message = (
+                    f"{kind} {scheme}: '{specification}' is not an existing 'package.module:function' (of the "
+                    "code package) or 'file.py:function'"
+                )
             elif function not in _functions(path):
                 message = f"{kind} {scheme}: {file} has no function {function}"
             else:
@@ -963,25 +966,20 @@ def _generated(ok: bool, good: str, bad: str, level: int) -> Finding:
 
 
 def _presentation_tables(project: Project) -> list[Finding]:
-    """The tables of a presentation spreadsheet (04): each `tables.yaml` can be read, and nothing is left of
-    the contracts, ports and approvals that 0.16 and earlier generated from it (they are derived now). No
+    """The tables of a presentation spreadsheet (04): each `tables/<distribution>.yaml` can be read and is
+    named after a distribution of the product, none is left where 0.17 kept it (`tables.yaml`), and nothing
+    is left of the contracts, ports and approvals that 0.16 and earlier generated (they are derived now). No
     finding in a repository that describes no presentation spreadsheet."""
-    units = presentation.units(project)
-    if not units:
+    wrong = [problem for unit in project.products() for problem in presentation.problems(unit)]
+    if wrong:
+        return [_generated(False, "", problem, 1) for problem in wrong]
+    if not presentation.units(project):
         return []
-    for unit in units:
-        try:
-            presentation.load(unit)
-        except presentation.PresentationError as error:
-            return [_generated(False, "", str(error), 1)]
-        except (KeyError, TypeError, AttributeError) as error:  # not in the schema: see the "schemas" group
-            where = f"{unit.relative}/{presentation.RELATIVE_PATH}"
-            return [_generated(False, "", f"{where} cannot be read ({error!r}): see the schemas", 1)]
     pending = [project.rel(p) for p in presentation.leftovers(project)]
     return [
         _generated(
             not pending,
-            "presentation tables: contracts, ports and approvals derived from tables.yaml",
+            "presentation tables: contracts, ports and approvals derived from tables/<distribution>.yaml",
             f"generated before 0.17 and derived now: {', '.join(pending)}: run `statera sync` to remove them",
             1,
         )

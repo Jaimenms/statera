@@ -1,4 +1,4 @@
-# Cases of the NoRecordsLost check (checks/checks.py): input tables, the control's parameters and the
+# Cases of the NoRecordsLost check (src/foo_bar/bar/checks.py): input tables, the control's parameters and the
 # expected verdict. Run by `statera validate` and `statera check`.
 check: NoRecordsLost
 cases:

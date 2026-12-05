@@ -395,7 +395,7 @@ def _cmd_contracts(args) -> int:
         from statera import presentation
 
         written = presentation.export(Path(args.export))
-        print(f"{len(written)} contracts derived from tables.yaml written under {args.export}")
+        print(f"{len(written)} contracts derived from the tables/ descriptions written under {args.export}")
         return 0
     results = verification.check_all()
     for r in results:
@@ -977,7 +977,7 @@ def parser() -> argparse.ArgumentParser:
         "--export",
         metavar="FOLDER",
         help="instead: writes there, as ODCS files, the contracts "
-        "derived from each tables.yaml (they are not kept in the repository)",
+        "derived from each tables/<distribution>.yaml (they are not kept in the repository)",
     )
     s.set_defaults(func=_cmd_contracts)
 

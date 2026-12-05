@@ -31,7 +31,7 @@ it borrows.
 | `metrics.yaml` (07) | The dbt semantic layer needs semantic models and MetricFlow to run; a metric here is computed by the library, with no dbt | Its words (`simple`, `ratio`, `dimensions`), not its format: a `metrics.yaml` is **not** a MetricFlow file |
 | `query.yaml`, `test.yaml` (07) | dbt has no metadata for an analysis (parameters, classification, owner) | The SQL is a dbt analysis |
 | `rules/<id>/cases.yaml` | dbt unit tests cover SQL models only | Generates dbt unit tests for SQL models |
-| `tables.yaml` (below) | No standard for the layout of a spreadsheet tab | `dimensions` and `measures`, as in SDMX and the RDF Data Cube; ODCS contracts derived from it |
+| `tables/<distribution>.yaml` (below) | No standard for the layout of a spreadsheet tab | `dimensions` and `measures`, as in SDMX and the RDF Data Cube; ODCS contracts derived from it |
 | `headers/*.yaml` (below) | It is evidence written by a command, not a declaration | — |
 | `distributions`, `layouts`, `categories` in `customProperties` (below) | ODPS and ODCS describe a table in an engine, not files in a channel over decades | DCAT (distribution), Data Package (table dialect; `categories` and `missingValues` of the Table Schema) |
 | `statera.toml`, `theme.toml` | Configuration of the framework | — |
@@ -161,13 +161,17 @@ rows and, most of the time, one column per period, which grows with each edition
 columns of a tab would change at every release. The contract describes the **logical table** instead:
 one row per combination of the dimensions (the period is one of them), with the measures as columns.
 
-A product **may** describe the tables of such a spreadsheet once, in `tables.yaml` (schema
-`tables`), instead of writing one contract per table by hand:
+A product **may** describe the tables of such a spreadsheet once, instead of writing one contract per
+table by hand. The spreadsheet is one of the product's **distributions** (below), and the description is
+the file named after it, `tables/<distribution>.yaml` (schema `tables`). Where the spreadsheet is
+published, its format and its channel are the distribution's `url`, `format` and `channel`, and the
+description does not repeat them. A product that publishes two spreadsheets has two distributions and two
+descriptions; a table id is unique in the product.
 
 | Field | Value |
 |---|---|
 | `prefix` | Optional. Without it a table is named after the product, `<physical_schema>.<product>__<id>` (snake case, two underscores between the product and the table), and its contract `<product>-<id>`. With it, `<prefix>_<id>` and `<prefix>-<id>` |
-| `spreadsheet` | `url` and `file` (what the file is called, in the repository's words); optionally `format` (default `xlsx`) and `channel` (one of the channels of a distribution, default `portal`) |
+| `file` | Optional. What the file is called, in the repository's words (a name, a pattern, where it sits in a folder). Default: the name in the distribution's `files` |
 | `external_production` or `manual_production` | Exactly one: how the spreadsheet is made, as in the contract property of the same name |
 | `classification`, `legal_basis` | The three dimensions (03) of every table of the spreadsheet, and the basis repeated in each approval. Each column takes the sharing level |
 | `dimensions`, `measures` | The columns the tables share, each with `description` and `type` (`string`, the default of a dimension; `integer`, the default of a measure; `number`; `date`; `boolean`). A dimension or measure is described **once**, however many tables use it |
@@ -177,20 +181,25 @@ A product **may** describe the tables of such a spreadsheet once, in `tables.yam
 
 The framework writes **no sentence of its own** in a contract: every word in it comes from the
 description. What it knows about the table in the spreadsheet goes in the contract's
-`customProperties.presentation` (`{tab, shape, checked}`), which the catalog shows next to the table.
+`customProperties.presentation` (`{distribution, tab, shape, checked}`), which the catalog shows next to the table.
 The tables are `gold`: the file is for dissemination products.
 
-`tables.yaml` **is** the contract of those tables. Each time the framework reads the product it derives
-from the description, and writes **nowhere**:
+The description **is** the contract of those tables. Each time the framework reads the product it derives
+from it, and writes **nowhere**:
 
-- one ODCS contract per table (`contracts.all_` lists it with the others; its file is the `tables.yaml`);
-- the output port that carries it, after the ports written in `product.odps.yaml`;
+- one ODCS contract per table (`contracts.all_` lists it with the others; its file is the description),
+  whose server is the distribution (`location`: its `url`);
+- the output port that carries it, after the ports written in `product.odps.yaml`, and that port in the
+  `ports` of the distribution, which does not list the tables of its own spreadsheet;
 - its approved classification (03): the `classification` and the `legal_basis` of the description.
 
 A tool that wants the ODCS files gets them with `statera contracts --export <folder>`. Before 0.17 the
 contracts were generated files and the ports and approvals lines between two marks; `statera sync`
 removes what is left of them, and validation (group `generated`) fails while something is. It also fails
-when a table names a dimension or a measure the file does not declare.
+when a table names a dimension or a measure the file does not declare, when a description is named after
+no distribution of the product, when two descriptions have a table with the same id, and when a
+`tables.yaml` is still at the root of the product, where 0.17 kept the description of its one spreadsheet
+(with the address in a `spreadsheet` block).
 
 ## ODPS v1.0 (products)
 

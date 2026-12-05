@@ -103,13 +103,17 @@ content/
     process/            process.yaml: the product's process (YAML mirror of the BPMN), also the run plan
     contracts/          one ODCS contract per table
     models/ rules/      dbt models (SQL or Python) and the rules with their test cases; metrics.yaml
-    controls.yaml       controls; checks/ holds the product's checks (checks.py, cases/, dbt-tests/)
+    controls.yaml       controls; checks/ holds the cases and dbt-tests of the product's checks
     series.yaml         the published series; indicators.yaml, the quality indicators
-    synthetic.py        SyntheticSource classes for tests and demos; tasks.py, the product's own steps
+    tables/             <distribution>.yaml: the tables of a spreadsheet the product publishes
     data/               what the runs produce (outside git)
   references/           shared reference tables (classifications, territories…)
   queries/ recipes/     recurring queries and examples of data use
   governance/           roles and shared owners (they generate .github/CODEOWNERS)
+  engine/               what an administrator does in the engine before the first run (databases, roles, grants)
+src/{{ name | replace('-', '_') }}/         the code: one subpackage per product, with its tasks.py (the product's own steps),
+                        checks.py and synthetic.py. No Python of the process is in content/
+tests/                  the tests of the repository and of its code
 ```
 
 Files marked as generated (`GENERATED FILE` notice at the top) are not edited by hand: `statera sync`
