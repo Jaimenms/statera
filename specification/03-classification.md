@@ -43,6 +43,12 @@ at the top, `unit`, `approved_by` and `reviewed_on`). CI
 **must** require that contract and approval match: whoever writes the contract does not approve their
 own classification alone.
 
+An approval is asked of what the repository **produces**. A table someone else produces and already
+publishes (a contract with `externalProduction`, 04) is classified as it is observed: it needs no approval,
+and what its classification rests on **may** be written in the contract (`classification.legalBasis`). The
+tables of a presentation spreadsheet have their approval in `tables.yaml` (`classification` and
+`legal_basis`, once for all of them). A product with nothing to approve has no `classification.yaml`.
+
 ## Consistency (checked without data)
 
 - Column with sensitive personal data → table `sensitive-personal`; with personal data → `personal` or higher.

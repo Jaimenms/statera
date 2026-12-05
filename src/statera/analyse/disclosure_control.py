@@ -119,9 +119,8 @@ def apply_disclosure_control(table: Table) -> None:
     table.applied_control = True
 
 
-def check_publication(tables: list[Table], approval: dict) -> None:
-    """Gate: only what is approved in classification.yaml and openly publishable gets out."""
-    approved_assets = {a["contract"]: a for a in approval.get("assets", [])}
+def check_publication(tables: list[Table], approved_assets: dict[str, dict]) -> None:
+    """Gate: only what is approved (`classification.approvals`) and openly publishable gets out."""
     errors = []
     for t in tables:
         errors += [

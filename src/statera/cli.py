@@ -18,8 +18,7 @@ Production (the product's process):
 Quality and conformance:
     statera validate [--level 2]         statera conformance          statera contracts
 Generated files:
-    statera sync                         # dbt_project.yml, rule unit tests, BPMN, CODEOWNERS, and the
-                                         # contracts of the tables of a presentation spreadsheet
+    statera sync                         # dbt_project.yml, rule unit tests, BPMN and CODEOWNERS
 Consumption (needs no production tools; reads the shared engine, or --engine local):
     statera query list | run <id> --param uf=SP | test
     statera files <table> --period 2026-06 [--fetch]   # a table published as files: what its channel holds
@@ -392,6 +391,12 @@ def _cmd_conformance(args) -> int:
 def _cmd_contracts(args) -> int:
     from statera.analyse import verification
 
+    if getattr(args, "export", None):
+        from statera import presentation
+
+        written = presentation.export(Path(args.export))
+        print(f"{len(written)} contracts derived from tables.yaml written under {args.export}")
+        return 0
     results = verification.check_all()
     for r in results:
         if args.all_ or not r.ok:
@@ -469,12 +474,8 @@ def _cmd_codeowners(args) -> int:
 def _cmd_sync(args) -> int:
     from statera import editor, presentation, release_calendar
 
-    try:
-        for path in presentation.sync():
-            print(f"Presentation tables: {_project().rel(path)}")
-    except presentation.PresentationError as error:
-        print(error, file=sys.stderr)
-        return 1
+    for path in presentation.sync():  # derived since 0.17: what earlier versions generated is removed
+        print(f"Presentation tables, no longer generated: {_project().rel(path)}")
     for path in release_calendar.sync():
         print(f"Calendar (internal product): {path}")
     _cmd_dbt(argparse.Namespace(action="generate"))
@@ -654,22 +655,18 @@ def _cmd_clean(args) -> int:
 def _cmd_new_product(args) -> int:
     from copier import run_copy
 
-    from statera.project import PACKAGE, read_yaml
+    from statera.project import PACKAGE
 
     p = _project()
     destination = p.root / "products" / args.name
     if destination.exists():
         print(f"{destination} already exists", file=sys.stderr)
         return 1
-    # the new product's roles start out equal to the shared ones (governance/shared-owners.yaml)
-    shared = p.governance / "shared-owners.yaml"
-    roles = read_yaml(shared) if shared.exists() else {}
     data = {
         "product": args.name,
         "namespace": p.namespace,
         "title": args.title or args.name,
         "alignment": args.alignment,
-        **{k: roles[k] for k in ("curator", "technical_owner", "data_protection_officer") if k in roles},
     }
     model = PACKAGE / "templates" / "product"
     run_copy(str(model), str(destination), data=data, defaults=True, unsafe=False, quiet=True)
@@ -682,7 +679,8 @@ def _cmd_new_product(args) -> int:
     pending = " Declare authorizedConsumers in product.odps.yaml." if args.alignment != "consumer" else ""
     print(f"Product created at {p.rel(destination)}.{pending}")
     print(
-        "Next steps: fill in the descriptor, the classification and the calendar; then `statera sync`, `statera check`."
+        "Next steps: fill in the descriptor; a table the repository produces needs its approval "
+        "(classification.yaml); then `statera sync`, `statera check`."
     )
     return 0
 
@@ -975,6 +973,12 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("contracts", help="checks the ODCS contracts against the engine")
     s.add_argument("--all", dest="all_", action="store_true")
+    s.add_argument(
+        "--export",
+        metavar="FOLDER",
+        help="instead: writes there, as ODCS files, the contracts "
+        "derived from each tables.yaml (they are not kept in the repository)",
+    )
     s.set_defaults(func=_cmd_contracts)
 
     s = sub.add_parser("rules", help="unit tests generated from the rules (SQL) and rule cases in Python models")

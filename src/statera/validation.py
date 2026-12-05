@@ -42,7 +42,7 @@ import yaml
 from jsonschema import Draft7Validator, Draft201909Validator, Draft202012Validator
 from referencing import Registry, Resource
 
-from statera import classification, contracts, governance, ports, references
+from statera import classification, contracts, governance, ports, presentation, references
 from statera.design import bpmn, processes
 from statera.disseminate import registry
 from statera.edition import read_jsonl
@@ -195,6 +195,13 @@ def check_schemas(project: Project) -> list[Finding]:
             findings.append(Finding("schemas", False, f"{project.rel(path)} [{schema}] {schema_error(e, document)}"))
         if not errors:
             findings.append(Finding("schemas", True, f"{project.rel(path)} conforms to {schema}"))
+    for u in project.products():  # the contracts derived from tables.yaml are ODCS documents like the others
+        for document in presentation.contracts(u):
+            where = f"{u.relative}/{presentation.RELATIVE_PATH} ({document['id']})"
+            errors = list(_validator("odcs").iter_errors(document))
+            findings += [Finding("schemas", False, f"{where} [odcs] {schema_error(e, document)}") for e in errors[:5]]
+            if not errors:
+                findings.append(Finding("schemas", True, f"{where} conforms to odcs"))
     for u in project.products():
         events = read_jsonl(u.runs_folder / "events.jsonl")
         if events:
@@ -254,10 +261,10 @@ def check_profile(project: Project) -> list[Finding]:
         if shaped and owned and layer not in owned:
             errors.append(f"layer '{layer}' out of place: the contracts of this product are {_either(owned)}")
         unit = project.unit_of(path)
-        if unit and layer in contracts.LAYERS:
-            urn, expected = contracts.custom_property_of(c, "urn"), contracts.expected_urn(unit, c)
-            if urn != expected:
-                errors.append(f"urn '{urn}' should be '{expected}'")
+        if unit and layer in contracts.LAYERS:  # the urn is derived; one written in the contract must be it
+            urn, expected = contracts.custom_property_of(c, "urn"), contracts.urn(unit, c)
+            if urn is not None and urn != expected:
+                errors.append(f"urn '{urn}' should be '{expected}' (it is derived: the line can go)")
         cls = classification.of_table(c)
         shaped = shaped and not list(_validator("classification-asset").iter_errors(cls))
         if shaped and not errors:
@@ -328,13 +335,12 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
             Finding("references", False, f"repeated unit names (they collide in the namespace): {duplicates}")
         )
     for u in project.products():
-        approval = u.read("classification.yaml") or {}
-        approved_assets = {a["contract"]: a for a in approval.get("assets", [])}
-        for path in u.contracts():
-            c = read_yaml(path)
+        approved_assets = classification.approvals(u)
+        own = [c for _, c in contracts.of_unit(u)]
+        for c in own:
             errors = classification.approval_matches(c, approved_assets.get(c["id"]))
             findings += [Finding("references", False, f"{c['id']}: {e}") for e in errors]
-        for cid in sorted(set(approved_assets) - {read_yaml(c)["id"] for c in u.contracts()}):
+        for cid in sorted(set(approved_assets) - {c["id"] for c in own}):
             findings.append(
                 Finding(
                     "references",
@@ -394,11 +400,11 @@ def _ref_units(project: Project, all_: dict) -> list[Finding]:
                             f"aggregate product (09)",
                         )
                     )
-        if urn != u.urn:
+        if urn is not None and urn != u.urn:  # derived from the namespace and the folder; optional in the file
             findings.append(Finding("references", False, f"{u.relative}: urn '{urn}' should be '{u.urn}'"))
     for u in project.units:  # the optional `team` of a descriptor or of a contract names roles that exist
         described = [(u.folder / "product.odps.yaml", u.odps)] if u.kind == "product" else []
-        for path, document in [*described, *((c, read_yaml(c)) for c in u.contracts())]:
+        for path, document in [*described, *contracts.of_unit(u)]:
             findings += [
                 Finding("references", False, f"{project.rel(path)}: {problem}")
                 for problem in governance.team_problems(project, document or {})
@@ -957,23 +963,26 @@ def _generated(ok: bool, good: str, bad: str, level: int) -> Finding:
 
 
 def _presentation_tables(project: Project) -> list[Finding]:
-    """The contracts, ports and approvals `statera sync` writes from `tables.yaml` (04). No
+    """The tables of a presentation spreadsheet (04): each `tables.yaml` can be read, and nothing is left of
+    the contracts, ports and approvals that 0.16 and earlier generated from it (they are derived now). No
     finding in a repository that describes no presentation spreadsheet."""
-    from statera import presentation
-
-    if not presentation.units(project):
+    units = presentation.units(project)
+    if not units:
         return []
-    try:
-        pending = [project.rel(p) for p in presentation.outdated(project)]
-    except presentation.PresentationError as error:
-        return [_generated(False, "", str(error), 1)]
-    except (KeyError, TypeError, AttributeError) as error:  # not in the schema: reported in the "schemas" group
-        return [_generated(False, "", f"{presentation.RELATIVE_PATH} cannot be read ({error!r}): see the schemas", 1)]
+    for unit in units:
+        try:
+            presentation.load(unit)
+        except presentation.PresentationError as error:
+            return [_generated(False, "", str(error), 1)]
+        except (KeyError, TypeError, AttributeError) as error:  # not in the schema: see the "schemas" group
+            where = f"{unit.relative}/{presentation.RELATIVE_PATH}"
+            return [_generated(False, "", f"{where} cannot be read ({error!r}): see the schemas", 1)]
+    pending = [project.rel(p) for p in presentation.leftovers(project)]
     return [
         _generated(
             not pending,
-            "contracts, ports and approvals of the presentation tables up to date with tables.yaml",
-            f"out of date with tables.yaml: {', '.join(pending)}: run `statera sync`",
+            "presentation tables: contracts, ports and approvals derived from tables.yaml",
+            f"generated before 0.17 and derived now: {', '.join(pending)}: run `statera sync` to remove them",
             1,
         )
     ]

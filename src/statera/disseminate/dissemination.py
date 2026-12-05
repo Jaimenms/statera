@@ -305,6 +305,7 @@ def generate_datapackage(
     (`extras`) and per file the product's own tasks produced (`documents`, Edition.files), the last with the
     task and the tables it read (lineage)."""
     product, ed = context["product"], context["edition"]
+    unit = context.get("unit")  # the identifiers are derived from where the product and its tables are
     resources = []
     for t in tables:
         file = folder / series_config["files_per_edition"]["tables"].format(port=t.port)
@@ -322,7 +323,7 @@ def generate_datapackage(
                 "schema": _schema_frictionless(t),
                 "x-statera": {
                     "contract": t.contract_id,
-                    "urn": contracts.custom_property_of(t.contract, "urn"),
+                    "urn": contracts.urn(unit, t.contract) if unit else None,
                     "contractVersion": t.contract["version"],
                     "classification": classification.summary(classification.of_table(t.contract)),
                     "suppressedCells": t.suppressed_cells,
@@ -374,7 +375,7 @@ def generate_datapackage(
         "resources": resources,
         "x-statera": {
             "product": product["id"],
-            "urn": contracts.custom_property_of(product, "urn"),
+            "urn": unit.urn if unit else None,
             "period": ed["period"],
             "cutDate": ed["cut_date"],
             "codeVersion": ed["code_version"],

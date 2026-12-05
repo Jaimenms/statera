@@ -19,7 +19,6 @@ customProperties:
   - {property: frequency, value: monthly}
   - {property: purpose, value: official-release}
   - {property: bases, value: [foo-system]}
-  - {property: urn, value: org.example.foo-bar.bar}
   - {property: process, value: process/process.yaml}
   - {property: conformanceLevel, value: 3}
   - {property: legacyParity, value: not-applicable}

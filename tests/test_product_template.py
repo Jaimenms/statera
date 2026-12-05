@@ -12,16 +12,13 @@ def test_new_product_only_asks_where_it_is_accessed(minimal_project):
         "product": "monthly-rais",
         "title": "Monthly RAIS",
         "namespace": "org.example",
-        "curator": "team-x",
-        "technical_owner": "team-x",
-        "data_protection_officer": "team-x",
     }
     run_copy(str(PACKAGE / "templates" / "product"), str(destination), data=data, defaults=True, quiet=True)
     assert (destination / ".copier-answers.yml").exists()  # allows `copier update` when the template evolves
     odps = read_yaml(destination / "product.odps.yaml")
     assert list(validation._validator("odps").iter_errors(odps)) == []
-    for file, schema in (("classification.yaml", "classification"), ("owners.yaml", "owners")):
-        assert list(validation._validator(schema).iter_errors(read_yaml(destination / file))) == []
+    # the descriptor and its README: the shared owners answer for it, and nothing here needs an approval yet
+    assert sorted(p.name for p in destination.iterdir()) == [".copier-answers.yml", "README.md", "product.odps.yaml"]
     unit = current().product("monthly-rais")
     outstanding = conformance.REQUIREMENTS[1](unit, {"contracts": {}})
     assert len(outstanding) == 1 and "distributions" in outstanding[0]  # level 1 requires where the public accesses it
@@ -34,8 +31,7 @@ def test_new_product_only_asks_where_it_is_accessed(minimal_project):
 def test_internal_product_asks_for_authorized_consumers(minimal_project):
     destination = minimal_project.root / "products" / "employment-links"
     data = {"product": "employment-links", "title": "Employment links", "namespace": "org.example",
-            "alignment": "aggregate", "curator": "team-x", "technical_owner": "team-x",
-            "data_protection_officer": "team-x"}  # fmt: skip
+            "alignment": "aggregate"}  # fmt: skip
     run_copy(str(PACKAGE / "templates" / "product"), str(destination), data=data, defaults=True, quiet=True)
     odps = read_yaml(destination / "product.odps.yaml")
     assert list(validation._validator("odps").iter_errors(odps)) == []

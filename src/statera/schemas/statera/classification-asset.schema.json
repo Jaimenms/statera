@@ -36,6 +36,11 @@
       ],
       "description": "Confidentiality under specific legislation (e.g. statistical or tax secrecy; LAI in Brazil)."
     },
+    "legalBasis": {
+      "type": "string",
+      "minLength": 3,
+      "description": "What the classification rests on. For a table that needs no approval (externalProduction); the approved ones have it in classification.yaml."
+    },
     "disclosureControl": {
       "oneOf": [
         {

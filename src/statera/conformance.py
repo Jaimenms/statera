@@ -55,17 +55,14 @@ def _outputs(u: Unit, ctx: dict) -> list[tuple[dict, dict]]:
 
 
 def _level1(u: Unit, ctx: dict) -> list[str]:
-    files = ("product.odps.yaml", "classification.yaml", "owners.yaml")
-    pend = [f"missing {a}" for a in files if not (u.folder / a).exists()]
-    if pend:
-        return pend
-    approved_assets = {a["contract"]: a for a in (u.read("classification.yaml") or {}).get("assets", [])}
+    if not (u.folder / "product.odps.yaml").exists():
+        return ["missing product.odps.yaml"]
+    pend = []
+    approved_assets = classification.approvals(u)
     for p in ports.output_ports(u):
         if p["contractId"] not in ctx["contracts"]:
             pend.append(f"output {p['name']}: contract {p['contractId']} does not exist")
     for _, c in _outputs(u, ctx):
-        if not contracts.custom_property_of(c, "urn"):
-            pend.append(f"{c['id']}: no urn (namespace)")
         pend += [f"{c['id']}: {e}" for e in classification.consistency(c)]
         pend += [f"{c['id']}: {e}" for e in classification.approval_matches(c, approved_assets.get(c["id"]))]
     if u.internal and not ports.authorized_consumers(u):

@@ -34,7 +34,6 @@ slaProperties:
   - {property: retention, value: 10, unit: y, description: Batches and cuts are retained.}
 customProperties:
   - {property: layer, value: bronze}
-  - {property: urn, value: org.example.foo-bar.foo.bronze.foo-records}
   - {property: dbtSource, value: foo.foo_records}
   - {property: extraction, value: {source: foo_records.parquet, receivedAtColumn: received_at, sourceSystem: Foo System}}
   - property: classification

@@ -987,3 +987,77 @@ def test_rule_deliveries_are_declared_where_they_go(minimal_project):
         "sample: delivery team: unknown token(s) in path: dd",
     ]
     assert any(f.group == "delivery" and not f.ok for f in validation.check_delivery(project))
+
+
+# --- less to write (0.17.0) -----------------------------------------------------------------------------------
+
+
+def test_a_cataloged_product_needs_only_its_descriptor(minimal_project):
+    """No owners.yaml (the shared owners answer), no classification.yaml (nothing here to approve), no urn."""
+    from statera import conformance, contracts, governance
+
+    write(
+        minimal_project,
+        {
+            "governance/shared-owners.yaml": """
+                scope: shared
+                curator: team-x
+                technical_owner: team-x
+                required_reviewers: [team-x]
+                data_protection_officer: team-x
+                paths:
+                  - {pattern: "*", roles: [team-x]}
+            """,
+            "products/observed/product.odps.yaml": """
+                apiVersion: v1.0.0
+                kind: DataProduct
+                id: observed
+                name: Observed product
+                status: active
+                customProperties:
+                  - property: distributions
+                    value:
+                      - {id: flows, title: Flows, format: csv, url: "https://example.org/flows", updated: monthly,
+                         ports: [flows]}
+                outputPorts:
+                  - {name: flows, contractId: observed-flows}
+            """,
+            "products/observed/contracts/files/observed__flows.odcs.yaml": """
+                apiVersion: v3.1.0
+                kind: DataContract
+                id: observed-flows
+                name: Flows
+                version: 1.0.0
+                status: active
+                servers:
+                  - {server: portal, type: custom, location: "https://example.org/flows"}
+                schema:
+                  - name: observed__flows
+                    physicalName: files.observed__flows
+                    properties:
+                      - {name: id, logicalType: integer, classification: broad}
+                customProperties:
+                  - {property: layer, value: gold}
+                  - {property: externalProduction, value: Made by another organization.}
+                  - property: classification
+                    value: {sharing: broad, nature: aggregated, secrecy: none, legalBasis: Published by its producer.}
+            """,
+        },
+    )
+    from statera import project as statera_project
+
+    statera_project._load.cache_clear()
+    project = statera_project.current()
+    unit = project.product("observed")
+    context = {"contracts": contracts.all_(project)}
+    assert conformance.REQUIREMENTS[1](unit, context) == []
+    assert governance.unit_owner(unit)["id"] == "team-x"
+    _, contract = context["contracts"]["observed-flows"]
+    assert contracts.urn(unit, contract) == "org.example.observed.gold.flows"  # `observed__` is not repeated
+    assert not list(validation._validator("odcs").iter_errors(contract))
+    wrong = [f.message for f in validation.check_profile(project) if not f.ok and "observed" in f.message]
+    assert wrong == []
+    edit(project, "products/observed/contracts/files/observed__flows.odcs.yaml",
+         "  - {property: layer, value: gold}\n", "  - {property: layer, value: gold}\n  - {property: urn, value: x.y}\n")  # fmt: skip
+    wrong = [f.message for f in validation.check_profile(project) if not f.ok and "observed" in f.message]
+    assert len(wrong) == 1 and "urn 'x.y' should be 'org.example.observed.gold.flows'" in wrong[0]

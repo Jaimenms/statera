@@ -56,7 +56,7 @@
                     "value": {
                       "type": "string",
                       "minLength": 1,
-                      "description": "<namespace>.<unit>.<layer>.<table with hyphens> (specification 02)."
+                      "description": "Optional: derived as <namespace>.<unit>.<layer>.<table with hyphens> (specification 02); when written, it must be that."
                     }
                   }
                 }
@@ -464,18 +464,6 @@
                 "properties": {
                   "property": {
                     "const": "layer"
-                  }
-                },
-                "required": [
-                  "property"
-                ]
-              }
-            },
-            {
-              "contains": {
-                "properties": {
-                  "property": {
-                    "const": "urn"
                   }
                 },
                 "required": [

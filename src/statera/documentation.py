@@ -411,7 +411,7 @@ def _section_contract(project: Project, cid: str, path: Path, c: dict) -> list[s
     parts = [
         f"### {c['name']}",
         "",
-        f"`{contracts.custom_property_of(c, 'urn')}` · `{cid}` · version {c['version']} · "
+        f"`{contracts.urn(project.unit_of(path), c)}` · `{cid}` · version {c['version']} · "
         f"{_link(project, path, 'contract file')}",
         "",
         f"- **Classification:** {classification.summary(classification.of_table(c))}",

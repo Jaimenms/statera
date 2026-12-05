@@ -62,12 +62,12 @@ PHASES = {
 # after what it holds. The phase is documentation: it names no folder.
 LAYOUT = (
     ("product.odps.yaml", 1, "the descriptor: what the product is, its ports, distributions and consumers"),
-    ("owners.yaml", 1, "who answers for the product"),
-    ("classification.yaml", 1, "the approved classification of each table"),
+    ("owners.yaml", 1, "who answers for the product, when it is not the shared owners"),
+    ("classification.yaml", 1, "the approved classification of each table the repository produces"),
     ("calendar.yaml", 1, "cut-off and release dates of each edition"),
     ("process/", 2, "process.yaml, the product's single process, and what is generated from it (.bpmn, .svg, .html)"),
     ("synthetic.py", 3, "SyntheticSource classes that stand in for the source systems"),
-    ("tables.yaml", 3, "the tables of a presentation spreadsheet, from which their contracts are generated"),
+    ("tables.yaml", 3, "the tables of a presentation spreadsheet: their contracts, ports and approvals"),
     ("headers/", 3, "evidence of what the published files of a table really have, period by period"),
     ("tasks.py", 3, "the product's own Task and Await classes, the steps its process names"),
     ("tests/", 3, "the product's own tests"),
@@ -208,9 +208,15 @@ class Unit:
 
     def read(self, relative: str):
         """Reads a YAML file of the unit (e.g. 'calendar.yaml'); None if it does not exist or
-        declares `not_applicable` or `not_accessible`."""
+        declares `not_applicable` or `not_accessible`. The descriptor comes with the output ports of the
+        product's presentation tables, which are derived from `tables.yaml` and not written in it (04)."""
         path = self.folder / relative
-        return read_yaml(path) if self.has(relative) else None
+        data = read_yaml(path) if self.has(relative) else None
+        if isinstance(data, dict) and relative == DESCRIPTORS.get(self.kind):
+            from statera import presentation
+
+            data = presentation.with_ports(self, data)
+        return data
 
     def has(self, relative: str) -> bool:
         """The file exists and has content (declares neither `not_applicable` nor `not_accessible`)."""

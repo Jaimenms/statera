@@ -29,7 +29,6 @@ schema:
       - {id: rows_present, type: library, metric: rowCount, mustBe: 27}
 customProperties:
   - {property: layer, value: ref}
-  - {property: urn, value: org.example.foo-bar.uf.ref.ref-uf}
   - {property: dbtSeed, value: ref_uf}
   - {property: authority, value: "IBGE"}
   - {property: temporality, value: stable}

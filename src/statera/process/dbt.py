@@ -109,11 +109,11 @@ def _access(unit, parts: list[str], model: str, public_products: set[str]) -> st
     return "private"
 
 
-def _contract_meta(contract: dict) -> dict:
+def _contract_meta(unit, contract: dict) -> dict:
     """What the catalog knows about the table, in the model's `meta`: it shows up (and is searchable) in dbt docs."""
     return {
         "contract": contract["id"],
-        "urn": contracts.custom_property_of(contract, "urn"),
+        "urn": contracts.urn(unit, contract),
         "classification": classification.summary(classification.of_table(contract)),
     }
 
@@ -188,7 +188,7 @@ def _model_configs(project: Project) -> dict:
             if access := _access(unit, parts, model, set(by_model)):
                 config["+access"] = access
             if model in by_model:
-                config["+meta"] = {"product": unit.name, **_contract_meta(by_model[model])}
+                config["+meta"] = {"product": unit.name, **_contract_meta(unit, by_model[model])}
             if grants := _grants(project, unit, model, set(by_model)):
                 config["+grants"] = grants
             node[model] = config
@@ -241,7 +241,7 @@ def generate_groups(project: Project | None = None) -> str:
     return generated.header("statera dbt generate", "products/*/product.odps.yaml") + body
 
 
-def _seed(contract: dict) -> dict:
+def _seed(unit, contract: dict) -> dict:
     obj = contract["schema"][0]
     columns, kinds = [], {}
     for prop in obj["properties"]:
@@ -262,7 +262,7 @@ def _seed(contract: dict) -> dict:
         "meta": {
             "layer": "ref",
             "contract": contract["id"],
-            "urn": contracts.custom_property_of(contract, "urn"),
+            "urn": contracts.urn(unit, contract),
             "authority": contracts.custom_property_of(contract, "authority"),
         },
     }
@@ -285,7 +285,7 @@ def _simple_key(obj: dict) -> bool:
 
 def generate_references(project: Project | None = None) -> str:
     project = project or current()
-    seeds = [_seed(read_yaml(c)) for r in project.references() for c in r.contracts()]
+    seeds = [_seed(r, read_yaml(c)) for r in project.references() for c in r.contracts()]
     body = yaml.safe_dump({"version": 2, "seeds": seeds}, allow_unicode=True, sort_keys=False, width=110)
     return generated.header("statera dbt generate", "references/*/*.odcs.yaml (reference table contracts)") + body
 

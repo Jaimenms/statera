@@ -15,7 +15,6 @@ tags: [internal, source]
 customProperties:
   - {property: alignment, value: source}
   - {property: visibility, value: internal}
-  - {property: urn, value: org.example.foo-bar.foo}
   - {property: process, value: process/process.yaml}
   - {property: conformanceLevel, value: 3}
   - {property: sourceSystems, value: [Foo System]}

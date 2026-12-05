@@ -193,14 +193,14 @@ product reads what it has from the names, without knowing in which phase of the 
 ```
 products/<name>/
 ├── product.odps.yaml     the descriptor: what the product is, its ports, distributions and consumers
-├── owners.yaml           who answers for it
-├── classification.yaml   the approved classification of each table
+├── owners.yaml           who answers for it, when it is not the shared owners
+├── classification.yaml   the approved classification of each table the repository produces
 ├── calendar.yaml         cut-off and release dates of each edition
 ├── controls.yaml         controls across editions
 ├── series.yaml           the publication series
 ├── indicators.yaml       quality indicators and action plan
 ├── metrics.yaml          metrics over the product's tables
-├── tables.yaml           the tables of a presentation spreadsheet
+├── tables.yaml           the tables of a presentation spreadsheet: their contracts, ports and approvals
 ├── summary.md.j2         template of the edition's summary
 ├── synthetic.py          SyntheticSource classes
 ├── tasks.py              the product's own Task and Await classes
@@ -220,7 +220,7 @@ A product only has what applies to it and what it already has content for (see "
 
 | Here | What | Schema |
 |---|---|---|
-| `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | descriptor, approved classification, owners; the calendar of a dissemination product is written by hand, that of an internal product is generated | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
+| `product.odps.yaml`, `classification.yaml`, `owners.yaml`, `calendar.yaml` | descriptor; the approved classification of the tables the repository produces (03); the owners, when they are not the shared ones (`governance/shared-owners.yaml` answers for a product without the file); the calendar of a dissemination product is written by hand, that of an internal product is generated | ODPS 1.0 (profile 04); `classification`, `owners`, `calendar` |
 | `process/` | `process.yaml`, the product's single process, and next to it what is generated from it: `process.bpmn`, the diagram `process.svg` and the viewer `process.html` | `process` (05) |
 | `contracts/` | `*.odcs.yaml`, one per table, in a subfolder that says where the table is: `contracts/<layer>/` (`bronze`, `silver`, `gold`) for a table in the engine, built by a dbt node; `contracts/files/` for a table published in files, produced by someone else or by hand (`externalProduction`, `manualProduction`), such as the tables of a presentation spreadsheet. The layer is declared in the contract (`layer`, 04), and the folder agrees with it: bronze in a source-aligned product, silver in an aggregate one, gold in a dissemination one, which may also contract the silver tables it builds for its own gold (09). A document (a PDF, a slide deck, a workbook as a whole) is not a table and has no contract: it is a distribution of the product (04) | ODCS 3.1 (profile 04) |
 | `models/`, `macros/` | dbt: `.sql`, or `.py` with pandas; legacy `.sps` or `.R` called by a `.py` | — |
@@ -318,11 +318,11 @@ other than the ones read (04). A repository may keep a hand-written companion ne
 (`<table>.map.yaml`), which is not evidence and is not read by the framework.
 
 `tables.yaml` describes, once, the tables of a presentation spreadsheet (the dimensions and
-measures they share, and each table's tab and shape). The contracts of those tables, their output ports
-and their approvals are generated from it (04), so they are not written by hand.
+measures they share, and each table's tab and shape). It is their contract: the framework derives from it
+the ODCS contract of each table, its output port and its approval (04), and writes none of them.
 
 The product template (`statera new-product <name> --alignment consumer|aggregate|source`) creates only
-what level 1 asks for (descriptor, classification and owners), and the product starts with
+the descriptor and a README, and the product starts with
 `conformanceLevel: 0` (draft, 08): `statera conformance` shows what is missing. Validation (group
 `skeleton`) fails when a `not_applicable` or `not_accessible` has no reason, when an internal product has
 a series, when the calendar of an internal product is not the generated one and when a product still has
@@ -354,9 +354,7 @@ With the `STATERA_DATA` variable, every `data/` folder moves to
 They are not edited by hand; CI **must** fail if they are out of date:
 `dbt_project.yml`, `dbt/generated/*.yml`, the `calendar.yaml` of internal products,
 `**/process/*.bpmn`, `.github/CODEOWNERS` (at the repository root,
-`[project] repository_root`) and, in a product with `tables.yaml`, the contracts of its
-presentation tables and the entries between the marker lines of its descriptor and of its
-`classification.yaml` (04). The diagram and viewer next to each process (`process/process.svg` and
+`[project] repository_root`). The diagram and viewer next to each process (`process/process.svg` and
 `.html`) and the documentation in `content/docs/` (the Markdown pages and the catalog in DCAT,
 `catalog.jsonld`, 04) are also generated, but not checked by CI;
 `statera sync` regenerates them all except the documentation (`statera docs`).

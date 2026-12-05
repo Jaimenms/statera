@@ -2,10 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:statera:schema:tables:0.1",
   "title": "Tables of a presentation spreadsheet (tables.yaml)",
-  "description": "Written by hand after opening the published spreadsheet. `statera sync` generates from it one ODCS contract per table, the output ports in the descriptor and the approvals in classification.yaml. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
+  "description": "Written by hand after opening the published spreadsheet. It is the contract of those tables: the framework derives from it one ODCS contract per table, its output port and its approved classification, and writes none of them. Each contract describes the logical table (one row per combination of the dimensions, with the measures as columns), not the columns of the tab.",
   "type": "object",
   "required": [
-    "prefix",
     "spreadsheet",
     "classification",
     "legal_basis",
@@ -29,8 +28,8 @@
   "properties": {
     "prefix": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9]*$",
-      "description": "Short prefix of the identifiers: contract `gold-<prefix>-<id>`, table `<physical_schema>.<prefix>_<id>`."
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Optional. Names the tables `<prefix>_<id>` and their contracts `<prefix>-<id>`. Without it they are named after the product: `<product>__<id>` and `<product>-<id>`."
     },
     "name": {
       "type": "string",

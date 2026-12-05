@@ -31,7 +31,7 @@ it borrows.
 | `metrics.yaml` (07) | The dbt semantic layer needs semantic models and MetricFlow to run; a metric here is computed by the library, with no dbt | Its words (`simple`, `ratio`, `dimensions`), not its format: a `metrics.yaml` is **not** a MetricFlow file |
 | `query.yaml`, `test.yaml` (07) | dbt has no metadata for an analysis (parameters, classification, owner) | The SQL is a dbt analysis |
 | `rules/<id>/cases.yaml` | dbt unit tests cover SQL models only | Generates dbt unit tests for SQL models |
-| `tables.yaml` (below) | No standard for the layout of a spreadsheet tab | `dimensions` and `measures`, as in SDMX and the RDF Data Cube; generates ODCS contracts |
+| `tables.yaml` (below) | No standard for the layout of a spreadsheet tab | `dimensions` and `measures`, as in SDMX and the RDF Data Cube; ODCS contracts derived from it |
 | `headers/*.yaml` (below) | It is evidence written by a command, not a declaration | — |
 | `distributions`, `layouts`, `categories` in `customProperties` (below) | ODPS and ODCS describe a table in an engine, not files in a channel over decades | DCAT (distribution), Data Package (table dialect; `categories` and `missingValues` of the Table Schema) |
 | `statera.toml`, `theme.toml` | Configuration of the framework | — |
@@ -49,7 +49,7 @@ property the profile does not know is allowed: an organization may add its own. 
 (the layer against the product's alignment, a URN equal to the computed one, spans in order, a column that
 exists) is not in a schema: `statera validate` checks it.
 
-`team` is optional. Who answers for a table is declared once, in the `owners.yaml` of its unit; use `team`
+`team` is optional. Who answers for a table is declared once, in the `owners.yaml` of its unit (or, without one, in the shared owners); use `team`
 to name who **produces** the table when that is someone else (a producer the repository only observes). A
 member written as `role:<id>` must be a role of `governance/roles.yaml`.
 
@@ -58,7 +58,7 @@ Beyond the official schema, every contract **must** have in `customProperties`:
 | Property | Value |
 |---|---|
 | `layer` | `bronze` (source-aligned product) · `silver` (aggregate product, or a table a consumer-aligned product builds for its own gold) · `gold` (consumer-aligned product) · `ref` (reference table). CI checks it against the product's alignment and against the layer of the dbt model it describes (09) |
-| `urn` | Identifier in the namespace (02), equal to the computed one |
+| `urn` | Optional: the identifier in the namespace is derived (02); when written, it must be the derived one |
 | `classification` | Four-dimension object (03); schema `classification-asset` |
 | `dbtSource` / `dbtModel` / `dbtSeed` | dbt node that materializes the table |
 | `manualProduction` (instead of the dbt node) | How the table is produced today, outside the process (e.g. a tab of a hand-built spreadsheet). Accepted only up to level 1 (08). Where the table is published is declared once, in the product's distributions (below); the contract's `servers` **may** point to it (`type: custom`, `location`, `format`), and its `location` **must** then be the address of a declared distribution |
@@ -166,7 +166,7 @@ A product **may** describe the tables of such a spreadsheet once, in `tables.yam
 
 | Field | Value |
 |---|---|
-| `prefix` | Short prefix of the identifiers: contract `<prefix>-<id>`, table `<physical_schema>.<prefix>_<id>` |
+| `prefix` | Optional. Without it a table is named after the product, `<physical_schema>.<product>__<id>` (snake case, two underscores between the product and the table), and its contract `<product>-<id>`. With it, `<prefix>_<id>` and `<prefix>-<id>` |
 | `spreadsheet` | `url` and `file` (what the file is called, in the repository's words); optionally `format` (default `xlsx`) and `channel` (one of the channels of a distribution, default `portal`) |
 | `external_production` or `manual_production` | Exactly one: how the spreadsheet is made, as in the contract property of the same name |
 | `classification`, `legal_basis` | The three dimensions (03) of every table of the spreadsheet, and the basis repeated in each approval. Each column takes the sharing level |
@@ -180,26 +180,17 @@ description. What it knows about the table in the spreadsheet goes in the contra
 `customProperties.presentation` (`{tab, shape, checked}`), which the catalog shows next to the table.
 The tables are `gold`: the file is for dissemination products.
 
-`statera sync` generates from the description:
+`tables.yaml` **is** the contract of those tables. Each time the framework reads the product it derives
+from the description, and writes **nowhere**:
 
-- one contract per table, `contracts/files/<prefix>_<id>.odcs.yaml`, a generated file (01); the
-  contract of a table that left the description is removed;
-- the output ports, in `product.odps.yaml`, and the approvals, in
-  `classification.yaml`. Those two files are written by hand, so the generated entries go
-  **between two marker lines** that the repository puts once where the entries belong (inside
-  `outputPorts` and inside `assets`). What is outside the marks is never touched:
+- one ODCS contract per table (`contracts.all_` lists it with the others; its file is the `tables.yaml`);
+- the output port that carries it, after the ports written in `product.odps.yaml`;
+- its approved classification (03): the `classification` and the `legal_basis` of the description.
 
-```yaml
-outputPorts:
-  - name: microdata        # by hand
-    ...
-  # >>> generated by `statera sync` from tables.yaml: edit that file, not the lines down to the mark below
-  # <<< generated from tables.yaml
-```
-
-Validation (group `generated`) fails when a contract, the ports or the approvals are out of date with
-the description, when a marker line is missing, and when a table names a dimension or a measure the
-file does not declare.
+A tool that wants the ODCS files gets them with `statera contracts --export <folder>`. Before 0.17 the
+contracts were generated files and the ports and approvals lines between two marks; `statera sync`
+removes what is left of them, and validation (group `generated`) fails while something is. It also fails
+when a table names a dimension or a measure the file does not declare.
 
 ## ODPS v1.0 (products)
 
@@ -216,7 +207,7 @@ Beyond the official schema, a product declares in `customProperties`:
 | Property | Value |
 |---|---|
 | `alignment`, `visibility` | `source` · `aggregate` · `consumer`; `internal` · `public` (09) |
-| `urn` | Identifier in the namespace (02) |
+| `urn` | Optional: derived from the namespace and the folder (02); when written, it must be the derived one |
 | `conformanceLevel` | The target level, 0 to 4 (08) |
 | `theme`, `frequency`, `purpose`, `bases` | The catalog axes a query shares (07). `frequency`: `monthly` · `quarterly` · `semiannual` · `annual` · `biweekly` · `on-demand`. `purpose`: `official-release` · `on-request` · `study` · `thematic-analysis` (a recurring publication on one subject) · `dashboard` · `internal-control`. `bases`: the datasets the product is built on (consumer-aligned product) |
 | `process` | Path to the product's process, `process/process.yaml` (05) |

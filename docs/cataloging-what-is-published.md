@@ -5,6 +5,25 @@ what is published and reads the files; it is for those who describe what is publ
 
 Back to the [README](../README.md).
 
+## What a catalog entry needs
+
+One file, the descriptor. Everything else exists only when there is something to say:
+
+| File | When |
+|---|---|
+| `product.odps.yaml` | always: what the product is, where the public finds it (`distributions`, `visualizations`) and what the repository cannot see (`notAccessible`) |
+| `tables.yaml` | the product publishes a presentation spreadsheet: one description gives the contract, the output port and the classification of every table of it |
+| `contracts/files/<table>.odcs.yaml`, `headers/` | the product publishes a table in files (microdata): its columns over the years, and the evidence read from the files |
+| `owners.yaml` | someone other than the shared owners (`governance/shared-owners.yaml`) answers for the product |
+| `classification.yaml` | the repository itself produces a table of the product: its classification needs an approval |
+
+What can be worked out is not written: the `urn` of the product and of each table (from the namespace and
+the names), `alignment: consumer`, `visibility: public` and `conformanceLevel: 1` (the defaults), and the
+approval of a table the producer already publishes (its contract says `externalProduction`, and may say
+what the classification rests on in `classification.legalBasis`).
+
+## Where it is published
+
 ```yaml
 - property: distributions
   value:
@@ -36,8 +55,9 @@ drive.
 
 The tables of a dissemination spreadsheet (a header in two levels, one column per month) are described
 once in `tables.yaml`: the dimensions and measures they share, and each table's tab and shape.
-`statera sync` writes the contract of each logical table, its output port and its approval, and
-`statera check` fails when they fall behind the description.
+That file is their contract: the framework derives from it the contract of each logical table, its output
+port and its approval, and writes none of them (`statera contracts --export <folder>` gives the ODCS files
+to a tool that wants them).
 
 ```console
 $ statera observe

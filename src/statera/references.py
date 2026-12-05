@@ -73,7 +73,8 @@ def used(unit: Unit, manifest: dict, cuts: dict | None = None) -> list[dict]:
         if _from_other_product(project, unit, nodes[uid]):
             continue  # read from the cut partition: its reference tables are in the cut manifest
         stack += nodes[uid]["depends_on"]["nodes"]
-    by_seed = {contracts.custom_property_of(c, "dbtSeed"): c for _, c in contracts.all_(project).values()}
+    found = contracts.all_(project)
+    by_seed = {contracts.custom_property_of(c, "dbtSeed"): c for _, c in found.values()}
     output = []
     for uid in sorted(seeds):
         node = nodes[uid]
@@ -82,7 +83,7 @@ def used(unit: Unit, manifest: dict, cuts: dict | None = None) -> list[dict]:
         output.append({
             "reference": node["name"],
             "contract": contract.get("id"),
-            "urn": contracts.custom_property_of(contract, "urn") if contract else None,
+            "urn": contracts.urn(project.unit_of(found[contract["id"]][0]), contract) if contract else None,
             "version": contract.get("version"),
             "temporality": contracts.custom_property_of(contract, "temporality", "stable") if contract else None,
             "authority": contracts.custom_property_of(contract, "authority") if contract else None,

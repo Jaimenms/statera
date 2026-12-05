@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from statera import contracts, openlineage, ports, references
+from statera import classification, contracts, openlineage, ports, references
 from statera.analyse.disclosure_control import (
     ClassificationError,
     apply_disclosure_control,
@@ -33,6 +33,7 @@ def _context(ed: Edition, version: str, corrects: dict | None) -> dict:
     revisions = (ed.revisions or {}).get(control, []) if control else []
     return {
         "product": ports.odps(ed.unit),
+        "unit": ed.unit,
         "edition": {
             "period": ed.period,
             "period_long": dissemination.period_long(ed.period),
@@ -77,7 +78,7 @@ def step(ed: Edition) -> str:
     try:
         for t in tables:
             apply_disclosure_control(t)
-        check_publication(tables, unit.read("classification.yaml") or {})
+        check_publication(tables, classification.approvals(unit))
     except ClassificationError as error:
         raise EditionFailure(str(error)) from error
 

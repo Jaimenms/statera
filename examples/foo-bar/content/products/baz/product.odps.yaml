@@ -24,7 +24,6 @@ customProperties:
   - {property: frequency, value: monthly}
   - {property: purpose, value: official-release}
   - {property: bases, value: [foo-system]}
-  - {property: urn, value: org.example.foo-bar.baz}
   - {property: conformanceLevel, value: 2}
   - {property: legacyParity, value: in-progress}
 inputPorts:

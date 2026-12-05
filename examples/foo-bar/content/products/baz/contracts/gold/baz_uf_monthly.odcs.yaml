@@ -30,7 +30,6 @@ schema:
       - {id: rows_present, type: library, metric: rowCount, mustBeGreaterThan: 0}
 customProperties:
   - {property: layer, value: gold}
-  - {property: urn, value: org.example.foo-bar.baz.gold.baz-uf-monthly}
   - {property: dbtModel, value: baz_uf_monthly}
   - property: classification
     value: {sharing: broad, nature: aggregated, secrecy: none}

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from statera import contracts, ports
-from statera.project import Project, Unit, read_yaml
+from statera.project import Project, Unit
 
 READS = ("published-edition", "cut-date", "current")
 UNDECLARED = "undeclared"  # a declared visualization (level 1) whose producer does not say what it reads
@@ -147,8 +147,7 @@ def server_problems(unit: Unit) -> list[str]:
     declared = declared_distributions(unit)
     port_of = {p.get("contractId"): p["name"] for p in ports.output_ports(unit)}
     problems = []
-    for path in unit.contracts():
-        contract = read_yaml(path)
+    for path, contract in contracts.of_unit(unit):
         if not contracts.outside_production(contract):
             continue
         port = port_of.get(contract.get("id"))
@@ -156,7 +155,8 @@ def server_problems(unit: Unit) -> list[str]:
             location = str(server.get("location") or "").rstrip("/")
             if not location:
                 continue
-            where = f"{path.name}: server '{server.get('server')}' is at {location}"
+            name = path.name if path.name.endswith(".odcs.yaml") else f"{path.name} ({contract.get('id')})"
+            where = f"{name}: server '{server.get('server')}' is at {location}"
             at = [d for d in declared if location in _addresses(d)]
             if not at:
                 known = sorted({a for d in declared for a in _addresses(d)})

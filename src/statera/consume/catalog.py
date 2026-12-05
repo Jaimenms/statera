@@ -226,6 +226,12 @@ class Catalog:
             raise KeyError(f"'{table}' has no contract in the catalog; tables: {sorted(self._contracts)}")
         return self._contracts[table][1]
 
+    def _urn(self, table: str) -> str | None:
+        """The table's identifier in the namespace, derived from the unit that holds its contract."""
+        path, contract = self._contracts[table]
+        unit = self.project.unit_of(path)
+        return contracts.urn(unit, contract) if unit else None
+
     def describe(self, name: str) -> Description:
         table = name
         c = self._contract(table)
@@ -244,7 +250,7 @@ class Catalog:
         ]
         return Description(
             table=table,
-            urn=contracts.custom_property_of(c, "urn") or "",
+            urn=contracts.urn(unit, c) if unit else "",
             unit=unit.name if unit else "",
             layer=contracts.layer(c) or "",
             purpose=" ".join(c["description"]["purpose"].split()),
@@ -439,7 +445,7 @@ class Catalog:
         cuts = self.cuts(table) or (_cut_dates(t, col) if col in t.columns else [])
         return {
             "table": table,
-            "urn": contracts.custom_property_of(c, "urn"),
+            "urn": self._urn(table),
             "contract": c["id"],
             "contract_version": c["version"],
             "cut_dates": cuts,

@@ -308,7 +308,7 @@ something to put in it. This is `bar`, the dissemination product of the example:
 ```
 products/bar/
 ├── product.odps.yaml     what the product is, its ports and consumers
-├── owners.yaml           who answers for it
+├── owners.yaml           who answers for it, when it is not the shared owners
 ├── classification.yaml   the approved classification of each table
 ├── calendar.yaml         cut-off and release dates
 ├── controls.yaml         controls across editions
@@ -351,7 +351,7 @@ Commands work from any folder of a data repository; `statera <command> --help` d
 | **change** the repository | `sync` (regenerates the generated files) · `check` (what CI runs: validation, lint, tests) · `lineage --impact` · `docs` |
 | **start**, or see it working | `init` · `new-product` · `synthetic` · `demo` · `clean` |
 
-`check` is `validate` followed by lint and tests, and `sync` is `dbt`, `bpmn` and `codeowners` together (plus the contracts generated from a `tables.yaml`):
+`check` is `validate` followed by lint and tests, and `sync` is `dbt`, `bpmn` and `codeowners` together:
 each part can be run alone. `contracts` checks the contracts against the data in the engine, and
 `rules test`, `query test` and `recipes test` run the cases of the rules, the queries and the recipes.
 

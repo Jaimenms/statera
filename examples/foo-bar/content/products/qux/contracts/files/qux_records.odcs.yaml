@@ -88,7 +88,6 @@ team:
     - {username: "role:curation", role: owner}
 customProperties:
   - {property: layer, value: gold}
-  - {property: urn, value: org.example.foo-bar.qux.gold.qux-records}
   - property: externalProduction
     value: >
       Made by the Qux Agency from its own records, with code and in an environment that are not public.

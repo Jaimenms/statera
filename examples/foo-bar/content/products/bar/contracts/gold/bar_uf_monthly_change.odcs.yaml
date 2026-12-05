@@ -31,7 +31,6 @@ schema:
       - {id: rows_present, type: library, metric: rowCount, mustBeGreaterThan: 0}
 customProperties:
   - {property: layer, value: gold}
-  - {property: urn, value: org.example.foo-bar.bar.gold.bar-uf-monthly-change}
   - {property: dbtModel, value: bar_uf_monthly_change}
   - property: classification
     value: {sharing: broad, nature: aggregated, secrecy: none}

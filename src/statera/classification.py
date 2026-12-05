@@ -14,7 +14,9 @@ Where each thing lives:
     applicable, the `personal-data` or `sensitive-personal-data` tag in `tags`;
   - in the APPROVAL (the unit's `classification.yaml`, owner: data protection officer):
     the same first three dimensions and the legal basis. CI requires the two to match: whoever
-    writes the contract does not approve its own classification alone.
+    writes the contract does not approve its own classification alone. An approval is asked of what the
+    repository produces: a table with `externalProduction` needs none, and the tables of a presentation
+    spreadsheet have theirs in `tables.yaml`.
 
 Open publication rule: broad sharing; aggregated or deidentified nature (the latter only with
 k-anonymity); no confidentiality, or statistical confidentiality with statistical disclosure control
@@ -122,10 +124,29 @@ def publication_blockers(contract: dict, published_columns: list[str], applied_c
     return reasons
 
 
+def approvals(unit) -> dict[str, dict]:
+    """The approved classification of each table of the unit, by contract id: what `classification.yaml`
+    says and, for the tables of a presentation spreadsheet, what `tables.yaml` declares once for all of them."""
+    from statera import presentation
+
+    declared = {a["contract"]: a for a in (unit.read("classification.yaml") or {}).get("assets") or []}
+    return {**presentation.approvals(unit), **declared}
+
+
+def needs_approval(contract: dict) -> bool:
+    """An approval is asked of what the repository produces. A table someone else produces and already
+    publishes (`externalProduction`) is classified as it is observed: there is nothing here to approve, and
+    the basis of the classification may be written in the contract (`classification.legalBasis`)."""
+    from statera.contracts import custom_property_of
+
+    return not custom_property_of(contract, "externalProduction")
+
+
 def approval_matches(contract: dict, approved: dict | None) -> list[str]:
-    """Compares the contract's classification with the one approved in classification.yaml."""
+    """Compares the contract's classification with the approved one (`approvals`). A table that needs no
+    approval may still have one, and then it must match."""
     if approved is None:
-        return ["no approval in classification.yaml"]
+        return ["no approval in classification.yaml"] if needs_approval(contract) else []
     t = of_table(contract)
     errors = [
         f"{dim}: contract says '{t.get(dim)}', classification.yaml says '{approved.get(dim)}'"

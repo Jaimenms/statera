@@ -34,14 +34,3 @@ purpose:
   type: str
   default: official-release
   when: "{{ alignment == 'consumer' }}"
-curator:
-  type: str
-  help: Curator role (from governance/roles.yaml); `statera new-product` uses the one in shared-owners.yaml
-  default: curator
-technical_owner:
-  type: str
-  help: Technical owner role (from governance/roles.yaml)
-  default: data-team
-data_protection_officer:
-  type: str
-  default: data-protection-officer

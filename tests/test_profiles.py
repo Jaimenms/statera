@@ -57,7 +57,7 @@ def test_a_property_the_profile_does_not_know_is_allowed(descriptor, contract):
 
 def test_what_every_file_must_declare_is_named_when_missing(descriptor, contract):
     descriptor["customProperties"] = [p for p in descriptor["customProperties"] if p["property"] != "urn"]
-    assert any("no `urn`" in e for e in _errors("odps", descriptor))
+    assert not any("urn" in e for e in _errors("odps", descriptor))  # derived from the namespace: optional
     contract["customProperties"] = [p for p in contract["customProperties"] if p["property"] != "layer"]
     assert any("no `layer`" in e for e in _errors("odcs", contract))
 

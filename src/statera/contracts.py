@@ -12,7 +12,7 @@ statera profile (specification v0, `04-profiles.md`): besides the official ODCS 
 contract declares in `customProperties`:
 
     layer           bronze | silver | gold | ref
-    urn             <namespace>.<unit>.<layer>.<table with hyphens>
+    urn             optional: it is derived (`contracts.urn`); when written, it must be the derived one
     classification  object with the four dimensions (see classification.py)
     dbtSource | dbtModel | dbtSeed   the dbt node that materializes the table
     manualProduction | externalProduction   instead of the dbt node, up to level 1: how the table is
@@ -58,12 +58,24 @@ def files(project: Project | None = None) -> list[Path]:
     return [c for u in project.units for c in u.contracts()]
 
 
+def of_unit(unit: Unit) -> list[tuple[Path, dict]]:
+    """The contracts of a unit, each with the file that holds it: one per `*.odcs.yaml` and, for the tables of
+    a presentation spreadsheet, the ones derived from the product's `tables.yaml` (that file is then their
+    path: they are not written anywhere)."""
+    found = [(path, read_yaml(path)) for path in unit.contracts()]
+    if unit.kind == "product":
+        from statera import presentation
+
+        found += [(unit.folder / presentation.RELATIVE_PATH, c) for c in presentation.contracts(unit)]
+    return found
+
+
 def all_(project: Project | None = None) -> dict[str, tuple[Path, dict]]:
     """All contracts in the repository, indexed by id."""
     result = {}
-    for path in files(project):
-        data = read_yaml(path)
-        result[data["id"]] = (path, data)
+    for unit in (project or current()).units:
+        for path, data in of_unit(unit):
+            result[data["id"]] = (path, data)
     return result
 
 
@@ -75,9 +87,15 @@ def physical_table(contract: dict) -> str:
     return contract["schema"][0]["physicalName"]
 
 
-def expected_urn(unit: Unit, contract: dict) -> str:
-    table = physical_table(contract).split(".")[-1].replace("_", "-")
-    return f"{unit.urn}.{layer(contract)}.{table}"
+def urn(unit: Unit, contract: dict) -> str:
+    """The identifier of a table: `<namespace>.<unit>.<layer>.<table>`, with hyphens. It is derived, never
+    declared: a table named after its unit (`<unit>__<table>`) does not repeat the unit in it."""
+    table = physical_table(contract).split(".")[-1]
+    table = table.removeprefix(unit.name.replace("-", "_") + "__")
+    return f"{unit.urn}.{layer(contract)}.{table.replace('_', '-')}"
+
+
+expected_urn = urn  # the name it had while the urn was also written in the contract
 
 
 def by_table(project: Project | None = None) -> dict[str, dict]:

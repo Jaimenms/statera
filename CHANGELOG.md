@@ -9,6 +9,42 @@ A data repository pins the version it uses (`pyproject.toml`) and the range it a
 (`required_version` in `statera.toml`). To move to a newer version, read the **Upgrading** notes of every
 version in between.
 
+## [0.17.0] - 2026-12-04
+
+Less to write: what the framework can work out is no longer a file or a line of the repository. A product
+that is only cataloged needs one file, its descriptor.
+
+### Changed
+
+- **The contracts of a presentation spreadsheet are derived, not generated.** `tables.yaml` is the contract
+  of those tables: each time the framework reads the product it derives from it the ODCS contract of each
+  table, its output port and its approved classification, and writes none of them (04). The contract
+  files, and the lines between two marks in `product.odps.yaml` and `classification.yaml`, are gone.
+  `statera contracts --export <folder>` writes the derived contracts for a tool that wants the files.
+- **`prefix` is optional in `tables.yaml`.** Without it a table is named after the product,
+  `<product>__<id>`, and its contract `<product>-<id>`.
+- **The `urn` is derived.** That of a product is the namespace and its folder; that of a table, the unit
+  that holds its contract, the layer and the table's name (02). A table named `<unit>__<table>` does not
+  repeat the unit in it. `customProperties.urn` is optional in descriptors and contracts; when written,
+  it must still be the derived one.
+- **`owners.yaml` is optional.** A product without it answers to the shared owners
+  (`governance/shared-owners.yaml`); level 1 no longer asks for the file (08).
+- **An approval is asked of what the repository produces.** A table with `externalProduction` needs none,
+  and what its classification rests on may be written in the contract (`classification.legalBasis`); the
+  tables of a presentation spreadsheet have theirs in `tables.yaml` (03). A product with nothing to approve
+  has no `classification.yaml`, and level 1 no longer asks for the file.
+- **`statera new-product` creates the descriptor and a README**, and no longer an `owners.yaml` and an empty
+  `classification.yaml`.
+
+### Upgrading
+
+Run `statera sync`: it removes the contracts generated from each `tables.yaml` and the marked lines of the
+descriptors and approvals. Nothing else is required: a `urn`, an `owners.yaml` or an approval that is still
+written keeps working (and a written `urn` or approval must still match). To write less, delete the `urn`
+lines, the `owners.yaml` that only repeat the shared owners and the approvals of externally produced tables
+(moving each `legal_basis` to the contract's `classification.legalBasis`). The Data Package of an edition
+and the dbt `meta` carry the derived `urn`: for a table named `<unit>__<table>` it is shorter than before.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

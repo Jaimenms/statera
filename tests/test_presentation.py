@@ -1,4 +1,4 @@
-"""Tables of a presentation spreadsheet: one description, the contracts, ports and approvals from it."""
+"""Tables of a presentation spreadsheet: one description; the contracts, ports and approvals are derived."""
 
 import textwrap
 
@@ -46,39 +46,22 @@ TABLES = """
         dimensions: [period]
         measures: [amount]
 """
-DESCRIPTOR = f"""
+DESCRIPTOR = """
     apiVersion: v1.0.0
     kind: DataProduct
     id: sample
     name: Sample product
     status: active
     domain: commerce
-    customProperties:
-      - {{property: urn, value: org.example.sample}}
     outputPorts:
-      # by hand, above the marks
-      {presentation.BEGIN}
-      {presentation.END}
-"""
-APPROVAL = f"""
-    unit: sample
-    reviewed_on: "2026-06-01"
-    approved_by: team-x
-    assets:
-      {presentation.BEGIN}
-      - {{contract: gone, sharing: broad, nature: aggregated, secrecy: none, legal_basis: old}}
-      {presentation.END}
+      - {name: by-hand, contractId: sales-by-hand}
 """
 
 
 @pytest.fixture
 def described(minimal_project):
     unit = current().product("sample")
-    for relative, text in {
-        presentation.RELATIVE_PATH: TABLES,
-        presentation.DESCRIPTOR: DESCRIPTOR,
-        presentation.APPROVAL: APPROVAL,
-    }.items():
+    for relative, text in {presentation.RELATIVE_PATH: TABLES, presentation.DESCRIPTOR: DESCRIPTOR}.items():
         path = unit.folder / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
@@ -101,17 +84,11 @@ def test_the_description_follows_its_schema(described):
     assert list(validation._validator("tables").iter_errors(spec))
 
 
-def test_sync_writes_one_contract_per_table_with_the_repositorys_words(described):
+def test_one_contract_per_table_is_derived_with_the_repositorys_words(described):
     project = current()
-    assert len(presentation.outdated(project)) == 4  # two contracts, the descriptor and the approval
-    written = presentation.sync(project)
-    assert {p.name for p in written} == {
-        "sales_by_region.odcs.yaml", "sales_total.odcs.yaml", "product.odps.yaml", "classification.yaml",
-    }  # fmt: skip
-    assert presentation.outdated(project) == [] and presentation.sync(project) == []
-
     path, contract = contracts.all_(project)["sales-by-region"]
-    assert presentation.is_generated(path) and path.parent == described.folder / "contracts/files"
+    assert path == described.folder / presentation.RELATIVE_PATH  # the description is where the contract lives
+    assert not (described.folder / "contracts").exists()  # and nothing is written
     assert not list(validation._validator("odcs").iter_errors(contract))
     assert contract["name"] == "Sales — Sales by region (Table 1)" and contract["domain"] == "commerce"
     assert contract["tags"] == ["gold", "sample", "presentation-table"]
@@ -128,59 +105,102 @@ def test_sync_writes_one_contract_per_table_with_the_repositorys_words(described
         ("period", "string", 1), ("region", "string", 2), ("amount", "number", None), ("orders", "integer", None),
     ]  # fmt: skip
     assert schema["properties"][3]["description"] == "Orders placed in the month."
-    assert contracts.custom_property_of(contract, "urn") == contracts.expected_urn(described, contract)
+    assert contracts.custom_property_of(contract, "urn") is None  # derived, not written
+    assert contracts.urn(described, contract) == "org.example.sample.gold.sales-by-region"
     assert contracts.outside_production(contract).startswith("Made by the sales office")
-    assert contracts.custom_property_of(contract, "externalProduction")
     assert presentation.of(contract) == {
         "tab": "Table 1", "shape": "one column per month", "checked": "Checked against the spreadsheet of 2026-06",
     }  # fmt: skip
     assert [f for f in validation.check_profile(project) if "sales" in f.message and not f.ok] == []
+    owners = project.governance / "shared-owners.yaml"  # the schemas group reads it, like every file it checks
+    owners.write_text("scope: shared\n", encoding="utf-8")
+    assert [f.message for f in validation.check_schemas(project) if "tables.yaml (sales-" in f.message] == [
+        "products/sample/tables.yaml (sales-by-region) conforms to odcs",
+        "products/sample/tables.yaml (sales-total) conforms to odcs",
+    ]
 
 
-def test_ports_and_approvals_go_between_the_marks_and_the_rest_stays(described):
+def test_without_a_prefix_the_tables_are_named_after_the_product(described):
+    _tables(described, lambda spec: spec.pop("prefix"))
+    assert not list(validation._validator("tables").iter_errors(yaml.safe_load(
+        (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
+    found = contracts.all_(current())
+    assert {"sample-by-region", "sample-total"} <= set(found)
+    _, contract = found["sample-by-region"]
+    assert contract["schema"][0]["physicalName"] == "tables.sample__by_region"
+    assert contracts.urn(described, contract) == "org.example.sample.gold.by-region"  # the product is said once
+
+
+def test_the_ports_and_the_approvals_are_derived_too(described):
     project = current()
-    presentation.sync(project)
-    descriptor = (described.folder / presentation.DESCRIPTOR).read_text(encoding="utf-8")
-    assert "# by hand, above the marks" in descriptor
-    ports = yaml.safe_load(descriptor)["outputPorts"]
+    written = yaml.safe_load((described.folder / presentation.DESCRIPTOR).read_text(encoding="utf-8"))
+    assert written["outputPorts"] == [{"name": "by-hand", "contractId": "sales-by-hand"}]
+    ports = described.read(presentation.DESCRIPTOR)["outputPorts"]  # as the framework reads the descriptor
     assert [(p["name"], p["contractId"]) for p in ports] == [
-        ("by-region", "sales-by-region"), ("total", "sales-total"),
+        ("by-hand", "sales-by-hand"), ("by-region", "sales-by-region"), ("total", "sales-total"),
     ]  # fmt: skip
-    assert ports[0]["customProperties"] == [{"property": "spreadsheetTab", "value": "Table 1"}]
-    approval = yaml.safe_load((described.folder / presentation.APPROVAL).read_text(encoding="utf-8"))
-    assert [a["contract"] for a in approval["assets"]] == ["sales-by-region", "sales-total"]  # `gone` left
-    assert not list(validation._validator("classification").iter_errors(approval))
-    wrong = [f for f in validation._ref_units(project, contracts.all_(project)) if not f.ok]
-    assert [f.message for f in wrong if "sales" in f.message or "sample" in f.message] == []
+    assert ports[1]["customProperties"] == [{"property": "spreadsheetTab", "value": "Table 1"}]
+    assert not (described.folder / presentation.APPROVAL).exists()
+    from statera import classification
+
+    assert classification.approvals(described) == {
+        cid: {"sharing": "broad", "nature": "aggregated", "secrecy": "none",
+              "legal_basis": "Aggregate table published by the producer."}
+        for cid in ("sales-by-region", "sales-total")
+    }  # fmt: skip
+    wrong = [f.message for f in validation._ref_units(project, contracts.all_(project)) if not f.ok]
+    assert [m for m in wrong if "sales" in m or "sample" in m] == [
+        "sample: port points to nonexistent contract 'sales-by-hand'"  # only the one written by hand
+    ]
 
 
-def test_validation_fails_while_what_is_generated_is_out_of_date(described):
+def test_a_table_someone_else_produces_needs_no_approval(described):
+    from statera import classification
+
+    _, external = contracts.all_(current())["sales-total"]
+    assert not classification.needs_approval(external) and classification.approval_matches(external, None) == []
+    produced = {**external, "customProperties": [
+        p for p in external["customProperties"] if p["property"] != "externalProduction"
+    ]}  # fmt: skip
+    assert classification.approval_matches(produced, None) == ["no approval in classification.yaml"]
+    approved = {"sharing": "restricted", "nature": "aggregated", "secrecy": "none"}
+    assert classification.approval_matches(external, approved)[0].startswith("sharing: contract says 'broad'")
+
+
+def test_sync_removes_what_earlier_versions_generated(described):
+    """Before 0.17 the contracts were files, and the ports and approvals lines between two marks."""
     project = current()
-    assert [f.ok for f in validation._presentation_tables(project)] == [False]
-    presentation.sync(project)
-    assert [f.ok for f in validation._presentation_tables(project)] == [True]
-
-    _tables(described, lambda spec: spec["measures"]["amount"].update(description="Amount sold, in thousands."))
-    (finding,) = validation._presentation_tables(project)
-    assert not finding.ok and "sales_by_region.odcs.yaml" in finding.message and "statera sync" in finding.message
-
-    (described.folder / "contracts/files/sales_total.odcs.yaml").write_text("edited by hand\n", encoding="utf-8")
-    assert "sales_total.odcs.yaml" in validation._presentation_tables(project)[0].message
-    presentation.sync(project)
-    assert validation._presentation_tables(project)[0].ok
-
-
-def test_a_table_that_leaves_the_description_takes_its_contract_along(described):
-    project = current()
-    presentation.sync(project)
+    notice = presentation.generated.header("statera sync", presentation.RELATIVE_PATH)
+    old = described.folder / "contracts/files/sales_total.odcs.yaml"
     by_hand = described.folder / "contracts/files/microdata.odcs.yaml"
+    old.parent.mkdir(parents=True)
+    old.write_text(notice + "id: sales-total\n", encoding="utf-8")
     by_hand.write_text("id: gold-microdata\n", encoding="utf-8")
-    _tables(described, lambda spec: spec["tables"].pop())
-    gone = described.folder / "contracts/files/sales_total.odcs.yaml"
-    assert gone in presentation.outdated(project)
-    presentation.sync(project)
-    assert not gone.exists() and by_hand.exists()
-    assert presentation.outdated(project) == []
+    descriptor = described.folder / presentation.DESCRIPTOR
+    marked = f"  {presentation.BEGIN}\n  - {{name: total, contractId: sales-total}}\n  {presentation.END}\n"
+    descriptor.write_text(descriptor.read_text(encoding="utf-8") + marked, encoding="utf-8")
+    (finding,) = validation._presentation_tables(project)
+    assert not finding.ok and "sales_total.odcs.yaml" in finding.message and "statera sync" in finding.message
+    assert set(presentation.sync(project)) == {old, descriptor}
+    assert not old.exists() and by_hand.exists()
+    assert presentation.BEGIN not in descriptor.read_text(encoding="utf-8")
+    assert "by-hand" in descriptor.read_text(encoding="utf-8")  # what was outside the marks stays
+    approval = described.folder / presentation.APPROVAL  # a key left with nothing gets an empty list
+    approval.write_text(f"unit: sample\nassets:\n  {presentation.BEGIN}\n  - {{contract: x}}\n  {presentation.END}\n")
+    assert presentation.sync(project) == [approval] and yaml.safe_load(approval.read_text()) == {
+        "unit": "sample", "assets": [],
+    }  # fmt: skip
+    approval.unlink()
+    by_hand.unlink()
+    assert validation._presentation_tables(project)[0].ok and presentation.sync(project) == []
+
+
+def test_the_derived_contracts_can_be_exported_as_files(described, tmp_path):
+    written = presentation.export(tmp_path / "out", current())
+    assert [p.relative_to(tmp_path).as_posix() for p in written] == [
+        "out/sample/sales_by_region.odcs.yaml", "out/sample/sales_total.odcs.yaml",
+    ]  # fmt: skip
+    assert yaml.safe_load(written[0].read_text(encoding="utf-8"))["id"] == "sales-by-region"
 
 
 def test_what_the_schema_cannot_say_is_said_when_reading(described):
@@ -192,24 +212,12 @@ def test_what_the_schema_cannot_say_is_said_when_reading(described):
     assert not finding.ok and "branch" in finding.message
 
 
-def test_without_the_marks_nothing_is_written_and_the_message_says_what_to_put(described):
-    project = current()
-    path = described.folder / presentation.DESCRIPTOR
-    path.write_text(path.read_text(encoding="utf-8").replace(presentation.END, ""), encoding="utf-8")
-    with pytest.raises(presentation.PresentationError) as error:
-        presentation.sync(project)
-    assert presentation.BEGIN in str(error.value) and "product.odps.yaml" in str(error.value)
-    assert not (described.folder / "contracts").exists()
-    assert not validation._presentation_tables(project)[0].ok
-
-
 def test_a_repository_with_no_presentation_spreadsheet_has_no_finding(minimal_project):
     assert validation._presentation_tables(current()) == [] and presentation.sync(current()) == []
 
 
 def test_the_catalog_says_the_contract_is_the_logical_table(described):
     project = current()
-    presentation.sync(project)
     notes = Catalog(project).notes("tables.sales_by_region")
     assert any(n.startswith('presentation table: in the published spreadsheet it is the tab "Table 1"') for n in notes)
     assert presentation.note({"customProperties": [{"property": "layer", "value": "gold"}]}) is None
@@ -220,7 +228,6 @@ def test_a_table_may_name_the_several_tabs_it_is_spread_over(described):
     _tables(described, lambda spec: spec["tables"][0].update(tab=["Region {yyyy}", "Total {yyyy}"]))
     assert not list(validation._validator("tables").iter_errors(yaml.safe_load(
         (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
-    presentation.sync(project)
     _, contract = contracts.all_(project)["sales-by-region"]
     assert not list(validation._validator("odcs").iter_errors(contract))
     assert contract["name"] == "Sales — Sales by region (Region {yyyy}, Total {yyyy})"
@@ -230,16 +237,3 @@ def test_a_table_may_name_the_several_tabs_it_is_spread_over(described):
     _tables(described, lambda spec: spec["tables"][0].update(tab=[]))  # a table is in at least one tab
     assert list(validation._validator("tables").iter_errors(yaml.safe_load(
         (described.folder / presentation.RELATIVE_PATH).read_text(encoding="utf-8"))))  # fmt: skip
-
-
-def test_sync_moves_a_generated_contract_out_of_the_former_flat_folder(described):
-    """Before 0.14 the contracts of a presentation spreadsheet were written in contracts/; now in
-    contracts/files/. A sync after the upgrade writes the new ones and removes the old."""
-    project = current()
-    presentation.sync(project)
-    new = next((described.folder / "contracts/files").glob("*.odcs.yaml"))
-    old = described.folder / "contracts" / new.name
-    old.write_text(new.read_text(encoding="utf-8"), encoding="utf-8")
-    assert old in presentation.outdated(project)
-    presentation.sync(project)
-    assert not old.exists() and new.exists()
